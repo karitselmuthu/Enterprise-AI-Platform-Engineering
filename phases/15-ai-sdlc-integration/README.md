@@ -1,6 +1,8 @@
-# Phase 15: AI SDLC Integration
+# Phase 15: AI SDLC Application Integration
 
-Automated evals, CI/CD quality gates, prompt/model promotion, and release automation.
+> **Scope:** Deferred (Post Phases 01–13)  
+> **Guiding principle:** Connect application CI/CD, prompt/model promotion, and automated evaluation gates.  
+> **Workflow:** Understand → Design → Build → Test → Break → Recover → Validate → Document
 
 ## Scope & Environment
 

@@ -1,6 +1,8 @@
-# Phase 09: Agent Runtime & Tools
+# Phase 09: Agent Runtime and Tool Execution
 
-Tool calling, sandboxing, execution budgets, and loop guardrails.
+> **Scope:** Active Scope (Phases 01–13)  
+> **Guiding principle:** Enable autonomous execution, controlled tool access and human intervention.  
+> **Workflow:** Understand → Design → Build → Test → Break → Recover → Validate → Document
 
 ## Scope & Environment
 

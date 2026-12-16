@@ -1,6 +1,8 @@
-# Phase 01: API Gateway & Ingress
+# Phase 01: API Gateway and Ingress
 
-Edge routing, authn/authz boundary, throttling, and request validation.
+> **Scope:** Active Scope (Phases 01–13)  
+> **Guiding principle:** Manage authentication, request validation, throttling and API access independently of model routing.  
+> **Workflow:** Understand → Design → Build → Test → Break → Recover → Validate → Document
 
 ## Scope & Environment
 

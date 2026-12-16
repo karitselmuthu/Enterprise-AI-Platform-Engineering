@@ -4,4 +4,6 @@
 
 ## Overview
 
-_To be completed during `phase/03-workflow-orchestration`._
+_To be completed during `phase/03-workflow-orchestration`.
+
+**Guiding Principle:** Enable controlled execution, retries, checkpoints, pause and resume.

@@ -4,28 +4,27 @@
 
 ## Readiness Decision
 
+- **Scope:** Active Scope (Phases 01–13)
 - **Current Status:** Not Started
 - **Branch:** `phase/02-compute-runtime`
 - **Target Release Tag:** `v0.2.0-phase-02`
+- **Guiding Principle:** Build independently deployable, scalable and recoverable workloads.
 
 ## Phase Completion Criteria
 
 Every item must be checked or carry a documented exception before merging `phase/02-compute-runtime` into `main`:
 
-- [ ] Business requirement understood
-- [ ] Architecture documented
-- [ ] Infrastructure automated
-- [ ] Implementation completed
-- [ ] Unit and integration tests passed
-- [ ] Negative and edge cases validated
-- [ ] Dependency failures simulated
-- [ ] Failover and recovery verified
-- [ ] Security controls validated
-- [ ] Performance measured
-- [ ] Cost assessed
-- [ ] Infrastructure cleanup verified
-- [ ] Lessons learned documented
-- [ ] Test evidence recorded
+- [ ] Functional validation
+- [ ] Negative and boundary testing
+- [ ] Edge case simulation
+- [ ] Controlled failure injection
+- [ ] Recovery validation
+- [ ] Basic security controls
+- [ ] Logging and metrics
+- [ ] Cost considerations
+- [ ] Measurable acceptance criteria
+- [ ] Test execution results and learning documentation
+- [ ] Infrastructure automation and cleanup verified
 
 ## Documented Exceptions
 

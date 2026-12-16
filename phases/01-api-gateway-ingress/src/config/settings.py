@@ -1,7 +1,7 @@
 """Configuration settings for 01-api-gateway-ingress."""
 
-from dataclasses import dataclass
 import os
+from dataclasses import dataclass
 
 
 @dataclass(frozen=True)

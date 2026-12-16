@@ -1,6 +1,8 @@
-# Phase 10: Security & Governance
+# Phase 10: Security, AI Governance and Runtime Guardrails
 
-IAM least privilege, PII redaction, guardrails, secrets, and audit trails.
+> **Scope:** Active Scope (Phases 01–13)  
+> **Guiding principle:** Enforce permissions, data protection, input/output safety and policy compliance.  
+> **Workflow:** Understand → Design → Build → Test → Break → Recover → Validate → Document
 
 ## Scope & Environment
 

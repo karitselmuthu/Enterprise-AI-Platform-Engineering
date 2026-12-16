@@ -1,19 +1,23 @@
 # Platform Maturity Matrix
 
-| Phase | Docs | IaC | Implementation | Tests & Failure Injection | Cost & Cleanup | Status |
-| :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| `01-api-gateway-ingress` | Template | Template | Pending | Pending | Pending | Scaffolded |
-| `02-compute-runtime` | Template | Template | Pending | Pending | Pending | Scaffolded |
-| `03-workflow-orchestration` | Template | Template | Pending | Pending | Pending | Scaffolded |
-| `04-state-management` | Template | Template | Pending | Pending | Pending | Scaffolded |
-| `05-messaging-events` | Template | Template | Pending | Pending | Pending | Scaffolded |
-| `06-memory-caching` | Template | Template | Pending | Pending | Pending | Scaffolded |
-| `07-enterprise-rag` | Template | Template | Pending | Pending | Pending | Scaffolded |
-| `08-model-inference-routing` | Template | Template | Pending | Pending | Pending | Scaffolded |
-| `09-agent-runtime-tools` | Template | Template | Pending | Pending | Pending | Scaffolded |
-| `10-security-governance` | Template | Template | Pending | Pending | Pending | Scaffolded |
-| `11-observability-agentops` | Template | Template | Pending | Pending | Pending | Scaffolded |
-| `12-reliability-disaster-recovery` | Template | Template | Pending | Pending | Pending | Scaffolded |
-| `13-finops` | Template | Template | Pending | Pending | Pending | Scaffolded |
-| `14-platform-integration` | Template | Template | Pending | Pending | Pending | Scaffolded |
-| `15-ai-sdlc-integration` | Template | Template | Pending | Pending | Pending | Scaffolded |
+Immediate scope covers **Phases 01–13**. Phases **14–17** are deferred until all 13 independent layers are validated.
+
+| Phase | Scope | Docs | IaC | Implementation | Tests & Failure Injection | Cost & Cleanup | Status |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| `01-api-gateway-ingress` | Active | Template | Template | Pending | Pending | Pending | Scaffolded |
+| `02-compute-runtime` | Active | Template | Template | Pending | Pending | Pending | Scaffolded |
+| `03-workflow-orchestration` | Active | Template | Template | Pending | Pending | Pending | Scaffolded |
+| `04-state-agent-memory` | Active | Template | Template | Pending | Pending | Pending | Scaffolded |
+| `05-messaging-events` | Active | Template | Template | Pending | Pending | Pending | Scaffolded |
+| `06-caching-performance` | Active | Template | Template | Pending | Pending | Pending | Scaffolded |
+| `07-data-ingestion-rag` | Active | Template | Template | Pending | Pending | Pending | Scaffolded |
+| `08-model-inference-routing` | Active | Template | Template | Pending | Pending | Pending | Scaffolded |
+| `09-agent-runtime-tools` | Active | Template | Template | Pending | Pending | Pending | Scaffolded |
+| `10-security-governance` | Active | Template | Template | Pending | Pending | Pending | Scaffolded |
+| `11-observability-agentops` | Active | Template | Template | Pending | Pending | Pending | Scaffolded |
+| `12-reliability-disaster-recovery` | Active | Template | Template | Pending | Pending | Pending | Scaffolded |
+| `13-finops` | Active | Template | Template | Pending | Pending | Pending | Scaffolded |
+| `14-platform-integration` | Deferred | Template | Template | Deferred | Deferred | Deferred | Deferred |
+| `15-ai-sdlc-integration` | Deferred | Template | Template | Deferred | Deferred | Deferred | Deferred |
+| `16-e2e-failure-resilience` | Deferred | Template | Template | Deferred | Deferred | Deferred | Deferred |
+| `17-production-readiness-review` | Deferred | Template | Template | Deferred | Deferred | Deferred | Deferred |

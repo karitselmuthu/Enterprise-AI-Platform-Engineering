@@ -1,6 +1,12 @@
 # Engineering Standards
 
-## 1. Mandatory Documentation Principles
+## 1. Common Guiding Principle
+
+Every phase follows the same disciplined loop:
+
+`Understand → Design → Build → Test → Break → Recover → Validate → Document`
+
+## 2. Mandatory Documentation Principles
 
 Every phase under `phases/` must maintain the following documents and explicitly answer each question:
 
@@ -24,7 +30,7 @@ In addition, `reports/failure-analysis.md` captures failure-injection experiment
 - All visual diagrams in `README.md`, `ARCHITECTURE.md`, and phase `docs/` are generated using `diagram-design` (pinned to `profile: default` in `.diagram-design`).
 - Store self-contained `.html` sources and exported `.svg` files in `docs/diagrams/` (or `phases/<phase>/docs/diagrams/`) and embed the `.svg` directly in Markdown rather than ASCII/Mermaid diagrams.
 
-## 2. Environment Strategy (8 GB RAM Mac)
+## 3. Environment Strategy (8 GB RAM Mac)
 
 To keep memory usage predictable on an 8 GB RAM Mac:
 
@@ -33,21 +39,18 @@ To keep memory usage predictable on an 8 GB RAM Mac:
 3. Scope **LocalStack** `SERVICES` in each phase's `infrastructure/localstack/` configuration to only the AWS services required by that phase.
 4. Validate real AWS service quotas, IAM boundaries, and failover behavior in an isolated **AWS Sandbox** account, then run `destroy.sh` immediately after capturing evidence.
 
-## 3. Phase Completion Checklist
+## 4. Phase Completion Criteria
 
-Every phase must verify all 14 items (documenting explicit exceptions when inapplicable):
+Every phase independently includes and verifies:
 
-- [ ] Business requirement understood
-- [ ] Architecture documented
-- [ ] Infrastructure automated
-- [ ] Implementation completed
-- [ ] Unit and integration tests passed
-- [ ] Negative and edge cases validated
-- [ ] Dependency failures simulated
-- [ ] Failover and recovery verified
-- [ ] Security controls validated
-- [ ] Performance measured
-- [ ] Cost assessed
-- [ ] Infrastructure cleanup verified
-- [ ] Lessons learned documented
-- [ ] Test evidence recorded
+- [ ] Functional validation
+- [ ] Negative and boundary testing
+- [ ] Edge case simulation
+- [ ] Controlled failure injection
+- [ ] Recovery validation
+- [ ] Basic security controls
+- [ ] Logging and metrics
+- [ ] Cost considerations
+- [ ] Measurable acceptance criteria
+- [ ] Test execution results and learning documentation
+- [ ] Infrastructure automation and cleanup verified

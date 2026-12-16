@@ -1,7 +1,7 @@
 """Configuration settings for 15-ai-sdlc-integration."""
 
-from dataclasses import dataclass
 import os
+from dataclasses import dataclass
 
 
 @dataclass(frozen=True)

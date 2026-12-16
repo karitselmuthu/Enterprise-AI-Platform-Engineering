@@ -1,6 +1,8 @@
 # Phase 03: Workflow Orchestration
 
-Multi-step durable workflow coordination, retries, and compensation.
+> **Scope:** Active Scope (Phases 01–13)  
+> **Guiding principle:** Enable controlled execution, retries, checkpoints, pause and resume.  
+> **Workflow:** Understand → Design → Build → Test → Break → Recover → Validate → Document
 
 ## Scope & Environment
 

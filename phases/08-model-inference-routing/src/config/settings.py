@@ -1,7 +1,7 @@
 """Configuration settings for 08-model-inference-routing."""
 
-from dataclasses import dataclass
 import os
+from dataclasses import dataclass
 
 
 @dataclass(frozen=True)

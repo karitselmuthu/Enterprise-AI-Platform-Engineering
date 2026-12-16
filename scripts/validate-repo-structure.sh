@@ -6,10 +6,10 @@ PHASES=(
   "01-api-gateway-ingress"
   "02-compute-runtime"
   "03-workflow-orchestration"
-  "04-state-management"
+  "04-state-agent-memory"
   "05-messaging-events"
-  "06-memory-caching"
-  "07-enterprise-rag"
+  "06-caching-performance"
+  "07-data-ingestion-rag"
   "08-model-inference-routing"
   "09-agent-runtime-tools"
   "10-security-governance"
@@ -18,6 +18,8 @@ PHASES=(
   "13-finops"
   "14-platform-integration"
   "15-ai-sdlc-integration"
+  "16-e2e-failure-resilience"
+  "17-production-readiness-review"
 )
 
 REQUIRED_DOCS=(
@@ -95,4 +97,4 @@ if [[ "$errors" -ne 0 ]]; then
   exit 1
 fi
 
-echo "All 15 phases match the mandatory modular monorepo structure."
+echo "All 17 phases match the mandatory modular monorepo structure."

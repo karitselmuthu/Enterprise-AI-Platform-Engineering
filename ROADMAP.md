@@ -1,28 +1,40 @@
 # Platform Roadmap
 
-This roadmap tracks the 15 architectural layers of the Enterprise AI Platform. Each phase is developed on its own branch (`phase/<XX>-<layer-name>`), validated against the 14-point completion checklist, and merged into `main` with a release tag.
+**Immediate Scope:** Phases **01–13**, focusing exclusively on independent layer construction, practical learning, and validation.
 
-| Phase | Layer | Branch | Status | Target Tag |
-| :--- | :--- | :--- | :--- | :--- |
-| `01-api-gateway-ingress` | API Gateway & Ingress | `phase/01-api-gateway-ingress` | Not Started | `v0.1.0` |
-| `02-compute-runtime` | Compute & Runtime | `phase/02-compute-runtime` | Not Started | `v0.2.0` |
-| `03-workflow-orchestration` | Workflow Orchestration | `phase/03-workflow-orchestration` | Not Started | `v0.3.0` |
-| `04-state-management` | State Management | `phase/04-state-management` | Not Started | `v0.4.0` |
-| `05-messaging-events` | Messaging & Events | `phase/05-messaging-events` | Not Started | `v0.5.0` |
-| `06-memory-caching` | Memory & Caching | `phase/06-memory-caching` | Not Started | `v0.6.0` |
-| `07-enterprise-rag` | Enterprise RAG | `phase/07-enterprise-rag` | Not Started | `v0.7.0` |
-| `08-model-inference-routing` | Model Inference & Routing | `phase/08-model-inference-routing` | Not Started | `v0.8.0` |
-| `09-agent-runtime-tools` | Agent Runtime & Tools | `phase/09-agent-runtime-tools` | Not Started | `v0.9.0` |
-| `10-security-governance` | Security & Governance | `phase/10-security-governance` | Not Started | `v0.10.0` |
-| `11-observability-agentops` | Observability & AgentOps | `phase/11-observability-agentops` | Not Started | `v0.11.0` |
-| `12-reliability-disaster-recovery` | Reliability & Disaster Recovery | `phase/12-reliability-disaster-recovery` | Not Started | `v0.12.0` |
-| `13-finops` | FinOps & Cost Controls | `phase/13-finops` | Not Started | `v0.13.0` |
-| `14-platform-integration` | End-to-End Platform Integration | `phase/14-platform-integration` | Not Started | `v0.14.0` |
-| `15-ai-sdlc-integration` | AI SDLC Integration | `phase/15-ai-sdlc-integration` | Not Started | `v0.15.0` |
+**Common Guiding Principle for Every Phase:**  
+`Understand → Design → Build → Test → Break → Recover → Validate → Document`
+
+## Active Build Scope (Phases 01–13)
+
+| Phase | Folder | Architecture Layer | Guiding Principle | Status | Target Tag |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `01` | `01-api-gateway-ingress` | API Gateway and Ingress | Manage authentication, request validation, throttling and API access independently of model routing. | Not Started | `v0.1.0` |
+| `02` | `02-compute-runtime` | Compute and Runtime | Build independently deployable, scalable and recoverable workloads. | Not Started | `v0.2.0` |
+| `03` | `03-workflow-orchestration` | Workflow Orchestration | Enable controlled execution, retries, checkpoints, pause and resume. | Not Started | `v0.3.0` |
+| `04` | `04-state-agent-memory` | State and Agent Memory Management | Maintain durable state, contextual memory, privacy, retention and consistency. | Not Started | `v0.4.0` |
+| `05` | `05-messaging-events` | Messaging and Event Processing | Enable asynchronous communication while preventing duplicate business outcomes. | Not Started | `v0.5.0` |
+| `06` | `06-caching-performance` | Caching and Performance Optimization | Improve response time and reduce processing overhead without compromising correctness. | Not Started | `v0.6.0` |
+| `07` | `07-data-ingestion-rag` | Data Ingestion, Enterprise Knowledge and RAG | Build reliable ingestion, parsing, chunking, embedding, indexing and grounded retrieval. | Not Started | `v0.7.0` |
+| `08` | `08-model-inference-routing` | Model Inference and Intelligent Routing | Manage model selection, inference, token consumption, fallback and model versioning. | Not Started | `v0.8.0` |
+| `09` | `09-agent-runtime-tools` | Agent Runtime and Tool Execution | Enable autonomous execution, controlled tool access and human intervention. | Not Started | `v0.9.0` |
+| `10` | `10-security-governance` | Security, AI Governance and Runtime Guardrails | Enforce permissions, data protection, input/output safety and policy compliance. | Not Started | `v0.10.0` |
+| `11` | `11-observability-agentops` | Observability, AgentOps, Evaluation and LLMOps | Measure execution, evaluate quality, manage prompt versions and detect regressions. | Not Started | `v0.11.0` |
+| `12` | `12-reliability-disaster-recovery` | Reliability, Failover and Disaster Recovery | Build recovery mechanisms and demonstrate resilience against controlled failures. | Not Started | `v0.12.0` |
+| `13` | `13-finops` | FinOps and Cost Optimization | Measure, attribute, control and optimize infrastructure and AI consumption costs. | Not Started | `v0.13.0` |
+
+## Deferred Phases (Phases 14–17)
+
+| Phase | Folder | Activity | Status |
+| :--- | :--- | :--- | :--- |
+| `14` | `14-platform-integration` | Cross-layer platform integration | Deferred |
+| `15` | `15-ai-sdlc-integration` | AI SDLC application integration | Deferred |
+| `16` | `16-e2e-failure-resilience` | End-to-end failure and resilience validation | Deferred |
+| `17` | `17-production-readiness-review` | Enterprise architecture and production-readiness review | Deferred |
 
 ## Phase Execution Rules
 
 1. **Isolate dependencies**: Spin up only the containers and LocalStack services needed for the active phase (8 GB RAM constraint).
-2. **Test failure modes**: Every phase requires negative tests, edge-case tests, failure injection, failover, and recovery verification.
+2. **Test failure modes**: Every phase requires functional validation, negative/boundary tests, edge-case simulation, controlled failure injection, and recovery validation.
 3. **Clean up infrastructure**: Run `./scripts/destroy.sh` and verify zero orphaned cloud or local resources before marking a phase complete.
 4. **Consolidate evidence**: Record outcomes in `phases/<phase>/reports/` and roll up summaries into `reports/`.

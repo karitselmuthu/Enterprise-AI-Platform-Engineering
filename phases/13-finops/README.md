@@ -1,6 +1,8 @@
-# Phase 13: FinOps & Cost Controls
+# Phase 13: FinOps and Cost Optimization
 
-Token budgets, unit economics, idle teardown, and cost anomaly alerts.
+> **Scope:** Active Scope (Phases 01–13)  
+> **Guiding principle:** Measure, attribute, control and optimize infrastructure and AI consumption costs.  
+> **Workflow:** Understand → Design → Build → Test → Break → Recover → Validate → Document
 
 ## Scope & Environment
 

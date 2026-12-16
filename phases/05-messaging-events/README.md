@@ -1,6 +1,8 @@
-# Phase 05: Messaging & Events
+# Phase 05: Messaging and Event Processing
 
-Asynchronous event buses, queues, DLQs, and backpressure handling.
+> **Scope:** Active Scope (Phases 01–13)  
+> **Guiding principle:** Enable asynchronous communication while preventing duplicate business outcomes.  
+> **Workflow:** Understand → Design → Build → Test → Break → Recover → Validate → Document
 
 ## Scope & Environment
 

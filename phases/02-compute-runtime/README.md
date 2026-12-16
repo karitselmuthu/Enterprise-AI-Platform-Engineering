@@ -1,6 +1,8 @@
-# Phase 02: Compute & Runtime
+# Phase 02: Compute and Runtime
 
-Serverless and containerized execution runtime for platform services.
+> **Scope:** Active Scope (Phases 01–13)  
+> **Guiding principle:** Build independently deployable, scalable and recoverable workloads.  
+> **Workflow:** Understand → Design → Build → Test → Break → Recover → Validate → Document
 
 ## Scope & Environment
 

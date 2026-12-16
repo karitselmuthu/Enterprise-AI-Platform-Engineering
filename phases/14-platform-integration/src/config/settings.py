@@ -1,7 +1,7 @@
 """Configuration settings for 14-platform-integration."""
 
-from dataclasses import dataclass
 import os
+from dataclasses import dataclass
 
 
 @dataclass(frozen=True)

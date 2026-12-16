@@ -1,6 +1,8 @@
-# Phase 12: Reliability & Disaster Recovery
+# Phase 12: Reliability, Failover and Disaster Recovery
 
-Circuit breakers, multi-AZ/region failover, backups, and chaos drills.
+> **Scope:** Active Scope (Phases 01–13)  
+> **Guiding principle:** Build recovery mechanisms and demonstrate resilience against controlled failures.  
+> **Workflow:** Understand → Design → Build → Test → Break → Recover → Validate → Document
 
 ## Scope & Environment
 

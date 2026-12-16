@@ -1,6 +1,8 @@
-# Phase 14: End-to-End Platform Integration
+# Phase 14: Cross-layer Platform Integration
 
-Full vertical slice integrating ingress, RAG, agents, security, and telemetry.
+> **Scope:** Deferred (Post Phases 01–13)  
+> **Guiding principle:** Integrate validated independent layers into a unified cross-layer platform flow.  
+> **Workflow:** Understand → Design → Build → Test → Break → Recover → Validate → Document
 
 ## Scope & Environment
 

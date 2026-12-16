@@ -1,6 +1,8 @@
-# Phase 08: Model Inference & Routing
+# Phase 08: Model Inference and Intelligent Routing
 
-Multi-model routing, fallbacks, rate-limit handling, and prompt templates.
+> **Scope:** Active Scope (Phases 01–13)  
+> **Guiding principle:** Manage model selection, inference, token consumption, fallback and model versioning.  
+> **Workflow:** Understand → Design → Build → Test → Break → Recover → Validate → Document
 
 ## Scope & Environment
 

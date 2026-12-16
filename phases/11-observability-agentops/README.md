@@ -1,6 +1,8 @@
-# Phase 11: Observability & AgentOps
+# Phase 11: Observability, AgentOps, Evaluation and LLMOps
 
-Structured logs, distributed traces, eval metrics, and alerting.
+> **Scope:** Active Scope (Phases 01–13)  
+> **Guiding principle:** Measure execution, evaluate quality, manage prompt versions and detect regressions.  
+> **Workflow:** Understand → Design → Build → Test → Break → Recover → Validate → Document
 
 ## Scope & Environment
 

@@ -2,17 +2,17 @@
 
 ## Layered Design Philosophy
 
-The Enterprise AI Platform is decomposed into 15 vertical and cross-cutting architectural layers. Each layer lives in `phases/<XX>-<layer-name>/` with identical internal structure so it can be developed, tested, fault-injected, and destroyed independently.
+The Enterprise AI Platform is decomposed into **13 active architectural layers** (`01–13`) for independent construction, practical learning, and resilience validation, followed by **4 deferred integration and readiness phases** (`14–17`). Each layer lives in `phases/<XX>-<layer-name>/` with identical internal structure so it can be built, tested, broken, recovered, and destroyed independently.
 
-![15-Phase Modular Platform Architecture](docs/diagrams/platform-architecture.svg)
+![13-Layer Platform Architecture and Deferred Integration Scope](docs/diagrams/platform-architecture-layers.svg)
 
-*Interactive source: [docs/diagrams/platform-architecture.html](docs/diagrams/platform-architecture.html)*
+*Interactive source: [docs/diagrams/platform-architecture-layers.html](docs/diagrams/platform-architecture-layers.html)*
 
 ## Folder Responsibilities
 
 | Folder | Responsibility |
 | :--- | :--- |
-| `phases/` | Independent architecture layer implementations |
+| `phases/` | Independent architecture layer implementations (`01–13` active, `14–17` deferred) |
 | `reference-app/` | Simple enterprise service request application used to exercise platform layers |
 | `shared/` | Reusable utilities, contracts, schemas, and common Python libraries |
 | `datasets/` | Common synthetic datasets for RAG, routing, evals, and load testing |
