@@ -2,6 +2,18 @@
 
 A phase-wise modular monorepo for designing, building, deploying, breaking, and recovering an enterprise-grade AI platform one architectural layer at a time.
 
+## Platform Architecture
+
+![15-Phase Modular Platform Architecture](docs/diagrams/platform-architecture.svg)
+
+*Source: [platform-architecture.html](docs/diagrams/platform-architecture.html) · [ARCHITECTURE.md](ARCHITECTURE.md)*
+
+## Phase Delivery Lifecycle
+
+![Phase Delivery and Resilience Lifecycle](docs/diagrams/phase-lifecycle.svg)
+
+*Source: [phase-lifecycle.html](docs/diagrams/phase-lifecycle.html) · [ROADMAP.md](ROADMAP.md)*
+
 ## Repository Structure
 
 ```text

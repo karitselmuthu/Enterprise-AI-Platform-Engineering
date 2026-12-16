@@ -4,27 +4,9 @@
 
 The Enterprise AI Platform is decomposed into 15 vertical and cross-cutting architectural layers. Each layer lives in `phases/<XX>-<layer-name>/` with identical internal structure so it can be developed, tested, fault-injected, and destroyed independently.
 
-```text
-[Client / Reference App]
-        │
-        ▼
-[01 API Gateway & Ingress] ──► [10 Security & Governance]
-        │
-        ▼
-[02 Compute Runtime] ◄──► [03 Workflow Orchestration] ◄──► [05 Messaging & Events]
-        │                          │
-        ▼                          ▼
-[09 Agent Runtime & Tools]   [04 State Management] & [06 Memory & Caching]
-        │
-        ├──► [07 Enterprise RAG]
-        └──► [08 Model Inference Routing]
-        │
-        ▼
-[11 Observability & AgentOps] · [12 Reliability & DR] · [13 FinOps]
-        │
-        ▼
-[14 Platform Integration] · [15 AI SDLC Integration]
-```
+![15-Phase Modular Platform Architecture](docs/diagrams/platform-architecture.svg)
+
+*Interactive source: [docs/diagrams/platform-architecture.html](docs/diagrams/platform-architecture.html)*
 
 ## Folder Responsibilities
 

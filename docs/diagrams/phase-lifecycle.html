@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Phase Delivery &amp; Resilience Lifecycle</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif:ital@0;1&family=Noto+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@400&family=Noto+Sans+TC:wght@400;500;600&family=Noto+Serif+TC:wght@400&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:  #f5f5f5;
+      --color-ink:    #2d3142;
+      --color-muted:  #4f5d75;
+      --color-accent: #bf4520;
+      --font-sans:    'Geist', system-ui, sans-serif;
+      --font-serif:   'Instrument Serif', 'Noto Serif', 'Noto Serif KR', serif;
+      --font-mono:    'Geist Mono', ui-monospace, monospace;
+    }
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+    .frame { max-width: 1280px; width: 100%; }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.5rem;
+    }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    svg { width: 100%; min-width: 1280px; display: block; }
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Steps · Phase Workflow</p>
+    <h1>Phase Delivery &amp; Resilience Lifecycle</h1>
+    <div class="diagram-container">
+      <svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="phase-lifecycle-title phase-lifecycle-desc">
+        <title id="phase-lifecycle-title">Phase Delivery and Resilience Lifecycle</title>
+        <desc id="phase-lifecycle-desc">Five sequential stages for every platform layer: branch, build and automate, a focal break-and-recover stage, assess and destroy, then merge and tag.</desc>
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+
+        <g aria-hidden="true">
+          <rect x="80" y="240" width="224" height="48" fill="rgba(45,49,66,0.05)" data-role="rail" data-step="branch" data-index="1"/>
+          <rect x="304" y="240" width="224" height="48" fill="rgba(45,49,66,0.09)" data-role="rail" data-step="build" data-index="2"/>
+          <rect x="528" y="240" width="224" height="48" fill="rgba(191,69,32,0.08)" data-role="rail" data-step="break" data-index="3" data-focal="true"/>
+          <line x1="528" y1="240" x2="752" y2="240" stroke="#bf4520" stroke-width="1"/>
+          <line x1="528" y1="288" x2="752" y2="288" stroke="#bf4520" stroke-width="1"/>
+          <rect x="752" y="240" width="224" height="48" fill="rgba(45,49,66,0.09)" data-role="rail" data-step="assess" data-index="4"/>
+          <rect x="976" y="240" width="224" height="48" fill="rgba(45,49,66,0.05)" data-role="rail" data-step="release" data-index="5"/>
+        </g>
+
+        <g font-family="'Geist Mono', ui-monospace, monospace" font-size="8" font-weight="600" letter-spacing="0.14em" text-anchor="middle">
+          <text x="192" y="164" fill="#4f5d75" data-role="number" data-step="branch">01</text><line x1="192" y1="184" x2="192" y2="220" stroke="#bfc0c0"/>
+          <text x="416" y="164" fill="#4f5d75" data-role="number" data-step="build">02</text><line x1="416" y1="184" x2="416" y2="220" stroke="#bfc0c0"/>
+          <text x="640" y="164" fill="#bf4520" data-role="number" data-step="break">03</text><line x1="640" y1="184" x2="640" y2="220" stroke="#bf4520"/>
+          <text x="864" y="164" fill="#4f5d75" data-role="number" data-step="assess">04</text><line x1="864" y1="184" x2="864" y2="220" stroke="#bfc0c0"/>
+          <text x="1088" y="164" fill="#4f5d75" data-role="number" data-step="release">05</text><line x1="1088" y1="184" x2="1088" y2="220" stroke="#bfc0c0"/>
+        </g>
+
+        <g aria-hidden="true" fill="#f5f5f5" stroke-width="1">
+          <circle cx="192" cy="264" r="36" stroke="#2d3142" data-role="medallion" data-step="branch"/>
+          <circle cx="416" cy="264" r="36" stroke="#2d3142" data-role="medallion" data-step="build"/>
+          <circle cx="640" cy="264" r="36" fill="#f5f5f5" stroke="none"/>
+          <circle cx="640" cy="264" r="36" fill="rgba(191,69,32,0.08)" stroke="#bf4520" data-role="medallion" data-step="break" data-focal="true"/>
+          <circle cx="864" cy="264" r="36" stroke="#2d3142" data-role="medallion" data-step="assess"/>
+          <circle cx="1088" cy="264" r="36" stroke="#2d3142" data-role="medallion" data-step="release"/>
+        </g>
+
+        <g aria-hidden="true" fill="none" stroke="#2d3142" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <g transform="translate(180 252)">
+            <path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2"/>
+          </g>
+          <g transform="translate(404 252)">
+            <path d="M12 3l8 4.5l0 9l-8 4.5l-8 -4.5l0 -9l8 -4.5"/><path d="M12 12l8 -4.5"/><path d="M12 12l0 9"/><path d="M12 12l-8 -4.5"/><path d="M16 5.25l-8 4.5"/>
+          </g>
+          <g transform="translate(628 252)" stroke="#bf4520">
+            <path d="M13 3l0 7l6 0l-8 11l0 -7l-6 0l8 -11"/>
+          </g>
+          <g transform="translate(852 252)">
+            <path d="M12 3a12 12 0 0 0 8.5 3a12 12 0 0 1 -8.5 15a12 12 0 0 1 -8.5 -15a12 12 0 0 0 8.5 -3"/><path d="M11 11a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M12 12l0 2.5"/>
+          </g>
+          <g transform="translate(1076 252)">
+            <path d="M4 13a8 8 0 0 1 7 7a6 6 0 0 0 3 -5a9 9 0 0 0 6 -8a3 3 0 0 0 -3 -3a9 9 0 0 0 -8 6a6 6 0 0 0 -5 3"/><path d="M7 14a6 6 0 0 0 -3 6a6 6 0 0 0 6 -3"/><path d="M14 9a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/>
+          </g>
+        </g>
+
+        <g font-family="'Geist', system-ui, sans-serif" text-anchor="middle">
+          <text x="192" y="360" fill="#2d3142" font-size="12" font-weight="600">Branch</text>
+          <text x="192" y="388" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">Create phase/&lt;XX&gt;-&lt;layer&gt;</text>
+          <text x="192" y="408" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">from validated main</text>
+
+          <text x="416" y="360" fill="#2d3142" font-size="12" font-weight="600">Build &amp; Automate</text>
+          <text x="416" y="388" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">Write layer code, IaC,</text>
+          <text x="416" y="408" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">and LocalStack config</text>
+
+          <text x="640" y="360" fill="#bf4520" font-size="12" font-weight="600">Break &amp; Recover</text>
+          <text x="640" y="388" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">Inject faults, verify</text>
+          <text x="640" y="408" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">failover and runbooks</text>
+
+          <text x="864" y="360" fill="#2d3142" font-size="12" font-weight="600">Assess &amp; Destroy</text>
+          <text x="864" y="388" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">Pass 14-point checklist</text>
+          <text x="864" y="408" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">and destroy sandbox infra</text>
+
+          <text x="1088" y="360" fill="#2d3142" font-size="12" font-weight="600">Merge &amp; Tag</text>
+          <text x="1088" y="388" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">Merge into main and</text>
+          <text x="1088" y="408" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">tag phase milestone</text>
+        </g>
+
+        <line x1="40" y1="600" x2="1240" y2="600" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+        <text x="40" y="620" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.18em">LEGEND</text>
+        <circle cx="52" cy="640" r="8" fill="#f5f5f5" stroke="#2d3142"/>
+        <text x="68" y="644" fill="#4f5d75" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Stage</text>
+        <circle cx="148" cy="640" r="8" fill="rgba(191,69,32,0.08)" stroke="#bf4520"/>
+        <text x="164" y="644" fill="#4f5d75" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Focal validation stage</text>
+        <text x="320" y="644" fill="#4f5d75" font-size="8.5" font-family="'Geist', system-ui, sans-serif" font-style="italic">Equal spacing shows order, not elapsed time.</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

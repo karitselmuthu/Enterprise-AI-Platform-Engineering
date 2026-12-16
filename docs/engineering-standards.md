@@ -19,6 +19,11 @@ Every phase under `phases/` must maintain the following documents and explicitly
 
 In addition, `reports/failure-analysis.md` captures failure-injection experiments and root-cause observations.
 
+### Visual Diagrams Standard
+
+- All visual diagrams in `README.md`, `ARCHITECTURE.md`, and phase `docs/` are generated using `diagram-design` (pinned to `profile: default` in `.diagram-design`).
+- Store self-contained `.html` sources and exported `.svg` files in `docs/diagrams/` (or `phases/<phase>/docs/diagrams/`) and embed the `.svg` directly in Markdown rather than ASCII/Mermaid diagrams.
+
 ## 2. Environment Strategy (8 GB RAM Mac)
 
 To keep memory usage predictable on an 8 GB RAM Mac:
