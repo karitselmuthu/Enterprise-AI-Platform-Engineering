@@ -31,7 +31,9 @@ def test_authentication_synthetic_scenarios(client, gateway_app, make_token, loa
         elif mode == "expired":
             headers["Authorization"] = f"Bearer {make_token(expires_in_seconds=-30)}"
         elif mode == "bad_signature":
-            headers["Authorization"] = f"Bearer {make_token(secret='invalid-secret-0123456789')}"
+            headers["Authorization"] = (
+                f"Bearer {make_token(secret='invalid-secret-0123456789')}"  # gitleaks:allow
+            )
         elif mode == "wrong_issuer":
             headers["Authorization"] = f"Bearer {make_token(issuer='untrusted-issuer')}"
 

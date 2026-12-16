@@ -34,10 +34,19 @@ resource "aws_ecr_repository" "runtime_repo" {
   name                 = "${var.project_name}-runtime-${var.environment}"
   image_tag_mutability = "IMMUTABLE"
   force_delete         = true
+
+  image_scanning_configuration {
+    scan_on_push = true
+  }
 }
 
 resource "aws_ecs_cluster" "runtime_cluster" {
   name = "${var.project_name}-cluster-${var.environment}"
+
+  setting {
+    name  = "containerInsights"
+    value = "enabled"
+  }
 }
 
 resource "aws_iam_role" "ecs_task_execution_role" {

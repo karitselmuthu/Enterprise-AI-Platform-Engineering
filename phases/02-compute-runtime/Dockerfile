@@ -13,6 +13,11 @@ COPY reference-app/src /app/reference-app/src
 COPY phases/02-compute-runtime/config /app/phases/02-compute-runtime/config
 COPY phases/02-compute-runtime/src /app/phases/02-compute-runtime/src
 
+RUN groupadd --system appuser && useradd --system --gid appuser --home-dir /app appuser \
+    && chown -R appuser:appuser /app
+
+USER appuser
+
 EXPOSE 8002
 
 HEALTHCHECK --interval=10s --timeout=3s --start-period=5s --retries=3 \

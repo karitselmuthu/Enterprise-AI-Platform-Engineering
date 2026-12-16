@@ -1,4 +1,4 @@
-.PHONY: help setup lint format test test-unit test-phase colima-start colima-stop phase-setup phase-deploy phase-validate phase-destroy check-env clean
+.PHONY: help setup lint format test test-unit test-phase colima-start colima-stop phase-setup phase-deploy phase-validate phase-destroy check-env security-scan container-scan clean
 
 PHASE ?= 01-api-gateway-ingress
 PYTHON ?= python3
@@ -47,6 +47,12 @@ phase-validate: ## Run validate.sh for PHASE=<phase-dir>
 
 phase-destroy: ## Run destroy.sh for PHASE=<phase-dir>
 	./phases/$(PHASE)/scripts/destroy.sh
+
+security-scan: ## Run SAST, SCA, Secret, and IaC/Dockerfile checks
+	./scripts/devsecops-scan.sh
+
+container-scan: ## Build and scan PHASE=<phase-dir> container image (requires Colima/Docker)
+	./scripts/devsecops-scan.sh --phase $(PHASE) --with-image
 
 clean: ## Remove local Python caches and temporary artifacts
 	find . -type d \( -name "__pycache__" -o -name ".pytest_cache" -o -name ".ruff_cache" \) -prune -exec rm -rf {} +

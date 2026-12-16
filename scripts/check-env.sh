@@ -2,11 +2,21 @@
 set -euo pipefail
 
 echo "=== Local Environment Check ==="
+echo "Core toolchain:"
 for cmd in git python3 uv docker colima terraform; do
   if command -v "$cmd" >/dev/null 2>&1; then
     printf "  [OK] %-10s -> %s\n" "$cmd" "$(command -v "$cmd")"
   else
     printf "  [--] %-10s -> not installed\n" "$cmd"
+  fi
+done
+
+echo "DevSecOps toolchain (SAST / SCA / Container / IaC):"
+for cmd in semgrep gitleaks trivy checkov osv-scanner; do
+  if command -v "$cmd" >/dev/null 2>&1; then
+    printf "  [OK] %-12s -> %s\n" "$cmd" "$(command -v "$cmd")"
+  else
+    printf "  [--] %-12s -> not installed\n" "$cmd"
   fi
 done
 

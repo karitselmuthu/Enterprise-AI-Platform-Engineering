@@ -1,0 +1,45 @@
+# DevSecOps Tool Matrix
+
+This project integrates four primary DevSecOps security pillars across every phase's development lifecycle (`Understand → Design → Build → Test → Break → Recover → Validate → Document`), designed to remain lightweight on an **8 GB RAM Mac** while matching **AWS enterprise runtime controls**.
+
+## 1. Primary 4-Pillar Tool Matrix
+
+| Pillar | Purpose | Local / CI Tooling (Shift-Left) | Container / IaC Artifact Checks | AWS Sandbox & Phase 10 Equivalent |
+| :--- | :--- | :--- | :--- | :--- |
+| **SAST** (Static Application Security Testing) | Detect insecure code patterns, injection risks, unsafe deserialization, and hardcoded secrets in Python source before commit | `semgrep` (`--config p/default --metrics=off`) + `ruff` + `gitleaks` (`--redact`) | Scanned across `shared/`, `reference-app/`, `phases/*/src/`, and CI | Amazon Inspector Code Security / Amazon Q Developer security review |
+| **SCA** (Software Composition Analysis) | Identify known CVEs and license/supply-chain risks in `pyproject.toml`, `uv.lock`, and phase packages | `trivy fs --scanners vuln` (plus optional `osv-scanner`) | Verifies pinned/locked dependencies in `uv.lock` and phase containers | Amazon Inspector package scanning |
+| **Container Security** | Harden `Dockerfile` and Terraform ECR/ECS definitions; scan built container images for OS and Python CVEs before push | `trivy config`, `checkov` (Dockerfiles & Terraform), `trivy image` (`--with-image` when Colima/Docker is running) | Non-root user expectations, immutable ECR tags, image CVE gate | Amazon ECR Enhanced Scanning (Inspector) |
+| **CWPP** (Cloud Workload Protection Platform) | Detect runtime behavioral threats, anomalous processes/syscalls, privilege escalation, and workload drift on running compute | **Build-time workload hardening:** non-root container posture, dropped capabilities, memory caps (`256m`–`512m`), verified by `checkov` / `trivy config` | Terraform ECS/EKS task definitions, IAM least-privilege roles, read-only rootfs checks | **Amazon GuardDuty Runtime Monitoring** (ECS Fargate / EKS / EC2) + **Amazon Inspector** continuous workload assessment |
+
+> **Important CWPP boundary:** SAST, SCA, and static Container/IaC scanning run locally in the IDE and in GitHub Actions CI before code merges. **CWPP** is a **runtime** workload layer: locally we validate the workload hardening prerequisites in `Dockerfile` and Terraform, while live CWPP runtime telemetry and threat detection run in the **AWS Sandbox** and are implemented in depth in **Phase 10 (`10-security-governance`)**.
+
+---
+
+## 2. Where Each Pillar Integrates in Every Phase
+
+| Lifecycle Step | Integrated DevSecOps Activity |
+| :--- | :--- |
+| **Step 09 (Build)** | Write code passing `ruff` + `semgrep` (SAST); pin dependencies in `pyproject.toml` / `uv.lock` for `trivy fs` (SCA); harden `Dockerfile` and Terraform IAM/ECR/ECS configs (Container Security & CWPP workload posture). |
+| **Step 10 (Execution)** | When running containers via Colima (`make colima-start`), run `make container-scan PHASE=<phase>` to scan the built image with `trivy image`. |
+| **Step 12 (Testing)** | Run `./scripts/devsecops-scan.sh` (or `make security-scan`) alongside `./phases/<phase>/scripts/validate.sh`, plus phase `tests/security/` tests. |
+| **CI/CD (`.github/workflows/ci.yml`)** | Automated `devsecops-scans` job executes SAST (`semgrep`), SCA (`trivy fs`), IaC/Dockerfile misconfiguration (`trivy config`, `checkov`), Secret hygiene (`gitleaks`), and Phase Docker image scans (`trivy image`) on pushes to `main`/`phase/*` and PRs. |
+| **AWS Sandbox & Phase 10** | Enable Amazon ECR `scan_on_push` / Enhanced Scanning and **GuardDuty Runtime Monitoring + Inspector** (CWPP) during controlled AWS sandbox verification before `destroy.sh`. |
+
+---
+
+## 3. Running Locally (8 GB Mac Safe)
+
+```bash
+# 1. Check installed DevSecOps scanners
+./scripts/check-env.sh
+
+# 2. Run SAST + SCA + Secrets + IaC/Dockerfile checks (no Docker/Colima required)
+make security-scan
+
+# 3. Also build & scan a specific phase container image (requires Colima/Docker running)
+make colima-start
+make container-scan PHASE=02-compute-runtime
+make colima-stop
+```
+
+Scan artifacts (`SARIF` / `JSON` + `summary.txt`) are written to `.security-reports/` (gitignored).

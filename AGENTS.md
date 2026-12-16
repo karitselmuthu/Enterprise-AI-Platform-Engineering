@@ -11,3 +11,12 @@
 Whenever implementing any new or existing phase (`phases/<phase>/`):
 - **Swagger / OpenAPI ergonomics during development (Step 09):** Every Pydantic request model must define `json_schema_extra={"example": ...}` with valid sample values matching all constraints/enums, and every FastAPI route must define a clear `summary` (and `description` where needed) stating required auth headers/roles/scopes and warning about any state-mutating or fault-triggering side effects (such as drain, shutdown, circuit-break, or fault injection endpoints).
 - **Standalone `LOCAL_TESTING.md` built alongside the code (Steps 09–10):** Create and maintain `phases/<phase>/LOCAL_TESTING.md` during phase development (never defer to post-completion cleanup) documenting: (1) safe endpoint/Swagger execution order, (2) required headers and auth/JWT claims, (3) every request parameter with allowed types, bounds, enums, and sample payloads, (4) fault-triggering inputs and environment variable overrides, and (5) exact `curl`/local/container/LocalStack commands.
+
+## DevSecOps Tool Matrix (Enforced During Build & CI)
+
+Whenever implementing or modifying any phase, integrate and verify the four primary DevSecOps pillars defined in `docs/devsecops-tool-matrix.md`:
+- **SAST:** Ensure Python code passes `semgrep` (`--metrics=off`) and `gitleaks` without hardcoded secrets or unsafe patterns.
+- **SCA:** Keep dependencies declared in `pyproject.toml` / `uv.lock` and verify with `trivy fs --scanners vuln`.
+- **Container Security:** Harden every `Dockerfile` and Terraform ECR/ECS config so `trivy config` / `checkov` and `trivy image` pass cleanly.
+- **CWPP:** Apply least-privilege runtime hardening in `Dockerfile`/Terraform (non-root user, resource caps, immutable tags) and align AWS Sandbox / Phase 10 telemetry with GuardDuty Runtime Monitoring + Inspector.
+- Run `./scripts/devsecops-scan.sh` (`make security-scan`) before committing phase deliverables.

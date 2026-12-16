@@ -54,7 +54,12 @@ def test_expired_jwt_rejected(gateway_settings) -> None:
 def test_wrong_secret_issuer_and_audience_rejected(gateway_settings) -> None:
     auth = JWTAuthenticator(gateway_settings)
     bad_secret = issue_jwt(
-        gateway_settings, "u", "t", "analyst", ["requests:submit"], secret="wrong-secret-0123456789"
+        gateway_settings,
+        "u",
+        "t",
+        "analyst",
+        ["requests:submit"],
+        secret="wrong-secret-0123456789",  # gitleaks:allow
     )
     bad_iss = issue_jwt(
         gateway_settings, "u", "t", "analyst", ["requests:submit"], issuer="other-issuer"

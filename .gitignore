@@ -38,3 +38,6 @@ volume/
 .DS_Store
 .vscode/
 .idea/
+
+# DevSecOps Reports
+.security-reports/
