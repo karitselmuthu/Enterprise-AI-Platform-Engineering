@@ -30,6 +30,10 @@ In addition, `reports/failure-analysis.md` captures failure-injection experiment
 - All visual diagrams in `README.md`, `ARCHITECTURE.md`, and phase `docs/` are generated using `diagram-design` (pinned to `profile: default` in `.diagram-design`).
 - Store self-contained `.html` sources and exported `.svg` files in `docs/diagrams/` (or `phases/<phase>/docs/diagrams/`) and embed the `.svg` directly in Markdown rather than ASCII/Mermaid diagrams.
 
+### Local Testing & Input Parameters Standard
+
+- Every phase maintains a standalone `LOCAL_TESTING.md` documenting exact input parameters, required headers/claims, allowed enum/boundary values, fault-triggering inputs, and local execution commands separately from architecture/design docs.
+
 ## 3. Environment Strategy (8 GB RAM Mac)
 
 To keep memory usage predictable on an 8 GB RAM Mac:

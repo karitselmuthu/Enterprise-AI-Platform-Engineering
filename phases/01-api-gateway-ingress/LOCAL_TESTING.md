@@ -1,6 +1,38 @@
 # Local Testing Guide — Phase 01 (API Gateway and Ingress)
 
-This guide keeps all local testing, benchmarking, fault-injection, Docker/Colima, and LocalStack verification steps in one standalone reference for an **8 GB RAM Mac**.
+This guide keeps all local testing, **input parameter values**, benchmarking, fault-injection, Docker/Colima, and LocalStack verification steps in one standalone reference for an **8 GB RAM Mac**.
+
+---
+
+## 0. Input Parameters & Sample Test Values
+
+### Required Headers (`POST /api/v1/requests` & `/validate`, `GET /metrics`)
+
+| Header | Required | Value |
+| :--- | :---: | :--- |
+| `Authorization` | **Yes** | `Bearer <jwt_from_step_1.4>` |
+| `Content-Type` | **Yes (POST)** | `application/json` |
+| `X-Correlation-ID` | No (auto UUID) | `"local-curl-001"` (`a-zA-Z0-9._-`, max 64 chars) |
+
+### Request Body (`POST /api/v1/requests` & `POST /api/v1/requests/validate`)
+
+| Field | Type | Required | Allowed Values / Bounds | Sample Value |
+| :--- | :--- | :---: | :--- | :--- |
+| `request_id` | `string` | No (auto UUID) | `1–64` chars | `"req-local-001"` |
+| `tenant_id` | `string` | **Yes** | `^[a-zA-Z0-9_-]+$` (`1–64` chars, must match JWT `tenant_id` unless `admin`) | `"acme-fin"` |
+| `actor_id` | `string` | **Yes** | `1–64` chars | `"analyst-01"` |
+| `category` | `enum` | **Yes** | `knowledge-query`, `incident-triage`, `access-request`, `deployment-approval` | `"knowledge-query"` |
+| `payload` | `object` | **Yes** | Any JSON object (`extra` top-level keys forbidden) | `{"question": "What is the SLA?"}` |
+
+### JWT Claims & Role Permissions (`config/gateway.yaml`)
+
+| Role | Permitted Categories | Permitted Scopes |
+| :--- | :--- | :--- |
+| `analyst` | `knowledge-query` | `requests:submit`, `requests:validate` |
+| `engineer` | `knowledge-query`, `incident-triage`, `access-request` | `requests:submit`, `requests:validate` |
+| `secops` | `knowledge-query`, `incident-triage`, `access-request` | `requests:submit`, `requests:validate` |
+| `release` | `knowledge-query`, `deployment-approval` | `requests:submit`, `requests:validate` |
+| `admin` | All 4 categories + cross-tenant | All routes including `GET /metrics` (`metrics:read`) |
 
 ---
 

@@ -12,7 +12,19 @@ LifecycleState = Literal["starting", "ready", "draining", "unhealthy", "stopped"
 class TaskRequest(BaseModel):
     """Inbound task payload executed by the compute runtime."""
 
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(
+        extra="forbid",
+        json_schema_extra={
+            "example": {
+                "task_id": "rt-local-001",
+                "tenant_id": "acme-fin",
+                "actor_id": "local-dev",
+                "category": "knowledge-query",
+                "payload": {"question": "Check runtime health"},
+                "simulated_duration_seconds": 0.0,
+            }
+        },
+    )
 
     task_id: str = Field(default_factory=lambda: str(uuid4()), min_length=1, max_length=64)
     tenant_id: str = Field(..., min_length=1, max_length=64)

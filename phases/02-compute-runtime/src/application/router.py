@@ -86,7 +86,10 @@ def create_runtime_router(
                 },
             )
 
-    @router.post("/runtime/drain")
+    @router.post(
+        "/runtime/drain",
+        summary="Trigger graceful drain (switches /ready to 503 and stops task admission)",
+    )
     def trigger_drain() -> JSONResponse:
         drained = shutdown_controller.initiate_shutdown(reason="HTTP_DRAIN")
         return JSONResponse(
