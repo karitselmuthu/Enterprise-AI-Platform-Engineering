@@ -1,0 +1,3 @@
+{"tenant_id": "bad tenant!", "actor_id": "a1", "category": "knowledge-query", "payload": {"q": "x"}}
+{"tenant_id": "acme-fin", "actor_id": "a1", "category": "unknown-cat", "payload": {"q": "x"}}
+{"tenant_id": "acme-fin", "actor_id": "a1", "category": "knowledge-query", "payload": {"q": "x"}, "extra_field": true}

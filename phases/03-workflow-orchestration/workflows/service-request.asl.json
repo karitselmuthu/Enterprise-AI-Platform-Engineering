@@ -1,0 +1,102 @@
+{
+  "Comment": "Phase 03 Service Request Workflow (Receive -> Validate -> Process -> Verify -> Complete)",
+  "StartAt": "ReceiveRequest",
+  "States": {
+    "ReceiveRequest": {
+      "Type": "Task",
+      "Resource": "arn:aws:lambda:us-east-1:000000000000:function:phase03-receive-request",
+      "TimeoutSeconds": 2,
+      "Next": "ValidateRequest",
+      "Catch": [
+        {
+          "ErrorEquals": ["PermanentTaskError", "States.ALL"],
+          "ResultPath": "$.error",
+          "Next": "HandlePermanentFailure"
+        }
+      ]
+    },
+    "ValidateRequest": {
+      "Type": "Task",
+      "Resource": "arn:aws:lambda:us-east-1:000000000000:function:phase03-validate-request",
+      "TimeoutSeconds": 2,
+      "Next": "ProcessTask",
+      "Catch": [
+        {
+          "ErrorEquals": ["PermanentTaskError", "States.ALL"],
+          "ResultPath": "$.error",
+          "Next": "HandlePermanentFailure"
+        }
+      ]
+    },
+    "ProcessTask": {
+      "Type": "Task",
+      "Resource": "arn:aws:lambda:us-east-1:000000000000:function:phase03-process-task",
+      "TimeoutSeconds": 2,
+      "Retry": [
+        {
+          "ErrorEquals": ["TransientTaskError"],
+          "IntervalSeconds": 1,
+          "MaxAttempts": 2,
+          "BackoffRate": 2.0
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": ["States.Timeout"],
+          "ResultPath": "$.error",
+          "Next": "HandleTimeout"
+        },
+        {
+          "ErrorEquals": ["PermanentTaskError", "MalformedOutputError", "States.ALL"],
+          "ResultPath": "$.error",
+          "Next": "HandlePermanentFailure"
+        }
+      ],
+      "Next": "CheckPauseCheckpoint"
+    },
+    "CheckPauseCheckpoint": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.pause_requested",
+          "BooleanEquals": true,
+          "Next": "WaitForResume"
+        }
+      ],
+      "Default": "VerifyOutput"
+    },
+    "WaitForResume": {
+      "Type": "Wait",
+      "Seconds": 1,
+      "Next": "VerifyOutput"
+    },
+    "VerifyOutput": {
+      "Type": "Task",
+      "Resource": "arn:aws:lambda:us-east-1:000000000000:function:phase03-verify-output",
+      "TimeoutSeconds": 2,
+      "Next": "CompleteWorkflow",
+      "Catch": [
+        {
+          "ErrorEquals": ["MalformedOutputError", "PermanentTaskError", "States.ALL"],
+          "ResultPath": "$.error",
+          "Next": "HandlePermanentFailure"
+        }
+      ]
+    },
+    "CompleteWorkflow": {
+      "Type": "Task",
+      "Resource": "arn:aws:lambda:us-east-1:000000000000:function:phase03-complete-workflow",
+      "End": true
+    },
+    "HandleTimeout": {
+      "Type": "Fail",
+      "Error": "WorkflowTimeout",
+      "Cause": "Workflow step exceeded configured timeout budget."
+    },
+    "HandlePermanentFailure": {
+      "Type": "Fail",
+      "Error": "WorkflowFailed",
+      "Cause": "Non-retryable failure or retry budget exhausted."
+    }
+  }
+}

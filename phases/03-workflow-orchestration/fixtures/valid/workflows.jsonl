@@ -1,0 +1,4 @@
+{"tenant_id": "acme-fin", "actor_id": "analyst-01", "category": "knowledge-query", "payload": {"question": "What is the SLA?"}}
+{"tenant_id": "acme-ops", "actor_id": "sre-02", "category": "incident-triage", "payload": {"incident_id": "INC-101"}}
+{"tenant_id": "acme-sec", "actor_id": "secops-03", "category": "access-request", "payload": {"resource": "s3-audit"}}
+{"tenant_id": "acme-rel", "actor_id": "release-04", "category": "deployment-approval", "payload": {"release": "v0.3.0"}}

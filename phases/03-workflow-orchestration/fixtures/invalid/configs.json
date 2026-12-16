@@ -1,0 +1,7 @@
+[
+  {"name": "invalid_port", "env": {"WORKFLOW_PORT": "99999"}},
+  {"name": "negative_retries", "env": {"WORKFLOW_MAX_RETRIES": "-1"}},
+  {"name": "zero_timeout", "env": {"WORKFLOW_STEP_TIMEOUT_SECONDS": "0"}},
+  {"name": "bad_backoff", "env": {"WORKFLOW_RETRY_BACKOFF_RATE": "0.5"}},
+  {"name": "invalid_bool", "env": {"WORKFLOW_FAILOVER_ENABLED": "maybe"}}
+]

@@ -1,15 +1,12 @@
-# Test Results — 03-workflow-orchestration
+# Test Results — Phase 03 (Workflow Orchestration)
 
-> **Question answered:** What evidence proves the implementation works?
+**Command:** `./phases/03-workflow-orchestration/scripts/validate.sh`
 
-| Suite | Command | Outcome | Notes |
-| :--- | :--- | :--- | :--- |
-| Unit | `uv run pytest phases/03-workflow-orchestration/tests/unit -v` | Pending | |
-| Integration | `uv run pytest phases/03-workflow-orchestration/tests/integration -v` | Pending | |
-| Negative | `uv run pytest phases/03-workflow-orchestration/tests/negative -v` | Pending | |
-| Edge Cases | `uv run pytest phases/03-workflow-orchestration/tests/edge_cases -v` | Pending | |
-| Failure Injection | `uv run pytest phases/03-workflow-orchestration/tests/failure_injection -v` | Pending | |
-| Failover | `uv run pytest phases/03-workflow-orchestration/tests/failover -v` | Pending | |
-| Recovery | `uv run pytest phases/03-workflow-orchestration/tests/recovery -v` | Pending | |
-| Performance | `uv run pytest phases/03-workflow-orchestration/tests/performance -v` | Pending | |
-| Security | `uv run pytest phases/03-workflow-orchestration/tests/security -v` | Pending | |
+| Check | Result |
+| :--- | :--- |
+| `ruff check` (`src/` and `tests/`) | All checks passed (`0` errors) |
+| `pytest` full Phase 03 suite (9 categories) | **19 passed**, 1 Starlette `httpx` deprecation warning (`0.77s`) |
+| Statement Coverage (`src/`) | **93%** (`586` statements, `41` missed) |
+| DevSecOps (`./scripts/devsecops-scan.sh --phase 03-workflow-orchestration`) | `ruff` PASS, `gitleaks` PASS (`0` leaks), `trivy fs` `0` C/H/M, `trivy config` `0` C/H/M, `checkov` `26 passed / 1 failed` (KMS log encryption optional in LocalStack); `semgrep` offline warning (`exited 2`, runs online in CI) |
+
+Machine-readable artifacts: [junit.xml](junit.xml) · [coverage.xml](coverage.xml)
