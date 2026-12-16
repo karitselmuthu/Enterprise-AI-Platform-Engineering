@@ -1,0 +1,16 @@
+runtime:
+  service_name: "02-compute-runtime"
+  environment: "local"
+  host: "127.0.0.1"
+  port: 8002
+  max_concurrent_tasks: 8
+  task_timeout_seconds: 2.0
+  shutdown_grace_seconds: 5.0
+  memory_limit_mb: 256
+  cpu_limit: 0.5
+  startup_delay_seconds: 0.0
+
+targets:
+  max_startup_ms: 1000.0
+  p95_task_latency_ms: 100.0
+  max_shutdown_drain_ms: 5000.0

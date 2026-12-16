@@ -24,7 +24,8 @@ test-unit: ## Run fast local unit tests (shared + reference-app + active phase)
 	$(UV) run pytest shared/tests reference-app/tests phases/$(PHASE)/tests/unit -v
 
 test: ## Run unit tests across shared, reference-app, and all phases
-	$(UV) run pytest shared/tests reference-app/tests phases/*/tests/unit -v
+	$(UV) run pytest shared/tests reference-app/tests -v
+	@for dir in phases/*; do $(UV) run pytest "$$dir/tests/unit" -v; done
 
 test-phase: ## Run full local test suite for PHASE=<phase-dir>
 	$(UV) run pytest phases/$(PHASE)/tests -v

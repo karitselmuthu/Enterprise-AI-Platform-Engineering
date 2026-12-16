@@ -1,0 +1,9 @@
+[
+  {"id": "RT-FI-01", "scenario": "Invalid startup configuration", "expected": "Startup aborted with RuntimeConfigError"},
+  {"id": "RT-FI-02", "scenario": "Startup delay / uninitialized readiness", "expected": "/health=200, /ready=503 until ready"},
+  {"id": "RT-FI-03", "scenario": "Liveness fault injected", "expected": "/health=503, /ready=503, tasks rejected"},
+  {"id": "RT-FI-04", "scenario": "Concurrency limit exceeded", "expected": "503 CONCURRENCY_LIMIT_EXCEEDED without crash"},
+  {"id": "RT-FI-05", "scenario": "Memory limit exceeded", "expected": "503 MEMORY_LIMIT_EXCEEDED before OOM"},
+  {"id": "RT-FI-06", "scenario": "Task execution timeout", "expected": "504 TASK_TIMEOUT"},
+  {"id": "RT-FI-07", "scenario": "Graceful SIGTERM shutdown during active task", "expected": "/ready=503, active task completes, exit 0"}
+]
