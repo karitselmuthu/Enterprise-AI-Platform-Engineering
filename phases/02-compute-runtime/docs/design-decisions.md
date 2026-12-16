@@ -1,7 +1,7 @@
-# Design Decisions — Compute & Runtime
+# Design Decisions — Compute and Runtime
 
 > **Question answered:** Why was this service selected?
 
-## Overview
-
-_To be completed during `phase/02-compute-runtime`._
+See runtime comparison and decision record:
+- [Technology Selection](technology-selection.md)
+- [ADR-001 — Runtime Choice (ECS Fargate vs. Lambda)](adr/ADR-001-runtime-choice.md)

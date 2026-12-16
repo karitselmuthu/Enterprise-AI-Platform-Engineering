@@ -1,0 +1,8 @@
+[
+  {"id": "cfg-bad-port", "env": {"RUNTIME_PORT": "99999"}, "expected": "RuntimeConfigError"},
+  {"id": "cfg-zero-conc", "env": {"RUNTIME_MAX_CONCURRENT_TASKS": "0"}, "expected": "RuntimeConfigError"},
+  {"id": "cfg-neg-timeout", "env": {"RUNTIME_TASK_TIMEOUT_SECONDS": "-1"}, "expected": "RuntimeConfigError"},
+  {"id": "cfg-neg-grace", "env": {"RUNTIME_SHUTDOWN_GRACE_SECONDS": "0"}, "expected": "RuntimeConfigError"},
+  {"id": "cfg-zero-mem", "env": {"RUNTIME_MEMORY_LIMIT_MB": "0"}, "expected": "RuntimeConfigError"},
+  {"id": "cfg-bad-num", "env": {"RUNTIME_PORT": "not-an-int"}, "expected": "RuntimeConfigError"}
+]

@@ -32,4 +32,6 @@ jobs:
         run: uv run ruff check shared reference-app phases
 
       - name: Run unit tests
-        run: uv run pytest shared/tests reference-app/tests phases/*/tests/unit -v
+        run: |
+          uv run pytest shared/tests reference-app/tests -v
+          for dir in phases/*; do uv run pytest "$dir/tests/unit" -v; done

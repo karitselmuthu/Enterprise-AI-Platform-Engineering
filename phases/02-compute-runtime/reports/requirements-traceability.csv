@@ -1,0 +1,15 @@
+requirement_id,description,test_file,status
+FR-001,Start from validated configuration,tests/unit/test_settings.py;tests/negative/test_invalid_config.py,Passed
+FR-002,Maintain explicit lifecycle state machine,tests/unit/test_lifecycle.py,Passed
+FR-003,Report process liveness (/health),tests/integration/test_lifecycle_api.py;tests/failure-injection/test_runtime_failures.py,Passed
+FR-004,Report traffic readiness (/ready),tests/integration/test_lifecycle_api.py;tests/recovery/test_graceful_shutdown.py,Passed
+FR-005,Execute bounded tasks (/tasks/execute),tests/integration/test_lifecycle_api.py;tests/edge-case/test_resource_limits.py,Passed
+FR-006,Expose runtime diagnostics (/runtime/status),tests/integration/test_lifecycle_api.py,Passed
+FR-007,Respond gracefully to SIGTERM shutdown,tests/recovery/test_graceful_shutdown.py,Passed
+FR-008,Emit structured JSON lifecycle telemetry,tests/unit/test_telemetry.py,Passed
+NFR-001,Startup under 1000 ms,tests/integration/test_lifecycle_api.py,Passed
+NFR-002,P95 task latency under 100 ms,tests/integration/test_lifecycle_api.py,Passed
+NFR-003,Enforce concurrency and memory bounds,tests/edge-case/test_resource_limits.py,Passed
+NFR-004,Zero dropped in-flight tasks on drain,tests/recovery/test_graceful_shutdown.py,Passed
+NFR-005,Recover via restart and task replacement,tests/recovery/test_graceful_shutdown.py;tests/failover/test_task_replacement.py,Passed
+NFR-006,100% JSON lifecycle logging,tests/unit/test_telemetry.py,Passed

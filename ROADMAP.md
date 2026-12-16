@@ -10,7 +10,7 @@
 | Phase | Folder | Architecture Layer | Guiding Principle | Status | Target Tag |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `01` | `01-api-gateway-ingress` | API Gateway and Ingress | Manage authentication, request validation, throttling and API access independently of model routing. | Local Validated | `v0.1.0-phase-01` |
-| `02` | `02-compute-runtime` | Compute and Runtime | Build independently deployable, scalable and recoverable workloads. | Not Started | `v0.2.0` |
+| `02` | `02-compute-runtime` | Compute and Runtime | Build independently deployable, scalable and recoverable workloads. | Local Validated | `v0.2.0-phase-02` |
 | `03` | `03-workflow-orchestration` | Workflow Orchestration | Enable controlled execution, retries, checkpoints, pause and resume. | Not Started | `v0.3.0` |
 | `04` | `04-state-agent-memory` | State and Agent Memory Management | Maintain durable state, contextual memory, privacy, retention and consistency. | Not Started | `v0.4.0` |
 | `05` | `05-messaging-events` | Messaging and Event Processing | Enable asynchronous communication while preventing duplicate business outcomes. | Not Started | `v0.5.0` |
