@@ -32,7 +32,8 @@ In addition, `reports/failure-analysis.md` captures failure-injection experiment
 
 ### Local Testing & Input Parameters Standard
 
-- Every phase maintains a standalone `LOCAL_TESTING.md` documenting exact input parameters, required headers/claims, allowed enum/boundary values, fault-triggering inputs, and local execution commands separately from architecture/design docs.
+- **Built during phase development (Steps 09–10):** Every phase must maintain a standalone `LOCAL_TESTING.md` authored alongside `src/`—never deferred until after validation—documenting safe endpoint/Swagger UI execution order, exact input parameters, required headers/auth claims, allowed enum/boundary values, fault-triggering inputs, and environment overrides separately from architecture/design docs.
+- **OpenAPI / Swagger UI ergonomics:** Every FastAPI Pydantic request model must include `json_schema_extra={"example": ...}` with valid defaults, and every route must carry a concise `summary` identifying required auth/roles/scopes and any state-mutating or fault-triggering side effects (e.g., `/drain`, shutdown, or fault toggles).
 
 ## 3. Environment Strategy (8 GB RAM Mac)
 
@@ -58,3 +59,4 @@ Every phase independently includes and verifies:
 - [ ] Measurable acceptance criteria
 - [ ] Test execution results and learning documentation
 - [ ] Infrastructure automation and cleanup verified
+- [ ] `LOCAL_TESTING.md`, Swagger UI examples, and endpoint side-effect summaries completed during build

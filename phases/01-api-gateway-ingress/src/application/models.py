@@ -17,7 +17,18 @@ AllowedCategory = Literal[
 class GatewayRequest(BaseModel):
     """Inbound service request matching contracts/request.schema.json."""
 
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(
+        extra="forbid",
+        json_schema_extra={
+            "example": {
+                "request_id": "req-local-001",
+                "tenant_id": "acme-fin",
+                "actor_id": "analyst-01",
+                "category": "knowledge-query",
+                "payload": {"question": "What is the gateway SLA?"},
+            }
+        },
+    )
 
     request_id: str = Field(default_factory=lambda: str(uuid4()), min_length=1, max_length=64)
     tenant_id: str = Field(..., min_length=1, max_length=64, pattern=r"^[a-zA-Z0-9_-]+$")

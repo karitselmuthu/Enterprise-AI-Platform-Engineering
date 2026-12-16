@@ -2,6 +2,8 @@
 
 This guide keeps all local testing, **input parameter values**, benchmarking, fault-injection, Docker/Colima, and LocalStack verification steps in one standalone reference for an **8 GB RAM Mac**.
 
+> **Swagger UI note:** Unlike Phase 02, Phase 01 has no `/drain` endpoint that moves the server to `stopped`. However, `/api/v1/requests`, `/api/v1/requests/validate`, and `/metrics` require clicking **Authorize** in Swagger UI with a Bearer JWT first (`401 UNAUTHORIZED` otherwise), `GET /metrics` requires an `admin` role or `metrics:read` scope (`403 FORBIDDEN` for `analyst`), and repeated calls exceeding `RATE_LIMIT_REQUESTS` (`60`/min by default) return `429` until the window resets.
+
 ---
 
 ## 0. Input Parameters & Sample Test Values

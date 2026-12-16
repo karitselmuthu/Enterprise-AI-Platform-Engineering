@@ -72,7 +72,7 @@ def create_router(
             headers={"X-Correlation-ID": corr_id},
         )
 
-    @router.get("/health", response_model=HealthStatus)
+    @router.get("/health", response_model=HealthStatus, summary="Liveness probe")
     async def health(request: Request) -> JSONResponse:
         corr_id = getattr(request.state, "correlation_id", get_correlation_id())
         payload = HealthStatus(
@@ -88,7 +88,11 @@ def create_router(
             headers={"X-Correlation-ID": corr_id},
         )
 
-    @router.get("/ready", response_model=HealthStatus)
+    @router.get(
+        "/ready",
+        response_model=HealthStatus,
+        summary="Readiness probe (checks auth provider & backend availability)",
+    )
     async def ready(request: Request) -> JSONResponse:
         corr_id = getattr(request.state, "correlation_id", get_correlation_id())
         backend_ok = backend_router.is_ready()
@@ -111,6 +115,7 @@ def create_router(
 
     @router.post(
         "/api/v1/requests/validate",
+        summary="Dry-run request validation (requires Bearer JWT; does not dispatch backend)",
         openapi_extra={"requestBody": _REQUEST_BODY_OPENAPI},
     )
     async def validate_request(
@@ -123,6 +128,7 @@ def create_router(
 
     @router.post(
         "/api/v1/requests",
+        summary="Validate, rate-limit, and dispatch request to backend (requires Bearer JWT)",
         openapi_extra={"requestBody": _REQUEST_BODY_OPENAPI},
     )
     async def submit_request(
@@ -131,7 +137,10 @@ def create_router(
     ) -> JSONResponse:
         return await _handle_ingress(request, route_key="POST /api/v1/requests", dispatch=True)
 
-    @router.get("/metrics")
+    @router.get(
+        "/metrics",
+        summary="Read gateway metrics (requires Bearer JWT with admin role or metrics:read scope)",
+    )
     async def get_metrics(
         request: Request,
         _credentials: _BearerCreds = None,
