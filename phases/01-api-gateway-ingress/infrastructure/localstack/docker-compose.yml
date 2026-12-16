@@ -1,0 +1,11 @@
+services:
+  localstack:
+    image: localstack/localstack:3.8
+    container_name: eaipe-01-api-gateway-ingress-localstack
+    ports:
+      - "4566:4566"
+    environment:
+      - SERVICES=apigateway,lambda,iam,logs
+      - AWS_DEFAULT_REGION=us-east-1
+      - EAGER_SERVICE_LOADING=0
+    mem_limit: 1024m

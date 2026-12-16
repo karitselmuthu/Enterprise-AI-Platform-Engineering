@@ -1,0 +1,4 @@
+{"tenant_id": "acme-fin", "actor_id": "analyst-01", "category": "knowledge-query", "payload": {"question": "Summarize the API Gateway rate-limiting policy."}}
+{"tenant_id": "acme-eng", "actor_id": "sre-04", "category": "incident-triage", "payload": {"severity": "sev2", "service": "inference-router"}}
+{"tenant_id": "acme-sec", "actor_id": "secops-02", "category": "access-request", "payload": {"resource": "bedrock-sandbox", "duration_hours": 4}}
+{"tenant_id": "acme-plat", "actor_id": "release-bot", "category": "deployment-approval", "payload": {"phase": "01-api-gateway-ingress", "version": "0.1.0"}}

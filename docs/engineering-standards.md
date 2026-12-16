@@ -1,0 +1,48 @@
+# Engineering Standards
+
+## 1. Mandatory Documentation Principles
+
+Every phase under `phases/` must maintain the following documents and explicitly answer each question:
+
+| Document | Location | Question It Must Answer |
+| :--- | :--- | :--- |
+| Problem statement | `docs/problem-statement.md` | Why do we need this layer? |
+| Architecture | `docs/architecture.md` | How does this layer work? |
+| Design decisions | `docs/design-decisions.md` | Why was this service selected? |
+| Edge cases | `docs/edge-cases.md` | What unexpected situations can occur? |
+| Failover strategy | `docs/failover-strategy.md` | What happens when a dependency fails? |
+| Recovery runbook | `docs/recovery-runbook.md` | How do we restore normal operations? |
+| Cost analysis | `docs/cost-analysis.md` | What is the operational cost? |
+| Lessons learned | `docs/lessons-learned.md` | What did practical implementation teach us? |
+| Test results | `reports/test-results.md` | What evidence proves the implementation works? |
+| Phase assessment | `reports/phase-assessment.md` | Are we ready to proceed? |
+
+In addition, `reports/failure-analysis.md` captures failure-injection experiments and root-cause observations.
+
+## 2. Environment Strategy (8 GB RAM Mac)
+
+To keep memory usage predictable on an 8 GB RAM Mac:
+
+1. Run **Local Python** (`uv run pytest`) for fast logic, schema, and unit tests before starting containers.
+2. Start **Colima** with capped resources (`make colima-start`: 2 CPUs, 3 GiB RAM) only when testing containerized workloads or LocalStack.
+3. Scope **LocalStack** `SERVICES` in each phase's `infrastructure/localstack/` configuration to only the AWS services required by that phase.
+4. Validate real AWS service quotas, IAM boundaries, and failover behavior in an isolated **AWS Sandbox** account, then run `destroy.sh` immediately after capturing evidence.
+
+## 3. Phase Completion Checklist
+
+Every phase must verify all 14 items (documenting explicit exceptions when inapplicable):
+
+- [ ] Business requirement understood
+- [ ] Architecture documented
+- [ ] Infrastructure automated
+- [ ] Implementation completed
+- [ ] Unit and integration tests passed
+- [ ] Negative and edge cases validated
+- [ ] Dependency failures simulated
+- [ ] Failover and recovery verified
+- [ ] Security controls validated
+- [ ] Performance measured
+- [ ] Cost assessed
+- [ ] Infrastructure cleanup verified
+- [ ] Lessons learned documented
+- [ ] Test evidence recorded

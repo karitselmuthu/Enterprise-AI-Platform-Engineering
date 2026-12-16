@@ -1,0 +1,7 @@
+# Architecture — Memory & Caching
+
+> **Question answered:** How does this layer work?
+
+## Overview
+
+_To be completed during `phase/06-memory-caching`._

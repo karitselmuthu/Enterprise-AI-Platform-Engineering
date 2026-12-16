@@ -1,0 +1,48 @@
+[project]
+name = "enterprise-ai-platform-engineering"
+version = "0.1.0"
+description = "Phase-wise modular monorepo for Enterprise AI Platform Engineering"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "pydantic>=2.7.0",
+    "boto3>=1.34.0",
+    "httpx>=0.27.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.2.0",
+    "pytest-cov>=5.0.0",
+    "ruff>=0.5.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["shared/src/platform_shared"]
+
+[tool.pytest.ini_options]
+testpaths = ["shared/tests", "reference-app/tests"]
+pythonpath = ["shared/src", "reference-app/src"]
+addopts = "-ra --strict-markers"
+markers = [
+    "unit: fast isolated unit tests",
+    "integration: tests requiring local containers or LocalStack",
+    "negative: invalid input and error-handling tests",
+    "edge_case: boundary and unexpected scenario tests",
+    "failure_injection: simulated dependency fault tests",
+    "failover: failover behavior verification tests",
+    "recovery: restoration and runbook verification tests",
+    "performance: latency, throughput, and resource tests",
+    "security: auth, validation, and hardening tests",
+]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
