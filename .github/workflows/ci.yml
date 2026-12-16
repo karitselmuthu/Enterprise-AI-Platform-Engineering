@@ -29,12 +29,15 @@ jobs:
         run: uv sync --all-extras
 
       - name: Lint code
-        run: uv run ruff check shared reference-app phases
+        run: uv run ruff check shared reference-app phases tests
 
       - name: Run unit tests
         run: |
           uv run pytest shared/tests reference-app/tests -v
           for dir in phases/*; do uv run pytest "$dir/tests/unit" -v; done
+
+      - name: Run phase-boundary integration tests
+        run: uv run pytest tests/boundary -v
 
   devsecops-matrix:
     runs-on: ubuntu-latest
@@ -63,10 +66,11 @@ jobs:
       - name: Container & IaC Hardening — Checkov
         run: uvx checkov -d . --framework dockerfile terraform github_actions --quiet --compact --soft-fail
 
-      - name: Container Security — Build and scan Phase 01 & 02 images
+      - name: Container Security — Build and scan Phase 01–03 images
         run: |
           docker build -f phases/01-api-gateway-ingress/Dockerfile -t enterprise-ai/01-api-gateway-ingress:ci .
           docker build -f phases/02-compute-runtime/Dockerfile -t enterprise-ai/02-compute-runtime:ci .
+          docker build -f phases/03-workflow-orchestration/Dockerfile -t enterprise-ai/03-workflow-orchestration:ci .
 
       - name: Container Security — Trivy image scan (Phase 01)
         uses: aquasecurity/trivy-action@0.28.0
@@ -80,6 +84,14 @@ jobs:
         uses: aquasecurity/trivy-action@0.28.0
         with:
           image-ref: enterprise-ai/02-compute-runtime:ci
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
+
+      - name: Container Security — Trivy image scan (Phase 03)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: enterprise-ai/03-workflow-orchestration:ci
           severity: CRITICAL,HIGH
           ignore-unfixed: true
           exit-code: "1"

@@ -1,6 +1,7 @@
 """Simulated workflow step handlers and fault/failover behavior for Phase 03."""
 
 import time
+from collections.abc import Callable
 from typing import Any
 
 from handlers.state_store import StoredExecution
@@ -41,8 +42,13 @@ def redact_sensitive_fields(data: Any, redact_keys: tuple[str, ...]) -> Any:
 class TaskHandlerRegistry:
     """Executes each step of receive -> validate -> process -> verify -> complete."""
 
-    def __init__(self, failover_enabled: bool = True) -> None:
+    def __init__(
+        self,
+        failover_enabled: bool = True,
+        process_executor: Callable[[StoredExecution, float], dict[str, Any]] | None = None,
+    ) -> None:
         self._failover_enabled = failover_enabled
+        self._process_executor = process_executor
         self._primary_healthy = True
         self._standby_healthy = True
 
@@ -81,6 +87,9 @@ class TaskHandlerRegistry:
             return {"valid": True, "category": req.category}
 
         if step == "process":
+            if self._process_executor is not None:
+                return self._process_executor(stored, step_timeout_seconds)
+
             if stored.step_delay_seconds > 0:
                 if stored.step_delay_seconds > step_timeout_seconds:
                     time.sleep(min(step_timeout_seconds, 0.05))

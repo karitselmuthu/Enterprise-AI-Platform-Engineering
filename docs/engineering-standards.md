@@ -44,6 +44,16 @@ Every phase integrates the repository's 4-pillar DevSecOps matrix documented in 
 3. **Container Security:** `trivy config` + `checkov` on Dockerfiles/Terraform and `trivy image` on built phase images.
 4. **CWPP (Cloud Workload Protection Platform):** Build-time container/ECS/IAM workload hardening locally + AWS GuardDuty Runtime Monitoring & Amazon Inspector during AWS Sandbox / Phase 10 runtime verification.
 
+### 3-Level Testing Strategy
+
+Tests are organized into three intentional scopes rather than forcing consecutive phase-to-phase chains:
+
+1. **Level 1 — Inside a Phase (`phases/<phase>/tests/`):** Verify that components inside a single architecture layer work together across all 9 categories (`unit`, `integration`, `negative`, `edge_cases`, `failure_injection`, `failover`, `recovery`, `performance`, `security`).
+2. **Level 2 — At a Phase Boundary (`tests/boundary/`):** Verify real contracts and error propagation *only* when two built phases share an interface (run via `make test-boundary`):
+   - `01 API Gateway + 02 Compute Runtime`: Valid requests reach the workload (`202` -> `200`); unauthorized/invalid requests are rejected before reaching the workload while preserving `X-Correlation-ID` and structured errors.
+   - `02 Compute Runtime + 03 Workflow Orchestration`: Workflows invoke real runtime tasks and handle runtime failures (`503` -> retry/exhaustion) and timeouts (`504` -> `TIMED_OUT`) cleanly.
+3. **Level 3 — Full Platform & AI SDLC (`Phases 14–15`):** Run the full cross-layer integration suite in Phase 14 once all 13 layers exist, then integrate the AI SDLC application in Phase 15.
+
 ## 3. Environment Strategy (8 GB RAM Mac)
 
 To keep memory usage predictable on an 8 GB RAM Mac:

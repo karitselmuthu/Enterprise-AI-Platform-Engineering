@@ -1,4 +1,4 @@
-.PHONY: help setup lint format test test-unit test-phase colima-start colima-stop phase-setup phase-deploy phase-validate phase-destroy check-env security-scan container-scan clean
+.PHONY: help setup lint format test test-unit test-phase test-boundary colima-start colima-stop phase-setup phase-deploy phase-validate phase-destroy check-env security-scan container-scan clean
 
 PHASE ?= 01-api-gateway-ingress
 PYTHON ?= python3
@@ -14,11 +14,11 @@ setup: ## Create virtual environment and install project dependencies with uv
 	$(UV) venv --allow-existing
 	$(UV) sync --all-extras
 
-lint: ## Run ruff linter across shared, reference-app, and phases
-	$(UV) run ruff check shared reference-app phases
+lint: ## Run ruff linter across shared, reference-app, phases, and tests
+	$(UV) run ruff check shared reference-app phases tests
 
 format: ## Format Python code with ruff
-	$(UV) run ruff format shared reference-app phases
+	$(UV) run ruff format shared reference-app phases tests
 
 test-unit: ## Run fast local unit tests (shared + reference-app + active phase)
 	$(UV) run pytest shared/tests reference-app/tests phases/$(PHASE)/tests/unit -v
@@ -29,6 +29,9 @@ test: ## Run unit tests across shared, reference-app, and all phases
 
 test-phase: ## Run full local test suite for PHASE=<phase-dir>
 	$(UV) run pytest phases/$(PHASE)/tests -v
+
+test-boundary: ## Run Level 2 phase-boundary integration tests
+	$(UV) run pytest tests/boundary -v
 
 colima-start: ## Start Colima with 8GB-Mac-friendly limits (2 CPU, 3GiB RAM)
 	colima start --cpu 2 --memory 3 --disk 30
