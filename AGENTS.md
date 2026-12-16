@@ -20,3 +20,10 @@ Whenever implementing or modifying any phase, integrate and verify the four prim
 - **Container Security:** Harden every `Dockerfile` and Terraform ECR/ECS config so `trivy config` / `checkov` and `trivy image` pass cleanly.
 - **CWPP:** Apply least-privilege runtime hardening in `Dockerfile`/Terraform (non-root user, resource caps, immutable tags) and align AWS Sandbox / Phase 10 telemetry with GuardDuty Runtime Monitoring + Inspector.
 - Run `./scripts/devsecops-scan.sh` (`make security-scan`) before committing phase deliverables.
+
+## 3-Level Testing & Phase Boundary Integration
+
+Follow the 3-level test strategy defined in `docs/engineering-standards.md`:
+- **Inside a phase (`phases/<phase>/tests/`):** Always validate the active layer independently.
+- **At a phase boundary (`tests/boundary/`):** Add boundary tests *only* when a phase introduces a real interface with another built layer (do not force artificial chains between unrelated consecutive numbers), and verify via `make test-boundary`.
+- **Full platform (`Phase 14`) & AI SDLC (`Phase 15`):** Defer full 13-layer end-to-end wiring until Phases 14–15.

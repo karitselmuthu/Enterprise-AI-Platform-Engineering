@@ -1,0 +1,20 @@
+orchestrator:
+  environment: local
+  host: 127.0.0.1
+  port: 8003
+  max_retries: 2
+  retry_delay_seconds: 0.02
+  retry_backoff_rate: 2.0
+  step_timeout_seconds: 1.5
+  max_active_executions: 50
+  failover_enabled: true
+  redact_keys:
+    - token
+    - secret
+    - password
+    - api_key
+
+targets:
+  p95_workflow_latency_ms: 150.0
+  memory_limit_mb: 256
+  cpu_limit: 0.5

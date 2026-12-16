@@ -1,7 +1,5 @@
-# Design Decisions — Workflow Orchestration
+# Design Decisions — Phase 03 (Workflow Orchestration)
 
-> **Question answered:** Why was this service selected?
+Phase 03 combines a declarative Amazon States Language (ASL) definition (`workflows/service-request.asl.json`) with a local deterministic FastAPI/Python orchestration engine and a Terraform + LocalStack (`stepfunctions,lambda,logs`) deployment path.
 
-## Overview
-
-_To be completed during `phase/03-workflow-orchestration`._
+See [adr/ADR-001-orchestration-engine.md](adr/ADR-001-orchestration-engine.md) and [technology-selection.md](technology-selection.md) for evaluated alternatives and trade-offs.

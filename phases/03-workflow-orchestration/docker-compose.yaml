@@ -1,0 +1,18 @@
+services:
+  orchestrator:
+    build:
+      context: ../..
+      dockerfile: phases/03-workflow-orchestration/Dockerfile
+    container_name: eaipe-03-workflow-orchestration
+    ports:
+      - "8003:8003"
+    env_file:
+      - .env.example
+    mem_limit: 256m
+    cpus: "0.5"
+    stop_grace_period: 10s
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8003/ready')"]
+      interval: 10s
+      timeout: 3s
+      retries: 3

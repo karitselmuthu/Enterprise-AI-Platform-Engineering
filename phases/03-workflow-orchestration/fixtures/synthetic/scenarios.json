@@ -1,0 +1,9 @@
+[
+  {"id": "WF-S01", "name": "happy_path", "input": {"tenant_id": "acme-fin", "actor_id": "u1", "category": "knowledge-query", "payload": {"q": "ok"}}, "expected_status": "SUCCEEDED"},
+  {"id": "WF-S02", "name": "transient_recovery", "input": {"tenant_id": "acme-fin", "actor_id": "u1", "category": "knowledge-query", "payload": {"q": "retry"}, "simulate_transient_failures": 2}, "expected_status": "SUCCEEDED"},
+  {"id": "WF-S03", "name": "transient_exhausted", "input": {"tenant_id": "acme-fin", "actor_id": "u1", "category": "knowledge-query", "payload": {"q": "fail"}, "simulate_transient_failures": 3}, "expected_status": "FAILED"},
+  {"id": "WF-S04", "name": "permanent_error", "input": {"tenant_id": "acme-fin", "actor_id": "u1", "category": "knowledge-query", "payload": {"q": "perm"}, "simulate_permanent_error": true}, "expected_status": "FAILED"},
+  {"id": "WF-S05", "name": "malformed_output", "input": {"tenant_id": "acme-fin", "actor_id": "u1", "category": "knowledge-query", "payload": {"q": "bad-out"}, "simulate_malformed_output": true}, "expected_status": "FAILED"},
+  {"id": "WF-S06", "name": "step_timeout", "input": {"tenant_id": "acme-fin", "actor_id": "u1", "category": "knowledge-query", "payload": {"q": "slow"}, "simulate_step_delay_seconds": 2.5}, "expected_status": "TIMED_OUT"},
+  {"id": "WF-S07", "name": "pause_after_validate", "input": {"tenant_id": "acme-fin", "actor_id": "u1", "category": "knowledge-query", "payload": {"q": "pause"}, "pause_after_step": "validate"}, "expected_status": "PAUSED"}
+]
