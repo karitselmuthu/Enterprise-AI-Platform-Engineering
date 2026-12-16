@@ -1,0 +1,50 @@
+{"id": "invalid-000", "expected_status": 422, "body": {"tenant_id": "", "actor_id": "u1", "category": "knowledge-query", "payload": {}}}
+{"id": "invalid-001", "expected_status": 422, "body": {"tenant_id": "acme-fin", "actor_id": "u1", "category": "bad-category", "payload": {}}}
+{"id": "invalid-002", "expected_status": 422, "body": {"tenant_id": "acme-fin", "actor_id": "u1", "category": "knowledge-query", "payload": {}, "extra": true}}
+{"id": "invalid-003", "expected_status": 400, "body": "{malformed-json"}
+{"id": "invalid-004", "expected_status": 422, "body": {"tenant_id": "acme fin!", "actor_id": "u1", "category": "knowledge-query", "payload": {}}}
+{"id": "invalid-005", "expected_status": 422, "body": {"tenant_id": "", "actor_id": "u1", "category": "knowledge-query", "payload": {}}}
+{"id": "invalid-006", "expected_status": 422, "body": {"tenant_id": "acme-fin", "actor_id": "u1", "category": "bad-category", "payload": {}}}
+{"id": "invalid-007", "expected_status": 422, "body": {"tenant_id": "acme-fin", "actor_id": "u1", "category": "knowledge-query", "payload": {}, "extra": true}}
+{"id": "invalid-008", "expected_status": 400, "body": "{malformed-json"}
+{"id": "invalid-009", "expected_status": 422, "body": {"tenant_id": "acme fin!", "actor_id": "u1", "category": "knowledge-query", "payload": {}}}
+{"id": "invalid-010", "expected_status": 422, "body": {"tenant_id": "", "actor_id": "u1", "category": "knowledge-query", "payload": {}}}
+{"id": "invalid-011", "expected_status": 422, "body": {"tenant_id": "acme-fin", "actor_id": "u1", "category": "bad-category", "payload": {}}}
+{"id": "invalid-012", "expected_status": 422, "body": {"tenant_id": "acme-fin", "actor_id": "u1", "category": "knowledge-query", "payload": {}, "extra": true}}
+{"id": "invalid-013", "expected_status": 400, "body": "{malformed-json"}
+{"id": "invalid-014", "expected_status": 422, "body": {"tenant_id": "acme fin!", "actor_id": "u1", "category": "knowledge-query", "payload": {}}}
+{"id": "invalid-015", "expected_status": 422, "body": {"tenant_id": "", "actor_id": "u1", "category": "knowledge-query", "payload": {}}}
+{"id": "invalid-016", "expected_status": 422, "body": {"tenant_id": "acme-fin", "actor_id": "u1", "category": "bad-category", "payload": {}}}
+{"id": "invalid-017", "expected_status": 422, "body": {"tenant_id": "acme-fin", "actor_id": "u1", "category": "knowledge-query", "payload": {}, "extra": true}}
+{"id": "invalid-018", "expected_status": 400, "body": "{malformed-json"}
+{"id": "invalid-019", "expected_status": 422, "body": {"tenant_id": "acme fin!", "actor_id": "u1", "category": "knowledge-query", "payload": {}}}
+{"id": "invalid-020", "expected_status": 422, "body": {"tenant_id": "", "actor_id": "u1", "category": "knowledge-query", "payload": {}}}
+{"id": "invalid-021", "expected_status": 422, "body": {"tenant_id": "acme-fin", "actor_id": "u1", "category": "bad-category", "payload": {}}}
+{"id": "invalid-022", "expected_status": 422, "body": {"tenant_id": "acme-fin", "actor_id": "u1", "category": "knowledge-query", "payload": {}, "extra": true}}
+{"id": "invalid-023", "expected_status": 400, "body": "{malformed-json"}
+{"id": "invalid-024", "expected_status": 422, "body": {"tenant_id": "acme fin!", "actor_id": "u1", "category": "knowledge-query", "payload": {}}}
+{"id": "invalid-025", "expected_status": 422, "body": {"tenant_id": "", "actor_id": "u1", "category": "knowledge-query", "payload": {}}}
+{"id": "invalid-026", "expected_status": 422, "body": {"tenant_id": "acme-fin", "actor_id": "u1", "category": "bad-category", "payload": {}}}
+{"id": "invalid-027", "expected_status": 422, "body": {"tenant_id": "acme-fin", "actor_id": "u1", "category": "knowledge-query", "payload": {}, "extra": true}}
+{"id": "invalid-028", "expected_status": 400, "body": "{malformed-json"}
+{"id": "invalid-029", "expected_status": 422, "body": {"tenant_id": "acme fin!", "actor_id": "u1", "category": "knowledge-query", "payload": {}}}
+{"id": "invalid-030", "expected_status": 422, "body": {"tenant_id": "", "actor_id": "u1", "category": "knowledge-query", "payload": {}}}
+{"id": "invalid-031", "expected_status": 422, "body": {"tenant_id": "acme-fin", "actor_id": "u1", "category": "bad-category", "payload": {}}}
+{"id": "invalid-032", "expected_status": 422, "body": {"tenant_id": "acme-fin", "actor_id": "u1", "category": "knowledge-query", "payload": {}, "extra": true}}
+{"id": "invalid-033", "expected_status": 400, "body": "{malformed-json"}
+{"id": "invalid-034", "expected_status": 422, "body": {"tenant_id": "acme fin!", "actor_id": "u1", "category": "knowledge-query", "payload": {}}}
+{"id": "invalid-035", "expected_status": 422, "body": {"tenant_id": "", "actor_id": "u1", "category": "knowledge-query", "payload": {}}}
+{"id": "invalid-036", "expected_status": 422, "body": {"tenant_id": "acme-fin", "actor_id": "u1", "category": "bad-category", "payload": {}}}
+{"id": "invalid-037", "expected_status": 422, "body": {"tenant_id": "acme-fin", "actor_id": "u1", "category": "knowledge-query", "payload": {}, "extra": true}}
+{"id": "invalid-038", "expected_status": 400, "body": "{malformed-json"}
+{"id": "invalid-039", "expected_status": 422, "body": {"tenant_id": "acme fin!", "actor_id": "u1", "category": "knowledge-query", "payload": {}}}
+{"id": "invalid-040", "expected_status": 422, "body": {"tenant_id": "", "actor_id": "u1", "category": "knowledge-query", "payload": {}}}
+{"id": "invalid-041", "expected_status": 422, "body": {"tenant_id": "acme-fin", "actor_id": "u1", "category": "bad-category", "payload": {}}}
+{"id": "invalid-042", "expected_status": 422, "body": {"tenant_id": "acme-fin", "actor_id": "u1", "category": "knowledge-query", "payload": {}, "extra": true}}
+{"id": "invalid-043", "expected_status": 400, "body": "{malformed-json"}
+{"id": "invalid-044", "expected_status": 422, "body": {"tenant_id": "acme fin!", "actor_id": "u1", "category": "knowledge-query", "payload": {}}}
+{"id": "invalid-045", "expected_status": 422, "body": {"tenant_id": "", "actor_id": "u1", "category": "knowledge-query", "payload": {}}}
+{"id": "invalid-046", "expected_status": 422, "body": {"tenant_id": "acme-fin", "actor_id": "u1", "category": "bad-category", "payload": {}}}
+{"id": "invalid-047", "expected_status": 422, "body": {"tenant_id": "acme-fin", "actor_id": "u1", "category": "knowledge-query", "payload": {}, "extra": true}}
+{"id": "invalid-048", "expected_status": 400, "body": "{malformed-json"}
+{"id": "invalid-049", "expected_status": 422, "body": {"tenant_id": "acme fin!", "actor_id": "u1", "category": "knowledge-query", "payload": {}}}

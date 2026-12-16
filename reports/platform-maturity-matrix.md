@@ -4,7 +4,7 @@ Immediate scope covers **Phases 01–13**. Phases **14–17** are deferred until
 
 | Phase | Scope | Docs | IaC | Implementation | Tests & Failure Injection | Cost & Cleanup | Status |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| `01-api-gateway-ingress` | Active | Template | Template | Pending | Pending | Pending | Scaffolded |
+| `01-api-gateway-ingress` | Active | Complete | Ready (TF fmt OK) | Complete | Passed (49/49, 96% cov) | Assessed (Local) | Local Validated |
 | `02-compute-runtime` | Active | Template | Template | Pending | Pending | Pending | Scaffolded |
 | `03-workflow-orchestration` | Active | Template | Template | Pending | Pending | Pending | Scaffolded |
 | `04-state-agent-memory` | Active | Template | Template | Pending | Pending | Pending | Scaffolded |

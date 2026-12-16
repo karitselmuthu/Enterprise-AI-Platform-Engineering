@@ -1,0 +1,302 @@
+[
+  {
+    "id": "authz-000",
+    "role": "analyst",
+    "scopes": [
+      "requests:submit"
+    ],
+    "category": "knowledge-query",
+    "tenant_id": "acme-fin",
+    "expected_status": 202
+  },
+  {
+    "id": "authz-001",
+    "role": "analyst",
+    "scopes": [
+      "requests:submit"
+    ],
+    "category": "deployment-approval",
+    "tenant_id": "acme-fin",
+    "expected_status": 403
+  },
+  {
+    "id": "authz-002",
+    "role": "analyst",
+    "scopes": [
+      "requests:read"
+    ],
+    "category": "knowledge-query",
+    "tenant_id": "acme-fin",
+    "expected_status": 403
+  },
+  {
+    "id": "authz-003",
+    "role": "analyst",
+    "scopes": [
+      "requests:submit"
+    ],
+    "category": "knowledge-query",
+    "tenant_id": "acme-fin",
+    "expected_status": 202
+  },
+  {
+    "id": "authz-004",
+    "role": "analyst",
+    "scopes": [
+      "requests:submit"
+    ],
+    "category": "deployment-approval",
+    "tenant_id": "acme-fin",
+    "expected_status": 403
+  },
+  {
+    "id": "authz-005",
+    "role": "analyst",
+    "scopes": [
+      "requests:read"
+    ],
+    "category": "knowledge-query",
+    "tenant_id": "acme-fin",
+    "expected_status": 403
+  },
+  {
+    "id": "authz-006",
+    "role": "analyst",
+    "scopes": [
+      "requests:submit"
+    ],
+    "category": "knowledge-query",
+    "tenant_id": "acme-fin",
+    "expected_status": 202
+  },
+  {
+    "id": "authz-007",
+    "role": "analyst",
+    "scopes": [
+      "requests:submit"
+    ],
+    "category": "deployment-approval",
+    "tenant_id": "acme-fin",
+    "expected_status": 403
+  },
+  {
+    "id": "authz-008",
+    "role": "analyst",
+    "scopes": [
+      "requests:read"
+    ],
+    "category": "knowledge-query",
+    "tenant_id": "acme-fin",
+    "expected_status": 403
+  },
+  {
+    "id": "authz-009",
+    "role": "analyst",
+    "scopes": [
+      "requests:submit"
+    ],
+    "category": "knowledge-query",
+    "tenant_id": "acme-fin",
+    "expected_status": 202
+  },
+  {
+    "id": "authz-010",
+    "role": "analyst",
+    "scopes": [
+      "requests:submit"
+    ],
+    "category": "deployment-approval",
+    "tenant_id": "acme-fin",
+    "expected_status": 403
+  },
+  {
+    "id": "authz-011",
+    "role": "analyst",
+    "scopes": [
+      "requests:read"
+    ],
+    "category": "knowledge-query",
+    "tenant_id": "acme-fin",
+    "expected_status": 403
+  },
+  {
+    "id": "authz-012",
+    "role": "analyst",
+    "scopes": [
+      "requests:submit"
+    ],
+    "category": "knowledge-query",
+    "tenant_id": "acme-fin",
+    "expected_status": 202
+  },
+  {
+    "id": "authz-013",
+    "role": "analyst",
+    "scopes": [
+      "requests:submit"
+    ],
+    "category": "deployment-approval",
+    "tenant_id": "acme-fin",
+    "expected_status": 403
+  },
+  {
+    "id": "authz-014",
+    "role": "analyst",
+    "scopes": [
+      "requests:read"
+    ],
+    "category": "knowledge-query",
+    "tenant_id": "acme-fin",
+    "expected_status": 403
+  },
+  {
+    "id": "authz-015",
+    "role": "analyst",
+    "scopes": [
+      "requests:submit"
+    ],
+    "category": "knowledge-query",
+    "tenant_id": "acme-fin",
+    "expected_status": 202
+  },
+  {
+    "id": "authz-016",
+    "role": "analyst",
+    "scopes": [
+      "requests:submit"
+    ],
+    "category": "deployment-approval",
+    "tenant_id": "acme-fin",
+    "expected_status": 403
+  },
+  {
+    "id": "authz-017",
+    "role": "analyst",
+    "scopes": [
+      "requests:read"
+    ],
+    "category": "knowledge-query",
+    "tenant_id": "acme-fin",
+    "expected_status": 403
+  },
+  {
+    "id": "authz-018",
+    "role": "analyst",
+    "scopes": [
+      "requests:submit"
+    ],
+    "category": "knowledge-query",
+    "tenant_id": "acme-fin",
+    "expected_status": 202
+  },
+  {
+    "id": "authz-019",
+    "role": "analyst",
+    "scopes": [
+      "requests:submit"
+    ],
+    "category": "deployment-approval",
+    "tenant_id": "acme-fin",
+    "expected_status": 403
+  },
+  {
+    "id": "authz-020",
+    "role": "analyst",
+    "scopes": [
+      "requests:read"
+    ],
+    "category": "knowledge-query",
+    "tenant_id": "acme-fin",
+    "expected_status": 403
+  },
+  {
+    "id": "authz-021",
+    "role": "analyst",
+    "scopes": [
+      "requests:submit"
+    ],
+    "category": "knowledge-query",
+    "tenant_id": "acme-fin",
+    "expected_status": 202
+  },
+  {
+    "id": "authz-022",
+    "role": "analyst",
+    "scopes": [
+      "requests:submit"
+    ],
+    "category": "deployment-approval",
+    "tenant_id": "acme-fin",
+    "expected_status": 403
+  },
+  {
+    "id": "authz-023",
+    "role": "analyst",
+    "scopes": [
+      "requests:read"
+    ],
+    "category": "knowledge-query",
+    "tenant_id": "acme-fin",
+    "expected_status": 403
+  },
+  {
+    "id": "authz-024",
+    "role": "analyst",
+    "scopes": [
+      "requests:submit"
+    ],
+    "category": "knowledge-query",
+    "tenant_id": "acme-fin",
+    "expected_status": 202
+  },
+  {
+    "id": "authz-025",
+    "role": "analyst",
+    "scopes": [
+      "requests:submit"
+    ],
+    "category": "deployment-approval",
+    "tenant_id": "acme-fin",
+    "expected_status": 403
+  },
+  {
+    "id": "authz-026",
+    "role": "analyst",
+    "scopes": [
+      "requests:read"
+    ],
+    "category": "knowledge-query",
+    "tenant_id": "acme-fin",
+    "expected_status": 403
+  },
+  {
+    "id": "authz-027",
+    "role": "analyst",
+    "scopes": [
+      "requests:submit"
+    ],
+    "category": "knowledge-query",
+    "tenant_id": "acme-fin",
+    "expected_status": 202
+  },
+  {
+    "id": "authz-028",
+    "role": "analyst",
+    "scopes": [
+      "requests:submit"
+    ],
+    "category": "deployment-approval",
+    "tenant_id": "acme-fin",
+    "expected_status": 403
+  },
+  {
+    "id": "authz-029",
+    "role": "analyst",
+    "scopes": [
+      "requests:read"
+    ],
+    "category": "knowledge-query",
+    "tenant_id": "acme-fin",
+    "expected_status": 403
+  }
+]

@@ -1,0 +1,126 @@
+openapi: 3.1.0
+info:
+  title: Enterprise AI Platform — Phase 01 API Gateway & Ingress
+  version: 0.1.0
+  description: Independent API ingress contract for authentication, authorization, throttling, validation, and mock backend routing.
+paths:
+  /health:
+    get:
+      summary: Liveness probe
+      responses:
+        "200":
+          description: Gateway process is alive
+  /ready:
+    get:
+      summary: Readiness probe
+      responses:
+        "200":
+          description: Gateway configuration and primary/alternate backend are ready
+        "503":
+          description: Gateway dependencies are not ready
+  /api/v1/requests/validate:
+    post:
+      summary: Validate headers, auth, rate limit, and request payload without dispatching
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "./request.schema.json"
+      responses:
+        "200":
+          description: Request is valid
+          content:
+            application/json:
+              schema:
+                $ref: "./response.schema.json"
+        "400":
+          description: Malformed JSON
+          content:
+            application/json:
+              schema:
+                $ref: "./error.schema.json"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "./error.schema.json"
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: "./error.schema.json"
+        "413":
+          description: Payload too large
+          content:
+            application/json:
+              schema:
+                $ref: "./error.schema.json"
+        "422":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "./error.schema.json"
+        "429":
+          description: Rate limit exceeded
+          content:
+            application/json:
+              schema:
+                $ref: "./error.schema.json"
+  /api/v1/requests:
+    post:
+      summary: Submit an enterprise service request through the ingress gateway
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "./request.schema.json"
+      responses:
+        "202":
+          description: Request accepted and processed by downstream backend
+          content:
+            application/json:
+              schema:
+                $ref: "./response.schema.json"
+        "400":
+          description: Malformed JSON
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "413":
+          description: Payload too large
+        "422":
+          description: Schema validation failed
+        "429":
+          description: Rate limit exceeded
+        "503":
+          description: Backend unavailable
+        "504":
+          description: Backend timeout
+  /metrics:
+    get:
+      summary: Protected operational gateway metrics
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Operational counters and latency summary
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden (requires metrics:read scope)
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

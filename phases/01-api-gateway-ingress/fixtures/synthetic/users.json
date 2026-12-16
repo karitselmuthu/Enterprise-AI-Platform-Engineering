@@ -1,0 +1,242 @@
+[
+  {
+    "id": "auth-000",
+    "mode": "valid",
+    "subject": "user-00",
+    "tenant_id": "acme-fin",
+    "role": "analyst",
+    "expected_status": 202
+  },
+  {
+    "id": "auth-001",
+    "mode": "missing_header",
+    "subject": "user-01",
+    "tenant_id": "acme-fin",
+    "role": "analyst",
+    "expected_status": 401
+  },
+  {
+    "id": "auth-002",
+    "mode": "bad_scheme",
+    "subject": "user-02",
+    "tenant_id": "acme-fin",
+    "role": "analyst",
+    "expected_status": 401
+  },
+  {
+    "id": "auth-003",
+    "mode": "expired",
+    "subject": "user-03",
+    "tenant_id": "acme-fin",
+    "role": "analyst",
+    "expected_status": 401
+  },
+  {
+    "id": "auth-004",
+    "mode": "bad_signature",
+    "subject": "user-04",
+    "tenant_id": "acme-fin",
+    "role": "analyst",
+    "expected_status": 401
+  },
+  {
+    "id": "auth-005",
+    "mode": "wrong_issuer",
+    "subject": "user-05",
+    "tenant_id": "acme-fin",
+    "role": "analyst",
+    "expected_status": 401
+  },
+  {
+    "id": "auth-006",
+    "mode": "valid",
+    "subject": "user-06",
+    "tenant_id": "acme-fin",
+    "role": "analyst",
+    "expected_status": 202
+  },
+  {
+    "id": "auth-007",
+    "mode": "missing_header",
+    "subject": "user-07",
+    "tenant_id": "acme-fin",
+    "role": "analyst",
+    "expected_status": 401
+  },
+  {
+    "id": "auth-008",
+    "mode": "bad_scheme",
+    "subject": "user-08",
+    "tenant_id": "acme-fin",
+    "role": "analyst",
+    "expected_status": 401
+  },
+  {
+    "id": "auth-009",
+    "mode": "expired",
+    "subject": "user-09",
+    "tenant_id": "acme-fin",
+    "role": "analyst",
+    "expected_status": 401
+  },
+  {
+    "id": "auth-010",
+    "mode": "bad_signature",
+    "subject": "user-10",
+    "tenant_id": "acme-fin",
+    "role": "analyst",
+    "expected_status": 401
+  },
+  {
+    "id": "auth-011",
+    "mode": "wrong_issuer",
+    "subject": "user-11",
+    "tenant_id": "acme-fin",
+    "role": "analyst",
+    "expected_status": 401
+  },
+  {
+    "id": "auth-012",
+    "mode": "valid",
+    "subject": "user-12",
+    "tenant_id": "acme-fin",
+    "role": "analyst",
+    "expected_status": 202
+  },
+  {
+    "id": "auth-013",
+    "mode": "missing_header",
+    "subject": "user-13",
+    "tenant_id": "acme-fin",
+    "role": "analyst",
+    "expected_status": 401
+  },
+  {
+    "id": "auth-014",
+    "mode": "bad_scheme",
+    "subject": "user-14",
+    "tenant_id": "acme-fin",
+    "role": "analyst",
+    "expected_status": 401
+  },
+  {
+    "id": "auth-015",
+    "mode": "expired",
+    "subject": "user-15",
+    "tenant_id": "acme-fin",
+    "role": "analyst",
+    "expected_status": 401
+  },
+  {
+    "id": "auth-016",
+    "mode": "bad_signature",
+    "subject": "user-16",
+    "tenant_id": "acme-fin",
+    "role": "analyst",
+    "expected_status": 401
+  },
+  {
+    "id": "auth-017",
+    "mode": "wrong_issuer",
+    "subject": "user-17",
+    "tenant_id": "acme-fin",
+    "role": "analyst",
+    "expected_status": 401
+  },
+  {
+    "id": "auth-018",
+    "mode": "valid",
+    "subject": "user-18",
+    "tenant_id": "acme-fin",
+    "role": "analyst",
+    "expected_status": 202
+  },
+  {
+    "id": "auth-019",
+    "mode": "missing_header",
+    "subject": "user-19",
+    "tenant_id": "acme-fin",
+    "role": "analyst",
+    "expected_status": 401
+  },
+  {
+    "id": "auth-020",
+    "mode": "bad_scheme",
+    "subject": "user-20",
+    "tenant_id": "acme-fin",
+    "role": "analyst",
+    "expected_status": 401
+  },
+  {
+    "id": "auth-021",
+    "mode": "expired",
+    "subject": "user-21",
+    "tenant_id": "acme-fin",
+    "role": "analyst",
+    "expected_status": 401
+  },
+  {
+    "id": "auth-022",
+    "mode": "bad_signature",
+    "subject": "user-22",
+    "tenant_id": "acme-fin",
+    "role": "analyst",
+    "expected_status": 401
+  },
+  {
+    "id": "auth-023",
+    "mode": "wrong_issuer",
+    "subject": "user-23",
+    "tenant_id": "acme-fin",
+    "role": "analyst",
+    "expected_status": 401
+  },
+  {
+    "id": "auth-024",
+    "mode": "valid",
+    "subject": "user-24",
+    "tenant_id": "acme-fin",
+    "role": "analyst",
+    "expected_status": 202
+  },
+  {
+    "id": "auth-025",
+    "mode": "missing_header",
+    "subject": "user-25",
+    "tenant_id": "acme-fin",
+    "role": "analyst",
+    "expected_status": 401
+  },
+  {
+    "id": "auth-026",
+    "mode": "bad_scheme",
+    "subject": "user-26",
+    "tenant_id": "acme-fin",
+    "role": "analyst",
+    "expected_status": 401
+  },
+  {
+    "id": "auth-027",
+    "mode": "expired",
+    "subject": "user-27",
+    "tenant_id": "acme-fin",
+    "role": "analyst",
+    "expected_status": 401
+  },
+  {
+    "id": "auth-028",
+    "mode": "bad_signature",
+    "subject": "user-28",
+    "tenant_id": "acme-fin",
+    "role": "analyst",
+    "expected_status": 401
+  },
+  {
+    "id": "auth-029",
+    "mode": "wrong_issuer",
+    "subject": "user-29",
+    "tenant_id": "acme-fin",
+    "role": "analyst",
+    "expected_status": 401
+  }
+]

@@ -1,0 +1,17 @@
+services:
+  gateway:
+    build:
+      context: ../..
+      dockerfile: phases/01-api-gateway-ingress/Dockerfile
+    container_name: eaipe-01-api-gateway
+    ports:
+      - "8001:8001"
+    env_file:
+      - .env.example
+    mem_limit: 256m
+    cpus: "0.5"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')"]
+      interval: 10s
+      timeout: 3s
+      retries: 3

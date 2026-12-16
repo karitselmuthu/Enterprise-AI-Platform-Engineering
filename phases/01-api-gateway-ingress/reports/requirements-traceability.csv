@@ -1,0 +1,22 @@
+requirement_id,description,test_file,status
+FR-001,Accept incoming API requests,tests/integration/test_api.py,Passed
+FR-002,Authenticate requesting client,tests/unit/test_authentication.py;tests/security/test_access_control.py,Passed
+FR-003,Authorize access to operation,tests/unit/test_authorization.py;tests/security/test_access_control.py,Passed
+FR-004,Validate request headers,tests/unit/test_validation.py;tests/negative/test_invalid_requests.py,Passed
+FR-005,Validate request payload,tests/unit/test_validation.py;tests/negative/test_invalid_requests.py,Passed
+FR-006,Enforce rate limits,tests/unit/test_rate_limiter.py;tests/edge_case/test_concurrency.py,Passed
+FR-007,Generate correlation IDs,tests/unit/test_error_handler.py;tests/integration/test_api.py,Passed
+FR-008,Route valid requests to mock backend,tests/integration/test_api.py;tests/integration/test_gateway_backend.py,Passed
+FR-009,Return standardized responses,tests/integration/test_api.py,Passed
+FR-010,Handle invalid and unauthorized requests,tests/negative/test_invalid_requests.py;tests/security/test_access_control.py,Passed
+FR-011,Handle backend failures and timeouts,tests/failure_injection/test_backend_failure.py;tests/failure_injection/test_timeout.py,Passed
+FR-012,Record request outcomes,tests/integration/test_gateway_backend.py;tests/security/test_access_control.py,Passed
+NFR-001,P95 latency below 200 ms,tests/performance/test_load.py,Passed (1.232 ms)
+NFR-002,Throughput at least 50 rps,tests/performance/test_load.py,Passed (1071.0 rps)
+NFR-003,Zero unauthorized requests reach backend,tests/security/test_access_control.py,Passed
+NFR-004,100% request correlation,tests/security/test_access_control.py;tests/integration/test_api.py,Passed
+NFR-005,Controlled response for backend failures,tests/failure_injection/,Passed
+NFR-006,Automatic recovery after window reset,tests/recovery/test_rate_limit_recovery.py,Passed
+NFR-007,Zero credentials/secrets in logs,tests/security/test_access_control.py,Passed
+NFR-008,Document resource and AWS cost,docs/27-cost-analysis.md,Passed
+NFR-009,Configurable limits without code changes,tests/edge_case/test_concurrency.py;tests/failure_injection/test_dependency_failure.py,Passed

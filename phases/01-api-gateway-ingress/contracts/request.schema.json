@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "GatewayServiceRequest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["tenant_id", "actor_id", "category", "payload"],
+  "properties": {
+    "request_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "tenant_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[a-zA-Z0-9_-]+$"
+    },
+    "actor_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "access-request",
+        "knowledge-query",
+        "incident-triage",
+        "deployment-approval"
+      ]
+    },
+    "payload": {
+      "type": "object"
+    }
+  }
+}

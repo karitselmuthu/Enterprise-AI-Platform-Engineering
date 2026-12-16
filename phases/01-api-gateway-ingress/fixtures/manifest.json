@@ -1,0 +1,16 @@
+{
+  "version": "1.0.0",
+  "phase": "01-api-gateway-ingress",
+  "counts": {
+    "valid_requests": 100,
+    "invalid_requests": 50,
+    "boundary_requests": 50,
+    "auth_scenarios": 30,
+    "authz_scenarios": 30,
+    "failure_scenarios": 40,
+    "performance_workload": 1000,
+    "duplicate_requests": 50,
+    "concurrent_requests": 100,
+    "total": 1450
+  }
+}

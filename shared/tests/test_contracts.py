@@ -1,9 +1,8 @@
 """Unit tests for shared platform contracts."""
 
 import pytest
-from pydantic import ValidationError
-
 from platform_shared.contracts import ErrorEnvelope, PhaseHealth, ServiceRequest, ServiceResponse
+from pydantic import ValidationError
 
 
 @pytest.mark.unit

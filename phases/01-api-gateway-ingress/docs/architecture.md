@@ -1,7 +1,10 @@
-# Architecture — API Gateway & Ingress
+# Architecture — API Gateway and Ingress
 
 > **Question answered:** How does this layer work?
 
-## Overview
+See full component design, trust boundaries, request lifecycle, and `diagram-design` SVGs in:
+- [10 — Architecture](10-architecture.md)
+- [11 — Request Lifecycle](11-request-lifecycle.md)
+- [12 — Failure Points](12-failure-points.md)
 
-_To be completed during `phase/01-api-gateway-ingress`._
+![Local API Gateway Architecture](diagrams/local-architecture.svg)
