@@ -1,0 +1,47 @@
+gateway:
+  service_name: "01-api-gateway-ingress"
+  environment: "local"
+  max_payload_bytes: 65536
+  backend_timeout_seconds: 1.0
+  failover_enabled: true
+  fail_open_on_logging_error: true
+
+auth:
+  issuer: "enterprise-ai-platform"
+  audience: "enterprise-service-requests"
+  algorithm: "HS256"
+  secret_env_var: "GATEWAY_JWT_SECRET"
+  default_secret: "local-dev-only-jwt-secret-change-in-sandbox-32b"
+
+rate_limit:
+  enabled: true
+  requests_per_window: 60
+  window_seconds: 60
+
+authorization:
+  route_permissions:
+    "POST /api/v1/requests":
+      - "requests:submit"
+      - "admin"
+    "POST /api/v1/requests/validate":
+      - "requests:validate"
+      - "requests:submit"
+      - "admin"
+    "GET /metrics":
+      - "metrics:read"
+      - "admin"
+  category_roles:
+    knowledge-query: ["analyst", "engineer", "secops", "release", "admin"]
+    incident-triage: ["engineer", "sre", "secops", "admin"]
+    access-request: ["secops", "engineer", "admin"]
+    deployment-approval: ["release", "admin"]
+
+logging:
+  level: "INFO"
+  redact_keys:
+    - "authorization"
+    - "token"
+    - "password"
+    - "secret"
+    - "api_key"
+    - "credentials"

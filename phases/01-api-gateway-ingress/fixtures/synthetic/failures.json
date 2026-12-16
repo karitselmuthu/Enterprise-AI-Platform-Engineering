@@ -1,0 +1,242 @@
+[
+  {
+    "id": "fail-000",
+    "scenario_id": "FI-001",
+    "kind": "backend_unavailable",
+    "expected_status": 503
+  },
+  {
+    "id": "fail-001",
+    "scenario_id": "FI-002",
+    "kind": "backend_timeout",
+    "expected_status": 504
+  },
+  {
+    "id": "fail-002",
+    "scenario_id": "FI-003",
+    "kind": "auth_provider_unavailable",
+    "expected_status": 503
+  },
+  {
+    "id": "fail-003",
+    "scenario_id": "FI-004",
+    "kind": "rate_limit_exceeded",
+    "expected_status": 429
+  },
+  {
+    "id": "fail-004",
+    "scenario_id": "FI-005",
+    "kind": "expired_token",
+    "expected_status": 401
+  },
+  {
+    "id": "fail-005",
+    "scenario_id": "FI-006",
+    "kind": "insufficient_permissions",
+    "expected_status": 403
+  },
+  {
+    "id": "fail-006",
+    "scenario_id": "FI-007",
+    "kind": "malformed_json",
+    "expected_status": 400
+  },
+  {
+    "id": "fail-007",
+    "scenario_id": "FI-008",
+    "kind": "oversized_payload",
+    "expected_status": 413
+  },
+  {
+    "id": "fail-008",
+    "scenario_id": "FI-001",
+    "kind": "backend_unavailable",
+    "expected_status": 503
+  },
+  {
+    "id": "fail-009",
+    "scenario_id": "FI-002",
+    "kind": "backend_timeout",
+    "expected_status": 504
+  },
+  {
+    "id": "fail-010",
+    "scenario_id": "FI-003",
+    "kind": "auth_provider_unavailable",
+    "expected_status": 503
+  },
+  {
+    "id": "fail-011",
+    "scenario_id": "FI-004",
+    "kind": "rate_limit_exceeded",
+    "expected_status": 429
+  },
+  {
+    "id": "fail-012",
+    "scenario_id": "FI-005",
+    "kind": "expired_token",
+    "expected_status": 401
+  },
+  {
+    "id": "fail-013",
+    "scenario_id": "FI-006",
+    "kind": "insufficient_permissions",
+    "expected_status": 403
+  },
+  {
+    "id": "fail-014",
+    "scenario_id": "FI-007",
+    "kind": "malformed_json",
+    "expected_status": 400
+  },
+  {
+    "id": "fail-015",
+    "scenario_id": "FI-008",
+    "kind": "oversized_payload",
+    "expected_status": 413
+  },
+  {
+    "id": "fail-016",
+    "scenario_id": "FI-001",
+    "kind": "backend_unavailable",
+    "expected_status": 503
+  },
+  {
+    "id": "fail-017",
+    "scenario_id": "FI-002",
+    "kind": "backend_timeout",
+    "expected_status": 504
+  },
+  {
+    "id": "fail-018",
+    "scenario_id": "FI-003",
+    "kind": "auth_provider_unavailable",
+    "expected_status": 503
+  },
+  {
+    "id": "fail-019",
+    "scenario_id": "FI-004",
+    "kind": "rate_limit_exceeded",
+    "expected_status": 429
+  },
+  {
+    "id": "fail-020",
+    "scenario_id": "FI-005",
+    "kind": "expired_token",
+    "expected_status": 401
+  },
+  {
+    "id": "fail-021",
+    "scenario_id": "FI-006",
+    "kind": "insufficient_permissions",
+    "expected_status": 403
+  },
+  {
+    "id": "fail-022",
+    "scenario_id": "FI-007",
+    "kind": "malformed_json",
+    "expected_status": 400
+  },
+  {
+    "id": "fail-023",
+    "scenario_id": "FI-008",
+    "kind": "oversized_payload",
+    "expected_status": 413
+  },
+  {
+    "id": "fail-024",
+    "scenario_id": "FI-001",
+    "kind": "backend_unavailable",
+    "expected_status": 503
+  },
+  {
+    "id": "fail-025",
+    "scenario_id": "FI-002",
+    "kind": "backend_timeout",
+    "expected_status": 504
+  },
+  {
+    "id": "fail-026",
+    "scenario_id": "FI-003",
+    "kind": "auth_provider_unavailable",
+    "expected_status": 503
+  },
+  {
+    "id": "fail-027",
+    "scenario_id": "FI-004",
+    "kind": "rate_limit_exceeded",
+    "expected_status": 429
+  },
+  {
+    "id": "fail-028",
+    "scenario_id": "FI-005",
+    "kind": "expired_token",
+    "expected_status": 401
+  },
+  {
+    "id": "fail-029",
+    "scenario_id": "FI-006",
+    "kind": "insufficient_permissions",
+    "expected_status": 403
+  },
+  {
+    "id": "fail-030",
+    "scenario_id": "FI-007",
+    "kind": "malformed_json",
+    "expected_status": 400
+  },
+  {
+    "id": "fail-031",
+    "scenario_id": "FI-008",
+    "kind": "oversized_payload",
+    "expected_status": 413
+  },
+  {
+    "id": "fail-032",
+    "scenario_id": "FI-001",
+    "kind": "backend_unavailable",
+    "expected_status": 503
+  },
+  {
+    "id": "fail-033",
+    "scenario_id": "FI-002",
+    "kind": "backend_timeout",
+    "expected_status": 504
+  },
+  {
+    "id": "fail-034",
+    "scenario_id": "FI-003",
+    "kind": "auth_provider_unavailable",
+    "expected_status": 503
+  },
+  {
+    "id": "fail-035",
+    "scenario_id": "FI-004",
+    "kind": "rate_limit_exceeded",
+    "expected_status": 429
+  },
+  {
+    "id": "fail-036",
+    "scenario_id": "FI-005",
+    "kind": "expired_token",
+    "expected_status": 401
+  },
+  {
+    "id": "fail-037",
+    "scenario_id": "FI-006",
+    "kind": "insufficient_permissions",
+    "expected_status": 403
+  },
+  {
+    "id": "fail-038",
+    "scenario_id": "FI-007",
+    "kind": "malformed_json",
+    "expected_status": 400
+  },
+  {
+    "id": "fail-039",
+    "scenario_id": "FI-008",
+    "kind": "oversized_payload",
+    "expected_status": 413
+  }
+]

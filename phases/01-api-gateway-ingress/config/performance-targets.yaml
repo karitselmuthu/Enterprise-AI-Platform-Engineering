@@ -1,0 +1,12 @@
+# Phase 01 Performance & Operational Thresholds (Mac 8 GB RAM Baseline)
+performance:
+  p95_latency_ms: 200.0
+  p99_latency_ms: 350.0
+  min_throughput_rps: 50.0
+  load_test_requests: 1000
+  backend_timeout_ms: 1000.0
+  max_payload_bytes: 65536
+
+resources:
+  app_memory_limit_mb: 256
+  localstack_memory_limit_mb: 1024

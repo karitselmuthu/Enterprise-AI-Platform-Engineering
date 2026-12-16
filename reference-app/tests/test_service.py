@@ -1,7 +1,6 @@
 """Unit tests for the reference enterprise service request application."""
 
 import pytest
-
 from platform_shared import ServiceRequest
 from reference_app import handle_service_request
 

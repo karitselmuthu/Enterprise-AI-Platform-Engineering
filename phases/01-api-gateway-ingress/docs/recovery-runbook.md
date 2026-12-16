@@ -1,7 +1,5 @@
-# Recovery Runbook — API Gateway & Ingress
+# Recovery Runbook — API Gateway and Ingress
 
 > **Question answered:** How do we restore normal operations?
 
-## Overview
-
-_To be completed during `phase/01-api-gateway-ingress`._
+See step-by-step restoration procedures in [22 — Recovery Runbook](22-recovery-runbook.md), automated via `./scripts/recovery-check.sh`.
