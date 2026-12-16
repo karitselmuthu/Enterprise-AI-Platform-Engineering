@@ -32,6 +32,27 @@ def create_router(
     """Create APIRouter wired with the Phase 01 ingress policy pipeline."""
     router = APIRouter()
 
+    @router.get("/")
+    async def root(request: Request) -> JSONResponse:
+        corr_id = getattr(request.state, "correlation_id", get_correlation_id())
+        return JSONResponse(
+            status_code=200,
+            content={
+                "service": settings.phase_name,
+                "status": "running",
+                "correlation_id": corr_id,
+                "endpoints": {
+                    "docs": "/docs",
+                    "health": "/health",
+                    "ready": "/ready",
+                    "validate": "POST /api/v1/requests/validate",
+                    "requests": "POST /api/v1/requests",
+                    "metrics": "GET /metrics (requires metrics:read or admin)",
+                },
+            },
+            headers={"X-Correlation-ID": corr_id},
+        )
+
     @router.get("/health", response_model=HealthStatus)
     async def health(request: Request) -> JSONResponse:
         corr_id = getattr(request.state, "correlation_id", get_correlation_id())

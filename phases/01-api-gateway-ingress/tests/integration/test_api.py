@@ -5,6 +5,10 @@ import pytest
 
 @pytest.mark.integration
 def test_health_and_ready_endpoints(client) -> None:
+    root = client.get("/")
+    assert root.status_code == 200
+    assert root.json()["endpoints"]["docs"] == "/docs"
+
     health = client.get("/health", headers={"X-Correlation-ID": "corr-health-01"})
     assert health.status_code == 200
     assert health.headers["X-Correlation-ID"] == "corr-health-01"
