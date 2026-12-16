@@ -10,9 +10,9 @@ A phase-wise modular monorepo for designing, building, deploying, breaking, and 
 
 ## Phase Delivery Lifecycle
 
-![Phase Delivery and Resilience Lifecycle](docs/diagrams/phase-lifecycle.svg)
+![Phase Delivery and Resilience Lifecycle](docs/diagrams/phase-delivery-lifecycle.svg)
 
-*Source: [phase-lifecycle.html](docs/diagrams/phase-lifecycle.html) · [ROADMAP.md](ROADMAP.md)*
+*Source: [phase-delivery-lifecycle.html](docs/diagrams/phase-delivery-lifecycle.html) · [ROADMAP.md](ROADMAP.md)*
 
 ## Repository Structure
 
