@@ -1,10 +1,12 @@
 """HTTP routes implementing Phase 01 API Gateway ingress endpoints."""
 
 import time
+from typing import Annotated
 
 from config.settings import GatewaySettings
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from handlers.authentication import JWTAuthenticator
 from handlers.authorization import Authorizer
 from handlers.error_handler import BackendUnavailableError, GatewayError
@@ -16,7 +18,24 @@ from middleware.logging import GatewayLogger
 from middleware.metrics import MetricsRegistry
 
 from application.mock_backend import BackendRouter
-from application.models import HealthStatus
+from application.models import GatewayRequest, HealthStatus
+
+_bearer_scheme = HTTPBearer(auto_error=False)
+_BearerCreds = Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer_scheme)]
+_REQUEST_BODY_OPENAPI = {
+    "required": True,
+    "content": {
+        "application/json": {
+            "schema": GatewayRequest.model_json_schema(),
+            "example": {
+                "tenant_id": "acme-fin",
+                "actor_id": "analyst-01",
+                "category": "knowledge-query",
+                "payload": {"question": "What is the gateway SLA?"},
+            },
+        }
+    },
+}
 
 
 def create_router(
@@ -90,18 +109,33 @@ def create_router(
             headers={"X-Correlation-ID": corr_id},
         )
 
-    @router.post("/api/v1/requests/validate")
-    async def validate_request(request: Request) -> JSONResponse:
+    @router.post(
+        "/api/v1/requests/validate",
+        openapi_extra={"requestBody": _REQUEST_BODY_OPENAPI},
+    )
+    async def validate_request(
+        request: Request,
+        _credentials: _BearerCreds = None,
+    ) -> JSONResponse:
         return await _handle_ingress(
             request, route_key="POST /api/v1/requests/validate", dispatch=False
         )
 
-    @router.post("/api/v1/requests")
-    async def submit_request(request: Request) -> JSONResponse:
+    @router.post(
+        "/api/v1/requests",
+        openapi_extra={"requestBody": _REQUEST_BODY_OPENAPI},
+    )
+    async def submit_request(
+        request: Request,
+        _credentials: _BearerCreds = None,
+    ) -> JSONResponse:
         return await _handle_ingress(request, route_key="POST /api/v1/requests", dispatch=True)
 
     @router.get("/metrics")
-    async def get_metrics(request: Request) -> JSONResponse:
+    async def get_metrics(
+        request: Request,
+        _credentials: _BearerCreds = None,
+    ) -> JSONResponse:
         start = time.perf_counter()
         corr_id = getattr(request.state, "correlation_id", get_correlation_id())
         try:
