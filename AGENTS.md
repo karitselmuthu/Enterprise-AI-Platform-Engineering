@@ -23,7 +23,7 @@ Whenever implementing or modifying any phase, integrate and verify the four prim
 
 ## 3-Level Testing & Phase Boundary Integration
 
-Follow the 3-level test strategy defined in `docs/engineering-standards.md`:
+Follow the 3-level test strategy and 12-boundary / Gate A–F matrix defined in `docs/engineering-standards.md` and `docs/integration-boundaries.md`:
 - **Inside a phase (`phases/<phase>/tests/`):** Always validate the active layer independently.
-- **At a phase boundary (`tests/boundary/`):** Add boundary tests *only* when a phase introduces a real interface with another built layer (do not force artificial chains between unrelated consecutive numbers), and verify via `make test-boundary`.
-- **Full platform (`Phase 14`) & AI SDLC (`Phase 15`):** Defer full 13-layer end-to-end wiring until Phases 14–15.
+- **At each phase completion (`tests/boundary/` & `phases/14-platform-integration/`):** Document the layer's interface contract in `phases/14-platform-integration/docs/interface-contracts.md`, implement and run any newly unlocked Level-2 boundary tests (and applicable Gate A–D) via `make test-boundary`, and record outcomes in `phases/14-platform-integration/reports/integration-test-results.md` before merging to `main`.
+- **Full platform (`Phase 14`) & AI SDLC (`Phase 15`):** Consolidate full Gate E–F end-to-end suites in Phases 14–15.

@@ -1,0 +1,27 @@
+# Integration Test Results — Phase-Boundary & Gate Ledger
+
+This report tracks Level-2 boundary tests and integration gates as phases are completed, ahead of full Phase 14 consolidation.
+
+## Verified Boundaries & Gates
+
+| ID / Gate | Scope | Test Suite | Latest Result | Evidence Summary |
+| :--- | :--- | :--- | :---: | :--- |
+| **B-01 (`01 + 02`)** | API Gateway -> Compute Runtime | [test_01_gateway_02_runtime.py](../../../tests/boundary/test_01_gateway_02_runtime.py) | **PASSED** | Unauthorized (`401`) & invalid (`422`) blocked before runtime (`completed_tasks == 0`); authorized forwarded (`202` -> `completed_tasks == 1`); drained runtime surfaces `503`; `X-Correlation-ID` preserved |
+| **B-02 (`02 + 03`)** | Compute Runtime -> Workflow Orchestration | [test_02_runtime_03_orchestration.py](../../../tests/boundary/test_02_runtime_03_orchestration.py) | **PASSED** | Happy path `SUCCEEDED` (`completed_tasks == 1`); runtime timeout (`504`) maps cleanly to `TIMED_OUT` with `in_flight_tasks == 0`; drained runtime (`503`) retries `max_retries=2` then `FAILED` (`RETRIES_EXHAUSTED`) |
+| **Gate A (`01–03`)** | Request execution across `01 -> 03 -> 02` | [test_gate_a_01_to_03.py](../../../tests/boundary/test_gate_a_01_to_03.py) | **PASSED** | Valid authorized ingress starts Phase 03 workflow, executes Phase 02 runtime task inside `ProcessTask`, returns `202` (`SUCCEEDED`) with `X-Correlation-ID` preserved; unauthorized stops at Phase 01 (`0` workflows, `0` runtime tasks) |
+
+## Remaining Boundaries (Queued by Phase)
+
+| ID / Gate | Connected Phases | Unlocked When |
+| :--- | :--- | :--- |
+| B-03 (`03 + 04`) | Workflow Orchestration + State & Agent Memory | Phase 04 completion |
+| B-04 (`03 + 05`) | Workflow Orchestration + Messaging & Events | Phase 05 completion |
+| B-05 (`04 + 05`) | State Management + Messaging | Phase 05 completion |
+| B-06 (`04 + 06`), Gate B (`03–06`) | State Management + Caching (and `03–06` data flow) | Phase 06 completion |
+| B-07 (`07 + 08`) | Enterprise RAG + Model Inference | Phase 08 completion |
+| B-08 (`08 + 09`) | Model Inference + Agent Runtime | Phase 09 completion |
+| B-09 (`09 + 10`), Gate C (`07–10`) | Agent Runtime + Security & Governance (and `07–10` AI path) | Phase 10 completion |
+| B-10 (`10 + 11`) | Security & Governance + Observability/AgentOps | Phase 11 completion |
+| B-11 (`01–11 + 12`) | End-to-end dependency failover & recovery | Phase 12 completion |
+| B-12 (`08–11 + 13`), Gate D (`01–13`) | Cost & token attribution across platform | Phase 13 completion |
+| Gate E & Gate F | Full platform integration & AI SDLC integration | Phases 14–15 |
