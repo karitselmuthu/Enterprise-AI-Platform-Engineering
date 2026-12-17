@@ -55,7 +55,7 @@ jobs:
         run: uvx semgrep scan --config p/python --config p/secrets --metrics=off --error shared reference-app phases
 
       - name: SCA & Secrets — Trivy filesystem scan
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: fs
           scan-ref: .
@@ -74,7 +74,7 @@ jobs:
           docker build -f phases/04-state-agent-memory/Dockerfile -t enterprise-ai/04-state-agent-memory:ci .
 
       - name: Container Security — Trivy image scan (Phase 01)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: enterprise-ai/01-api-gateway-ingress:ci
           severity: CRITICAL,HIGH
@@ -82,7 +82,7 @@ jobs:
           exit-code: "1"
 
       - name: Container Security — Trivy image scan (Phase 02)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: enterprise-ai/02-compute-runtime:ci
           severity: CRITICAL,HIGH
@@ -90,7 +90,7 @@ jobs:
           exit-code: "1"
 
       - name: Container Security — Trivy image scan (Phase 03)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: enterprise-ai/03-workflow-orchestration:ci
           severity: CRITICAL,HIGH
@@ -98,7 +98,7 @@ jobs:
           exit-code: "1"
 
       - name: Container Security — Trivy image scan (Phase 04)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: enterprise-ai/04-state-agent-memory:ci
           severity: CRITICAL,HIGH
