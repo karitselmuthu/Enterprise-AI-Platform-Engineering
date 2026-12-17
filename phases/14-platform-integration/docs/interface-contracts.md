@@ -28,6 +28,9 @@ Each completed phase registers its exposed request, response, error, and header 
 - **Publish & consume endpoints:** `POST /messages/publish` (`PublishMessageRequest` with `idempotency_key`, optional `duplicate_count`, `delay_seconds`; returns `202`), `POST /messages/consume` (`ConsumeRequest`; returns `ConsumeBatchResult`), `POST /queue/expire-visibility`, `GET /dlq`, `POST /dlq/replay`.
 - **Delivery & idempotency contract:** At-least-once broker delivery (`visibility_timeout_seconds`, bounded `max_receive_count = 3` -> DLQ redrive) paired with consumer `IdempotencyLedger` guaranteeing at-most-once business outcomes per `(tenant_id, idempotency_key)`. Broker outage -> `503 BROKER_UNAVAILABLE`; queue full -> `503 QUEUE_CAPACITY_EXCEEDED`.
 
+### Phase 06 — `06-caching-performance`
+- **Cache-aside endpoints:** `POST /workload/read` (`ReadWorkloadRequest`: `tenant_id`, `namespace`, `resource_key`, `use_cache`, optional `ttl_seconds`), `PUT /workload/origin` (increments `origin_version` and auto-invalidates cache unless `skip_invalidation=true`), `POST /cache/invalidate` (single key or `all_for_tenant=true`), `POST /cache/toggle` (outage simulation), `GET /metrics`.
+- **Correctness, stampede & outage contract:** Keys isolate tenants via `{tenant_id}:{namespace}:{resource_key}`; cold misses serialize under per-key single-flight locks; expired (`expires_at <= now`) or invalidated keys refresh transparently from origin (`origin_reader` hook or `DeterministicWorkload`); outage fail-open serves origin (`cache_fallback=true`) while fail-closed (`CACHE_FAIL_OPEN=false`) returns `503 CACHE_UNAVAILABLE`; TTL > `max_ttl_seconds` -> `422 TTL_LIMIT_EXCEEDED`.
+
 ## Planned Contracts (Updated Upon Phase Completion)
-- **Phase 06 (`06-caching-performance`):** Cache lookup, TTL, and write-invalidation contract.
 - **Phases 07–13:** RAG context/citation schema, Model inference & fallback envelope, Agent tool authorization & guardrail hooks, Observability/trace export, DR failover, and FinOps token/cost attribution records.

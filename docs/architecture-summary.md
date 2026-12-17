@@ -9,9 +9,10 @@ This living summary inside `docs/` tracks the implemented capabilities, ports, p
 | `03` | `03-workflow-orchestration` | `8003` | ASL state machine (`receive -> validate -> process -> verify -> complete`), bounded retries, timeouts, pause/interrupt/resume (`ADR-001`) | AWS Step Functions + Lambda + CloudWatch Logs (`365d`) | [LOCAL_TESTING.md](../phases/03-workflow-orchestration/LOCAL_TESTING.md) |
 | `04` | `04-state-agent-memory` | `8004` | Durable SQLite WAL state + optimistic locking (`409`), tenant isolation (`403`), redacted session memory, TTL & erasure (`ADR-001`) | DynamoDB (PK/SK, PITR, KMS, TTL) + CloudWatch Logs | [LOCAL_TESTING.md](../phases/04-state-agent-memory/LOCAL_TESTING.md) |
 | `05` | `05-messaging-events` | `8005` | Publisher, visibility-timeout SQS broker, bounded retries & DLQ replay, consumer `IdempotencyLedger` (`ADR-001`) | SQS Standard + Redrive DLQ (`SSE`) + CloudWatch Logs | [LOCAL_TESTING.md](../phases/05-messaging-events/LOCAL_TESTING.md) |
+| `06` | `06-caching-performance` | `8006` | Cache-Aside bounded `OrderedDict` LRU + TTL + single-flight stampede guard wrapping 15 ms origin (`ADR-001`) | ElastiCache Serverless (`Valkey`, AWS Sandbox) + DynamoDB origin + SSM TTL + Logs | [LOCAL_TESTING.md](../phases/06-caching-performance/LOCAL_TESTING.md) |
 
 ## Cross-Phase Verified Interfaces & Gates
 
-- **Boundaries verified (`tests/boundary/`):** `B-01 (01+02)`, `B-02 (02+03)`, `B-03 (03+04)`, `B-04 (03+05)`, `B-05 (04+05)`
-- **Gates verified:** **Gate A (`01–03` Request execution)**
+- **Boundaries verified (`tests/boundary/`):** `B-01 (01+02)`, `B-02 (02+03)`, `B-03 (03+04)`, `B-04 (03+05)`, `B-05 (04+05)`, `B-06 (04+06)`
+- **Gates verified:** **Gate A (`01–03` Request execution)** · **Gate B (`03–06` Workflow data handling)**
 - Full boundary matrix & contracts: [integration-boundaries.md](integration-boundaries.md) · [interface-contracts.md](../phases/14-platform-integration/docs/interface-contracts.md)

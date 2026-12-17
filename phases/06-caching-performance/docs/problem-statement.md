@@ -1,9 +1,5 @@
-# Problem Statement — Caching and Performance Optimization
+# Problem Statement — Phase 06 (Caching and Performance Optimization)
 
-> **Question answered:** Why do we need this layer?
+Repeated reads and deterministic computations inflate tail latency and origin compute cost. Phase 06 builds an independent Cache-Aside service with bounded LRU eviction, TTL expiration, explicit key/tenant invalidation, single-flight stampede protection, and fail-open origin fallback—plus repeatable uncached-vs-cached benchmarking on port `8006`.
 
-## Overview
-
-_To be completed during `phase/06-caching-performance`.
-
-**Guiding Principle:** Improve response time and reduce processing overhead without compromising correctness.
+See [business-problem.md](business-problem.md) and [scope.md](scope.md).

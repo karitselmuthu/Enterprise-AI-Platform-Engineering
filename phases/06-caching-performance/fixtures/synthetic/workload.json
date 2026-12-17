@@ -1,0 +1,6 @@
+{
+  "hot_keys": ["sla-tier-gold", "routing-policy-us", "guardrail-profile", "model-tier-pro"],
+  "tenant_id": "acme-fin",
+  "namespace": "policy",
+  "iterations": 8
+}

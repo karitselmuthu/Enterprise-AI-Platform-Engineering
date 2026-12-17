@@ -1,0 +1,18 @@
+services:
+  caching:
+    build:
+      context: ../..
+      dockerfile: phases/06-caching-performance/Dockerfile
+    container_name: eaipe-06-caching-performance
+    ports:
+      - "8006:8006"
+    env_file:
+      - .env.example
+    mem_limit: 256m
+    cpus: "0.5"
+    stop_grace_period: 10s
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8006/ready')"]
+      interval: 10s
+      timeout: 3s
+      retries: 3

@@ -1,0 +1,13 @@
+requirement_id,description,test_file,status
+FR-001,Cache-aside lookup and miss population,tests/integration/test_cache_workload_api.py,PASSED
+FR-002,Uncached baseline bypass (use_cache=false),tests/performance/test_baseline_vs_cached.py,PASSED
+FR-003,TTL expiration and refresh,tests/edge_cases/test_ttl_lru_and_stampede.py,PASSED
+FR-004,Bounded LRU eviction,tests/edge_cases/test_ttl_lru_and_stampede.py,PASSED
+FR-005,Origin update write-invalidation,tests/integration/test_cache_workload_api.py,PASSED
+FR-006,Manual single-key and tenant-prefix invalidation,tests/security/test_tenant_key_isolation.py,PASSED
+FR-007,Single-flight cold-miss stampede suppression,tests/edge_cases/test_ttl_lru_and_stampede.py,PASSED
+FR-008,Fail-open origin fallback and fail-closed 503 mode,tests/failover/test_origin_fallback.py,PASSED
+FR-009,SSM TTL parameter parsing helper,tests/unit/test_settings_and_ssm.py,PASSED
+NFR-001,Speedup >= 3x & warm p95 < 5 ms & hit rate >= 80%,tests/performance/test_baseline_vs_cached.py,PASSED
+NFR-002,Strict tenant key isolation,tests/security/test_tenant_key_isolation.py,PASSED
+NFR-003,Invalid config fail-fast & 422 payload guard,tests/negative/test_invalid_inputs.py,PASSED

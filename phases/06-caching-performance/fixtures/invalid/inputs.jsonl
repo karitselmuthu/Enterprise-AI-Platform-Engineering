@@ -1,0 +1,4 @@
+{"tenant_id": "../escape", "namespace": "policy", "resource_key": "k1"}
+{"tenant_id": "acme-fin", "namespace": "policy", "resource_key": "k1", "ttl_seconds": 0}
+{"tenant_id": "acme-fin", "namespace": "policy", "resource_key": "k1", "ttl_seconds": 999999}
+{"tenant_id": "acme-fin", "namespace": "policy", "resource_key": "bad key with spaces"}
