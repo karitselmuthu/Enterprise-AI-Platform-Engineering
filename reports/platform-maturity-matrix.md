@@ -10,7 +10,7 @@ Immediate scope covers **Phases 01–13**. Phases **14–17** are deferred until
 | `04-state-agent-memory` | Active | Complete | Ready | Complete | Passed (14/14, 90% cov) | Assessed (Local) | Local Validated (`v0.4.0-phase-04`) |
 | `05-messaging-events` | Active | Complete | Ready | Complete | Passed (14/14, 92% cov) | Assessed (Local) | Local Validated (`v0.5.0-phase-05`) |
 | `06-caching-performance` | Active | Complete | Ready | Complete | Passed (18/18, 96% cov) | Assessed (Local) | Local Validated (`v0.6.0-phase-06`) |
-| `07-data-ingestion-rag` | Active | Template | Template | Pending | Pending | Pending | Scaffolded |
+| `07-data-ingestion-rag` | Active | Complete | Ready | Complete | Passed (15/15, 95% cov) | Assessed (Local) | Local Validated (`v0.7.0-phase-07`) |
 | `08-model-inference-routing` | Active | Template | Template | Pending | Pending | Pending | Scaffolded |
 | `09-agent-runtime-tools` | Active | Template | Template | Pending | Pending | Pending | Scaffolded |
 | `10-security-governance` | Active | Template | Template | Pending | Pending | Pending | Scaffolded |

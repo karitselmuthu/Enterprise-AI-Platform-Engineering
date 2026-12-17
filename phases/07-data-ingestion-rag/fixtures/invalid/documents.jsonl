@@ -1,0 +1,4 @@
+{"payload": {"tenant_id": "acme-fin", "doc_id": "empty-doc", "title": "Empty", "content_type": "text/plain", "content": "   "}, "expected_status": 422, "expected_error": "EMPTY_DOCUMENT"}
+{"payload": {"tenant_id": "acme-fin", "doc_id": "bad-json", "title": "Bad JSON", "content_type": "application/json", "content": "{not-valid-json"}, "expected_status": 422, "expected_error": "MALFORMED_JSON_DOCUMENT"}
+{"payload": {"tenant_id": "acme-fin", "doc_id": "corrupt-doc", "title": "Corrupt", "content_type": "text/markdown", "content": "valid text", "simulate_corrupt": true}, "expected_status": 422, "expected_error": "CORRUPT_DOCUMENT"}
+{"payload": {"tenant_id": "acme-fin", "doc_id": "bad-mime", "title": "Unsupported", "content_type": "application/pdf", "content": "%PDF-1.7 binary"}, "expected_status": 415, "expected_error": "UNSUPPORTED_MEDIA_TYPE"}

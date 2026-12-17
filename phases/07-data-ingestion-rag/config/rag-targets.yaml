@@ -1,0 +1,18 @@
+rag:
+  environment: local
+  host: 127.0.0.1
+  port: 8007
+  embedding_dim: 64
+  max_file_bytes: 262144
+  chunk_size_chars: 320
+  chunk_overlap_chars: 64
+  default_top_k: 3
+  min_similarity: 0.15
+  s3_bucket_name: eaipe-phase07-documents-local
+  fail_closed_on_index_error: true
+
+targets:
+  ingest_p95_latency_ms: 100.0
+  retrieve_p95_latency_ms: 50.0
+  memory_limit_mb: 256
+  cpu_limit: 0.5

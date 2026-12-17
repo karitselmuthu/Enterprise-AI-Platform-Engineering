@@ -1,9 +1,3 @@
-# Problem Statement — Data Ingestion, Enterprise Knowledge and RAG
+# Problem Statement — Phase 07
 
-> **Question answered:** Why do we need this layer?
-
-## Overview
-
-_To be completed during `phase/07-data-ingestion-rag`.
-
-**Guiding Principle:** Build reliable ingestion, parsing, chunking, embedding, indexing and grounded retrieval.
+Build a standalone enterprise RAG ingestion and retrieval pipeline capable of parsing structured/unstructured policy documents, producing deterministic overlapping chunks with provenance metadata, indexing dense vectors for similarity search, returning grounded passages with citations (or explicit `no_answer` when relevance falls below threshold), and handling document updates, corruption, and index outages cleanly.

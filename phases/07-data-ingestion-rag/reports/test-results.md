@@ -1,15 +1,17 @@
-# Test Results — 07-enterprise-rag
+# Test Results — Phase 07 Data Ingestion, Enterprise Knowledge and RAG
 
-> **Question answered:** What evidence proves the implementation works?
-
-| Suite | Command | Outcome | Notes |
-| :--- | :--- | :--- | :--- |
-| Unit | `uv run pytest phases/07-enterprise-rag/tests/unit -v` | Pending | |
-| Integration | `uv run pytest phases/07-enterprise-rag/tests/integration -v` | Pending | |
-| Negative | `uv run pytest phases/07-enterprise-rag/tests/negative -v` | Pending | |
-| Edge Cases | `uv run pytest phases/07-enterprise-rag/tests/edge_cases -v` | Pending | |
-| Failure Injection | `uv run pytest phases/07-enterprise-rag/tests/failure_injection -v` | Pending | |
-| Failover | `uv run pytest phases/07-enterprise-rag/tests/failover -v` | Pending | |
-| Recovery | `uv run pytest phases/07-enterprise-rag/tests/recovery -v` | Pending | |
-| Performance | `uv run pytest phases/07-enterprise-rag/tests/performance -v` | Pending | |
-| Security | `uv run pytest phases/07-enterprise-rag/tests/security -v` | Pending | |
+- **Command:** `./phases/07-data-ingestion-rag/scripts/validate.sh`
+- **Lint (`ruff check`):** All checks passed (`0` errors).
+- **Test Execution (`pytest`):** **15 passed, 0 failed, 0 skipped** in `0.32s` (`reports/junit.xml`, `reports/coverage.xml`).
+- **Statement Coverage:** **95%** total across `phases/07-data-ingestion-rag/src` (`627` statements, `30` missed):
+  - `application/main.py`: `100%`
+  - `application/models.py`: `100%`
+  - `application/ingestion_service.py`: `99%`
+  - `application/retrieval_service.py`: `98%`
+  - `handlers/chunker.py`: `97%`
+  - `handlers/vector_store.py`: `97%`
+  - `application/router.py`: `96%`
+  - `handlers/parser.py`: `96%`
+  - `handlers/embedder.py`: `91%`
+  - `config/settings.py`: `81%`
+- **DevSecOps Scan (`./scripts/devsecops-scan.sh --phase 07-data-ingestion-rag`):** `ruff` PASS, `gitleaks` PASS (`0` leaks), `trivy fs` CRITICAL=`0` HIGH=`0` MEDIUM=`0`, `trivy config` CRITICAL=`0` HIGH=`0` MEDIUM=`0`, `checkov` `passed=32 failed=1`, `semgrep` WARN (offline sandbox).

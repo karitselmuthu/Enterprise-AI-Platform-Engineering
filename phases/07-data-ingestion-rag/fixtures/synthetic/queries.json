@@ -1,0 +1,16 @@
+{
+  "answered_queries": [
+    {
+      "query": "What is Gold tier SLA latency and 365 day audit log retention?",
+      "expected_doc_id": "sla-policy-2026"
+    },
+    {
+      "query": "How fast must Severity 1 incident notification happen during failover?",
+      "expected_doc_id": "incident-runbook-2026"
+    }
+  ],
+  "no_answer_query": {
+    "query": "deep ocean marine biology taxonomy classification",
+    "min_similarity": 0.45
+  }
+}
