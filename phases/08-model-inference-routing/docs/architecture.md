@@ -1,7 +1,7 @@
-# Architecture — Model Inference & Routing
+# Architecture — Phase 08 Model Inference and Intelligent Routing
 
-> **Question answered:** How does this layer work?
+Phase 08 isolates callers from direct LLM SDK dependencies behind an intelligent model router (`port 8008`) that evaluates task-class routing policy, enforces tenant budgets and RAG grounding rules, delegates to normalized provider adapters (`MockModelProvider` locally / `BedrockProviderAdapter` on AWS), and transparently switches to approved fallbacks during throttling, timeouts, or provider outages.
 
-## Overview
+![Inference Routing & Fallback Flow](diagrams/inference-routing-flow.svg)
 
-_To be completed during `phase/08-model-inference-routing`._
+![Inference Provider Selection & LocalStack Mapping](diagrams/inference-architecture-selection.svg)

@@ -1,0 +1,18 @@
+services:
+  inference:
+    build:
+      context: ../..
+      dockerfile: phases/08-model-inference-routing/Dockerfile
+    container_name: eaipe-08-model-inference-routing
+    ports:
+      - "8008:8008"
+    env_file:
+      - .env.example
+    mem_limit: 256m
+    cpus: "0.5"
+    stop_grace_period: 10s
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8008/ready')"]
+      interval: 10s
+      timeout: 3s
+      retries: 3

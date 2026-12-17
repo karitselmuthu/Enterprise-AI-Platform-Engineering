@@ -1,0 +1,14 @@
+inference:
+  environment: local
+  host: 127.0.0.1
+  port: 8008
+  default_max_tokens: 512
+  tenant_budget_limit_usd: 0.25
+  allow_fallback_default: true
+  request_timeout_ms: 300.0
+  redact_prompt_in_logs: true
+
+targets:
+  router_p95_latency_ms: 35.0
+  memory_limit_mb: 256
+  cpu_limit: 0.5

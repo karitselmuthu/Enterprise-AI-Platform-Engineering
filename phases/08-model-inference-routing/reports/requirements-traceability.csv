@@ -1,0 +1,12 @@
+requirement_id,description,test_file,status
+FR-001,Model catalog & routing policy validation,tests/unit/test_policy_cost_and_adapters.py,PASSED
+FR-002,Task-class & override routing decisions,tests/integration/test_routing_and_usage.py,PASSED
+FR-003,Token & USD usage normalization,tests/integration/test_routing_and_usage.py,PASSED
+FR-004,Approved fallback chain on provider faults,tests/failover/test_provider_fallback.py,PASSED
+FR-005,Token limit bounds & tenant budget enforcement,tests/security/test_budget_and_log_redaction.py,PASSED
+FR-006,Grounded RAG citations & zero-cost abstention,tests/integration/test_routing_and_usage.py,PASSED
+FR-007,Provider fault injection & restoration,tests/recovery/test_provider_restoration.py,PASSED
+FR-008,Readiness probe signaling when all models unavailable,tests/failure_injection/test_provider_faults.py,PASSED
+NFR-001,Router P95 latency < 35 ms,tests/performance/test_router_latency.py,PASSED
+NFR-003,Tenant budget cap & prompt log redaction,tests/security/test_budget_and_log_redaction.py,PASSED
+B-07,RAG context citations & no-answer contract with Inference,../../tests/boundary/test_07_rag_08_inference.py,PASSED

@@ -36,5 +36,9 @@ Each completed phase registers its exposed request, response, error, and header 
 - **Ingestion & recovery endpoints:** `POST /documents/ingest` (`IngestDocumentRequest` with `tenant_id`, `doc_id`, `title`, `content_type`, `content`, `classification`, `simulate_corrupt`), `POST /documents/reindex` (`ReindexRequest` replays raw S3 objects after outage).
 - **Grounded retrieval & no-answer contract:** `POST /rag/retrieve` (`RetrieveQueryRequest`: `tenant_id`, `query`, `top_k`, `min_similarity`, `allowed_classifications`) returns `RetrieveQueryResponse` (`answered`, `no_answer_reason="NO_RELEVANT_CHUNKS"` when empty, formatted `context_text`, `hits`, `citations` with `doc_id`, `doc_version`, `chunk_id`, `source_uri`, `score`). Version updates evict stale chunks atomically; dependency outages return `503 EMBEDDING_UNAVAILABLE` / `INDEX_UNAVAILABLE`; validation failures return `413`/`415`/`422`.
 
+### Phase 08 — `08-model-inference-routing`
+- **Completion & catalog endpoints:** `POST /inference/complete` (`InferenceRequest`: `tenant_id`, `task_class`, `prompt`, optional `preferred_model`, `max_tokens`, `allow_fallback`, `context_chunks`, `citations`, `rag_answered`), `GET /models`, `POST /providers/toggle`, `GET /metrics`.
+- **Fallback, budget & RAG abstention contract:** Routes per `routing-policy.yaml`, transitioning across approved fallbacks on `429/502/503/504`/`MAX_TOKENS_EXCEEDED` when `allow_fallback=true`; tracks `usage` (`prompt_tokens`, `completion_tokens`, `total_tokens`, `estimated_cost_usd`); blocks exhausted tenant caps (`402 BUDGET_EXHAUSTED`); abstains at zero token spend (`abstained=true`, `INSUFFICIENT_RAG_CONTEXT`) when `rag_answered=false`.
+
 ## Planned Contracts (Updated Upon Phase Completion)
-- **Phases 08–13:** Model inference & fallback envelope, Agent tool authorization & guardrail hooks, Observability/trace export, DR failover, and FinOps token/cost attribution records.
+- **Phases 09–13:** Agent tool authorization & guardrail hooks, Observability/trace export, DR failover, and FinOps token/cost attribution records.

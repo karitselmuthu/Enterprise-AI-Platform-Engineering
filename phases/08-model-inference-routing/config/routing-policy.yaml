@@ -1,0 +1,47 @@
+models:
+  fast-lite:
+    version: "fast-lite@2026-01"
+    provider: "mock-bedrock-nova-micro"
+    max_tokens_limit: 2048
+    timeout_ms: 150.0
+    simulated_latency_ms: 4.0
+    input_cost_per_1k_usd: 0.0001
+    output_cost_per_1k_usd: 0.0004
+    enabled: true
+  balanced-std:
+    version: "balanced-std@2026-02"
+    provider: "mock-bedrock-claude-haiku"
+    max_tokens_limit: 4096
+    timeout_ms: 250.0
+    simulated_latency_ms: 8.0
+    input_cost_per_1k_usd: 0.001
+    output_cost_per_1k_usd: 0.005
+    enabled: true
+  reasoning-pro:
+    version: "reasoning-pro@2026-03"
+    provider: "mock-bedrock-claude-sonnet"
+    max_tokens_limit: 8192
+    timeout_ms: 500.0
+    simulated_latency_ms: 12.0
+    input_cost_per_1k_usd: 0.003
+    output_cost_per_1k_usd: 0.015
+    enabled: true
+
+routes:
+  classification:
+    primary: fast-lite
+    fallback_chain:
+      - balanced-std
+  summarization:
+    primary: balanced-std
+    fallback_chain:
+      - fast-lite
+  rag-qa:
+    primary: balanced-std
+    fallback_chain:
+      - fast-lite
+  reasoning:
+    primary: reasoning-pro
+    fallback_chain:
+      - balanced-std
+      - fast-lite

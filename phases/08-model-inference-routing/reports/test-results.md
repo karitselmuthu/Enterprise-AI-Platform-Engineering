@@ -1,15 +1,16 @@
-# Test Results — 08-model-inference-routing
+# Test Results — Phase 08 Model Inference and Intelligent Routing
 
-> **Question answered:** What evidence proves the implementation works?
-
-| Suite | Command | Outcome | Notes |
-| :--- | :--- | :--- | :--- |
-| Unit | `uv run pytest phases/08-model-inference-routing/tests/unit -v` | Pending | |
-| Integration | `uv run pytest phases/08-model-inference-routing/tests/integration -v` | Pending | |
-| Negative | `uv run pytest phases/08-model-inference-routing/tests/negative -v` | Pending | |
-| Edge Cases | `uv run pytest phases/08-model-inference-routing/tests/edge_cases -v` | Pending | |
-| Failure Injection | `uv run pytest phases/08-model-inference-routing/tests/failure_injection -v` | Pending | |
-| Failover | `uv run pytest phases/08-model-inference-routing/tests/failover -v` | Pending | |
-| Recovery | `uv run pytest phases/08-model-inference-routing/tests/recovery -v` | Pending | |
-| Performance | `uv run pytest phases/08-model-inference-routing/tests/performance -v` | Pending | |
-| Security | `uv run pytest phases/08-model-inference-routing/tests/security -v` | Pending | |
+- **Command:** `./phases/08-model-inference-routing/scripts/validate.sh`
+- **Lint (`ruff check`):** All checks passed (`0` errors).
+- **Test Execution (`pytest`):** **17 passed, 0 failed, 0 skipped** in `0.92s` (`reports/junit.xml`, `reports/coverage.xml`).
+- **Statement Coverage:** **95%** total across `phases/08-model-inference-routing/src` (`483` statements, `26` missed):
+  - `application/models.py`: `100%`
+  - `application/router.py`: `100%`
+  - `handlers/ssm_policy_adapter.py`: `100%`
+  - `providers/base.py`: `100%`
+  - `providers/bedrock_adapter.py`: `100%`
+  - `application/model_router.py`: `92%`
+  - `providers/mock_provider.py`: `90%`
+  - `config/settings.py`: `87%`
+- **Cross-Phase Boundary Suite (`uv run pytest tests/boundary -v`):** **9 passed** in `0.60s` (`B-01`–`B-07`, `Gate A`, `Gate B`), including [test_07_rag_08_inference.py](../../../tests/boundary/test_07_rag_08_inference.py).
+- **DevSecOps Scan (`./scripts/devsecops-scan.sh --phase 08-model-inference-routing`):** `ruff` PASS, `gitleaks` PASS (`0` leaks), `trivy fs` CRITICAL=`0` HIGH=`0` MEDIUM=`0`, `trivy config` CRITICAL=`0` HIGH=`0` MEDIUM=`0`, `checkov` `passed=26 failed=1`, `semgrep` WARN (offline sandbox).

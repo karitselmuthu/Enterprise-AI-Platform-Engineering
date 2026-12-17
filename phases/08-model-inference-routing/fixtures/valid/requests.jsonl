@@ -1,0 +1,3 @@
+{"tenant_id": "acme-fin", "task_class": "classification", "prompt": "Classify outage ticket priority for API gateway 503.", "expected_model": "fast-lite"}
+{"tenant_id": "acme-fin", "task_class": "rag-qa", "prompt": "Summarize Gold SLA latency and retention.", "expected_model": "balanced-std"}
+{"tenant_id": "acme-fin", "task_class": "reasoning", "prompt": "Evaluate active-passive failover blast radius.", "expected_model": "reasoning-pro"}
