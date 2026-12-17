@@ -38,8 +38,20 @@ make security-scan
 
 # 3. Also build & scan a specific phase container image (requires Colima/Docker running)
 make colima-start
-make container-scan PHASE=02-compute-runtime
+make container-scan PHASE=05-messaging-events
 make colima-stop
 ```
 
 Scan artifacts (`SARIF` / `JSON` + `summary.txt`) are written to `.security-reports/` (gitignored).
+
+---
+
+## 4. Completed Phase DevSecOps Posture Roll-Up
+
+| Phase | Hardened Container & IaC Posture Verified | Latest Local Scan Status |
+| :--- | :--- | :--- |
+| `01-api-gateway-ingress` | Non-root `appuser`, `HEALTHCHECK`, scoped JWT/logging redaction | `ruff`/`gitleaks`/`trivy fs`/`trivy config` clean; CI image scan wired |
+| `02-compute-runtime` | Non-root `appuser`, `HEALTHCHECK`, ECR `scan_on_push=true`, `IMMUTABLE` tags, ECS `containerInsights=enabled` | `ruff`/`gitleaks`/`trivy fs`/`trivy config` clean; CI image scan wired |
+| `03-workflow-orchestration` | Non-root `appuser`, `HEALTHCHECK`, Step Functions `365d` CloudWatch Logs, tracing & scoped IAM | `ruff`/`gitleaks`/`trivy fs`/`trivy config` clean (`checkov` 26/27); CI image scan wired |
+| `04-state-agent-memory` | Non-root `appuser`, `HEALTHCHECK`, DynamoDB `PITR`, `SSE`, `TTL`, `365d` logs, memory secret redaction | `ruff`/`gitleaks`/`trivy fs`/`trivy config` clean (`checkov` 25/27); CI image scan wired |
+| `05-messaging-events` | Non-root `appuser`, `HEALTHCHECK`, SQS + DLQ `sqs_managed_sse_enabled`, `365d` logs, scoped IAM | `ruff`/`gitleaks`/`trivy fs`/`trivy config` clean (`checkov` 28/29); CI image scan wired |

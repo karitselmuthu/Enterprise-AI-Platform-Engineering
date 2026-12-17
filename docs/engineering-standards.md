@@ -25,6 +25,15 @@ Every phase under `phases/` must maintain the following documents and explicitly
 
 In addition, `reports/failure-analysis.md` captures failure-injection experiments and root-cause observations.
 
+### Root `docs/` & `reports/` Sync Standard (On Every Phase Completion)
+
+Before merging any phase into `main`, update the shared documentation and consolidated ledgers so root documentation never lags behind implemented phases:
+- `docs/architecture-summary.md` (add phase port, ADRs, AWS/LocalStack mapping, and `LOCAL_TESTING.md` link)
+- `docs/branching-strategy.md` (record merged phase branch and release tag)
+- `docs/devsecops-tool-matrix.md` (record hardened container/IaC posture and DevSecOps scan status)
+- `docs/integration-boundaries.md` & `phases/14-platform-integration/` (update interface contracts, boundary tests, Gates A–D)
+- `reports/platform-maturity-matrix.md` & `ROADMAP.md` (record exact verified test counts, coverage, and phase status)
+
 ### Visual Diagrams Standard
 
 - All visual diagrams in `README.md`, `ARCHITECTURE.md`, and phase `docs/` are generated using `diagram-design` (pinned to `profile: default` in `.diagram-design`).
@@ -78,3 +87,4 @@ Every phase independently includes and verifies:
 - [ ] Infrastructure automation and cleanup verified
 - [ ] `LOCAL_TESTING.md`, Swagger UI examples, and endpoint side-effect summaries completed during build
 - [ ] DevSecOps Tool Matrix checks run (SAST, SCA, Container/IaC Security, and CWPP posture/AWS parity documented)
+- [ ] Root `docs/`, `reports/platform-maturity-matrix.md`, `ROADMAP.md`, and Phase 14 ledgers updated before merge to `main`

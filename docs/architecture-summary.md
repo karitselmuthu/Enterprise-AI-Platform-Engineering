@@ -1,0 +1,17 @@
+# Platform Architecture Summary (Built Layers)
+
+This living summary inside `docs/` tracks the implemented capabilities, ports, primary ADRs, AWS equivalents, and testing guides for each completed phase on `main`.
+
+| Phase | Layer | Port | Key Implementation & ADR | LocalStack / AWS Mapping | Local Testing Guide |
+| :--- | :--- | :---: | :--- | :--- | :--- |
+| `01` | `01-api-gateway-ingress` | `8001` | FastAPI JWT ingress, RBAC scopes, in-memory rate limiter, correlation middleware, primary/alternate mock backend | API Gateway + Lambda + IAM + Logs | [LOCAL_TESTING.md](../phases/01-api-gateway-ingress/LOCAL_TESTING.md) |
+| `02` | `02-compute-runtime` | `8002` | Bounded task runner, `/health` & `/ready` probes, RSS memory guard, `SIGTERM` drain (`ADR-001`) | ECS Fargate + ECR (`scan_on_push`) + CloudWatch | [LOCAL_TESTING.md](../phases/02-compute-runtime/LOCAL_TESTING.md) |
+| `03` | `03-workflow-orchestration` | `8003` | ASL state machine (`receive -> validate -> process -> verify -> complete`), bounded retries, timeouts, pause/interrupt/resume (`ADR-001`) | AWS Step Functions + Lambda + CloudWatch Logs (`365d`) | [LOCAL_TESTING.md](../phases/03-workflow-orchestration/LOCAL_TESTING.md) |
+| `04` | `04-state-agent-memory` | `8004` | Durable SQLite WAL state + optimistic locking (`409`), tenant isolation (`403`), redacted session memory, TTL & erasure (`ADR-001`) | DynamoDB (PK/SK, PITR, KMS, TTL) + CloudWatch Logs | [LOCAL_TESTING.md](../phases/04-state-agent-memory/LOCAL_TESTING.md) |
+| `05` | `05-messaging-events` | `8005` | Publisher, visibility-timeout SQS broker, bounded retries & DLQ replay, consumer `IdempotencyLedger` (`ADR-001`) | SQS Standard + Redrive DLQ (`SSE`) + CloudWatch Logs | [LOCAL_TESTING.md](../phases/05-messaging-events/LOCAL_TESTING.md) |
+
+## Cross-Phase Verified Interfaces & Gates
+
+- **Boundaries verified (`tests/boundary/`):** `B-01 (01+02)`, `B-02 (02+03)`, `B-03 (03+04)`, `B-04 (03+05)`, `B-05 (04+05)`
+- **Gates verified:** **Gate A (`01–03` Request execution)**
+- Full boundary matrix & contracts: [integration-boundaries.md](integration-boundaries.md) · [interface-contracts.md](../phases/14-platform-integration/docs/interface-contracts.md)

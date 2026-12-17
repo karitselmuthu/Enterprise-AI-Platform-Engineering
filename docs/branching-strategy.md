@@ -3,22 +3,21 @@
 | Branch | Purpose |
 | :--- | :--- |
 | `main` | Completed, validated, and tagged phases |
-| `phase/01-api-gateway-ingress` | Phase 1 development |
-| `phase/02-compute-runtime` | Phase 2 development |
-| `phase/03-workflow-orchestration` | Phase 3 development |
-| `phase/<XX>-<layer-name>` | Subsequent phase development |
+| `phase/01-api-gateway-ingress` | Phase 01 development (`Merged` -> `v0.1.0-phase-01`) |
+| `phase/02-compute-runtime` | Phase 02 development (`Merged` -> `v0.2.0-phase-02`) |
+| `phase/03-workflow-orchestration` | Phase 03 development (`Merged` -> `v0.3.0-phase-03`) |
+| `phase/04-state-agent-memory` | Phase 04 development (`Merged` -> `v0.4.0-phase-04`) |
+| `phase/05-messaging-events` | Phase 05 development (`Merged` -> `v0.5.0-phase-05`) |
+| `phase/<XX>-<layer-name>` | Subsequent phase development (`06`–`17`) |
 
 ## Workflow
 
 1. Create the phase branch from an up-to-date `main`:
    ```bash
    git checkout main && git pull
-   git checkout -b phase/01-api-gateway-ingress
+   git checkout -b phase/<XX>-<layer-name>
    ```
-2. Develop, test, inject failures, and complete `reports/phase-assessment.md`.
-3. Verify cleanup (`./phases/<phase>/scripts/destroy.sh`) and run repository validation (`./scripts/validate-repo-structure.sh`).
-4. Merge into `main` via fast-forward or merge commit after all checks pass.
-5. Tag the milestone on `main`:
-   ```bash
-   git tag -a v0.1.0-phase-01 -m "Complete Phase 01: API Gateway & Ingress"
-   ```
+2. Develop, test, inject failures, run DevSecOps scans (`make security-scan`), run newly unlocked boundary tests (`make test-boundary`), and complete `phases/<phase>/reports/phase-assessment.md`.
+3. Update all root `docs/` and `reports/` tracking files (`architecture-summary.md`, `branching-strategy.md`, `devsecops-tool-matrix.md`, `integration-boundaries.md`, `reports/platform-maturity-matrix.md`, `ROADMAP.md`) plus `phases/14-platform-integration/`.
+4. Verify cleanup (`./phases/<phase>/scripts/destroy.sh`) and run repository validation (`./scripts/validate-repo-structure.sh`).
+5. Merge into `main` after all checks pass and create the corresponding version tag (`v0.<X>.0-phase-<XX>`).
