@@ -1,0 +1,2 @@
+{"tenant_id": "acme-fin", "event_type": "service.requested", "idempotency_key": "valid-evt-01", "payload": {"action": "onboard"}}
+{"tenant_id": "acme-ops", "event_type": "workflow.task.dispatched", "idempotency_key": "valid-evt-02", "payload": {"step": "process"}}

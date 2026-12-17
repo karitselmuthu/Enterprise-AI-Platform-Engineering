@@ -1,15 +1,13 @@
-# Test Results — 05-messaging-events
+# Test Results — Phase 05 (Messaging and Event Processing)
 
-> **Question answered:** What evidence proves the implementation works?
+**Commands:** `./phases/05-messaging-events/scripts/validate.sh` and `uv run pytest tests/boundary -v`
 
-| Suite | Command | Outcome | Notes |
-| :--- | :--- | :--- | :--- |
-| Unit | `uv run pytest phases/05-messaging-events/tests/unit -v` | Pending | |
-| Integration | `uv run pytest phases/05-messaging-events/tests/integration -v` | Pending | |
-| Negative | `uv run pytest phases/05-messaging-events/tests/negative -v` | Pending | |
-| Edge Cases | `uv run pytest phases/05-messaging-events/tests/edge_cases -v` | Pending | |
-| Failure Injection | `uv run pytest phases/05-messaging-events/tests/failure_injection -v` | Pending | |
-| Failover | `uv run pytest phases/05-messaging-events/tests/failover -v` | Pending | |
-| Recovery | `uv run pytest phases/05-messaging-events/tests/recovery -v` | Pending | |
-| Performance | `uv run pytest phases/05-messaging-events/tests/performance -v` | Pending | |
-| Security | `uv run pytest phases/05-messaging-events/tests/security -v` | Pending | |
+| Check | Result |
+| :--- | :--- |
+| `ruff check` (`src/`, `tests/`, repo-wide) | All checks passed (`0` errors) |
+| `pytest` Phase 05 suite (all 9 categories) | **14 passed**, 1 Starlette `httpx` deprecation warning (`0.54s`) |
+| Statement Coverage (`src/`) | **92%** (`535` statements, `43` missed) |
+| Level-2 Boundary Suite (`tests/boundary`) | **6 passed** (`0.45s`, including **B-04 `03 + 05`** and **B-05 `04 + 05`**) |
+| DevSecOps (`./scripts/devsecops-scan.sh --phase 05-messaging-events`) | `ruff` PASS, `gitleaks` PASS (`0` leaks), `trivy fs` `0` C/H/M, `trivy config` `0` C/H/M, `checkov` `28 passed / 1 failed`; `semgrep` offline warning (runs online in CI) |
+
+Machine-readable artifacts: [junit.xml](junit.xml) · [coverage.xml](coverage.xml)

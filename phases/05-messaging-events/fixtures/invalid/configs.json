@@ -1,0 +1,7 @@
+[
+  {"name": "bad_port", "env": {"MSG_PORT": "99999"}},
+  {"name": "zero_retries", "env": {"MSG_MAX_RECEIVE_COUNT": "0"}},
+  {"name": "zero_visibility", "env": {"MSG_VISIBILITY_TIMEOUT_SECONDS": "0"}},
+  {"name": "zero_depth", "env": {"MSG_MAX_QUEUE_DEPTH": "0"}},
+  {"name": "bad_bool", "env": {"MSG_FAILOVER_ENABLED": "maybe"}}
+]

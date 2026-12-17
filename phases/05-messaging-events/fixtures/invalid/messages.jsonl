@@ -1,0 +1,3 @@
+{"tenant_id": "bad tenant!", "event_type": "service.requested", "idempotency_key": "inv-1", "payload": {}}
+{"tenant_id": "acme-fin", "event_type": "unknown.event", "idempotency_key": "inv-2", "payload": {}}
+{"tenant_id": "acme-fin", "event_type": "service.requested", "idempotency_key": "", "payload": {}, "extra": true}

@@ -1,0 +1,5 @@
+[
+  {"id": "MSG-S01", "name": "duplicate_3x", "input": {"tenant_id": "acme-fin", "event_type": "workflow.task.dispatched", "idempotency_key": "syn-dup-1", "payload": {"k": 1}, "duplicate_count": 3}, "expected_outcomes": 1},
+  {"id": "MSG-S02", "name": "transient_recover", "input": {"tenant_id": "acme-fin", "event_type": "service.requested", "idempotency_key": "syn-retry-1", "payload": {"k": 2}, "simulate_transient_failures": 2}, "expected_outcomes": 1},
+  {"id": "MSG-S03", "name": "poison_dlq", "input": {"tenant_id": "acme-fin", "event_type": "notification.dispatch", "idempotency_key": "syn-poison-1", "payload": {"k": 3}, "simulate_poison": true}, "expected_outcomes": 0}
+]
