@@ -1,0 +1,13 @@
+requirement_id,description,test_file,status
+FR-001,Validate intake format size and integrity,tests/negative/test_invalid_documents_and_configs.py,PASSED
+FR-002,Persist raw S3 document and SHA-256 dedup,tests/integration/test_ingest_retrieve_and_citations.py,PASSED
+FR-003,Overlapping chunking across boundaries,tests/unit/test_parser_chunker_and_s3.py,PASSED
+FR-004,Embed and index with tenant/classification metadata,tests/integration/test_ingest_retrieve_and_citations.py,PASSED
+FR-005,Evict stale document versions on update,tests/edge_cases/test_chunk_boundaries_and_versions.py,PASSED
+FR-006,Grounded top-k retrieval with citations,tests/integration/test_ingest_retrieve_and_citations.py,PASSED
+FR-007,Explicit no-answer abstention below threshold,tests/integration/test_ingest_retrieve_and_citations.py,PASSED
+FR-008,Re-index stored S3 documents after outage recovery,tests/recovery/test_reindex_after_outage.py,PASSED
+FR-009,Readiness probes and outage signaling,tests/failure_injection/test_dependency_outages.py,PASSED
+NFR-001,Reject oversized file uploads with 413,tests/negative/test_invalid_documents_and_configs.py,PASSED
+NFR-003,Ingest P95 < 100ms & retrieve P95 < 50ms,tests/performance/test_rag_latency.py,PASSED
+NFR-005,Tenant & classification ACL enforcement,tests/security/test_tenant_and_classification_isolation.py,PASSED

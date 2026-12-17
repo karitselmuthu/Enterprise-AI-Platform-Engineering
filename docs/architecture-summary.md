@@ -10,6 +10,7 @@ This living summary inside `docs/` tracks the implemented capabilities, ports, p
 | `04` | `04-state-agent-memory` | `8004` | Durable SQLite WAL state + optimistic locking (`409`), tenant isolation (`403`), redacted session memory, TTL & erasure (`ADR-001`) | DynamoDB (PK/SK, PITR, KMS, TTL) + CloudWatch Logs | [LOCAL_TESTING.md](../phases/04-state-agent-memory/LOCAL_TESTING.md) |
 | `05` | `05-messaging-events` | `8005` | Publisher, visibility-timeout SQS broker, bounded retries & DLQ replay, consumer `IdempotencyLedger` (`ADR-001`) | SQS Standard + Redrive DLQ (`SSE`) + CloudWatch Logs | [LOCAL_TESTING.md](../phases/05-messaging-events/LOCAL_TESTING.md) |
 | `06` | `06-caching-performance` | `8006` | Cache-Aside bounded `OrderedDict` LRU + TTL + single-flight stampede guard wrapping 15 ms origin (`ADR-001`) | ElastiCache Serverless (`Valkey`, AWS Sandbox) + DynamoDB origin + SSM TTL + Logs | [LOCAL_TESTING.md](../phases/06-caching-performance/LOCAL_TESTING.md) |
+| `07` | `07-data-ingestion-rag` | `8007` | Document validation/parsing (`txt/md/json`), SHA-256 dedup, raw S3 store, overlapping chunker, 64-dim vector index, ACL filter, citations & `no_answer` (`ADR-001`, `ADR-002`) | S3 (`KMS CMK`, versioned) + CloudWatch Logs + gated OpenSearch + Bedrock Titan Embed (AWS Sandbox) | [LOCAL_TESTING.md](../phases/07-data-ingestion-rag/LOCAL_TESTING.md) |
 
 ## Cross-Phase Verified Interfaces & Gates
 
