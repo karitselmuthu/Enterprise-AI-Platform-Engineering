@@ -1,31 +1,11 @@
-# Phase Assessment — 04-state-agent-memory
+# Phase Assessment — Phase 04 (State and Agent Memory Management)
 
-> **Question answered:** Are we ready to proceed?
+**Status:** **READY / LOCAL VALIDATED** (`v0.4.0-phase-04` candidate)
 
-## Readiness Decision
-
-- **Scope:** Active Scope (Phases 01–13)
-- **Current Status:** Not Started
-- **Branch:** `phase/04-state-agent-memory`
-- **Target Release Tag:** `v0.4.0-phase-04`
-- **Guiding Principle:** Maintain durable state, contextual memory, privacy, retention and consistency.
-
-## Phase Completion Criteria
-
-Every item must be checked or carry a documented exception before merging `phase/04-state-agent-memory` into `main`:
-
-- [ ] Functional validation
-- [ ] Negative and boundary testing
-- [ ] Edge case simulation
-- [ ] Controlled failure injection
-- [ ] Recovery validation
-- [ ] Basic security controls
-- [ ] Logging and metrics
-- [ ] Cost considerations
-- [ ] Measurable acceptance criteria
-- [ ] Test execution results and learning documentation
-- [ ] Infrastructure automation and cleanup verified
-
-## Documented Exceptions
-
-_None recorded yet._
+## Completion Checklist
+- [x] Separated short-term durable execution state from contextual agent memory.
+- [x] Implemented CRUD, optimistic concurrency (`expected_version` -> `409`), retention TTL + sweep, and explicit session erasure.
+- [x] Verified tenant boundary isolation (`403`) and automatic privacy redaction (`[REDACTED]`).
+- [x] Validated replica failover (`failover_active`), injected write/outage failures (`503`), and restart durability.
+- [x] Executed Level-2 boundary test **B-03 (`03 Workflow Orchestration + 04 State and Agent Memory`)** cleanly (`4 passed` total in `tests/boundary/`).
+- [x] Completed Swagger UI examples, `LOCAL_TESTING.md`, `diagram-design` SVGs, and DevSecOps Tool Matrix checks during build.

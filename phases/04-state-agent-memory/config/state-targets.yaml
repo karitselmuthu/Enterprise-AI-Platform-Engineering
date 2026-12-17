@@ -1,0 +1,22 @@
+storage:
+  environment: local
+  host: 127.0.0.1
+  port: 8004
+  backend: sqlite
+  db_path: .state/phase04-state.db
+  standby_db_path: .state/phase04-state-standby.db
+  table_name: eaipe-phase04-state
+  default_ttl_seconds: 86400
+  max_ttl_seconds: 2592000
+  max_records_per_session: 100
+  failover_enabled: true
+  redact_keys:
+    - token
+    - secret
+    - password
+    - api_key
+
+targets:
+  p95_operation_latency_ms: 50.0
+  memory_limit_mb: 256
+  cpu_limit: 0.5

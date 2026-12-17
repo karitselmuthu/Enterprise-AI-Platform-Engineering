@@ -1,7 +1,13 @@
-# Architecture — State Management
+# Architecture — Phase 04 (State and Agent Memory Management)
 
-> **Question answered:** How does this layer work?
+## Data Flow & Isolation Architecture
 
-## Overview
+![State and Memory Lifecycle](diagrams/state-memory-lifecycle.svg)
 
-_To be completed during `phase/04-state-management`._
+Source: [state-memory-lifecycle.html](diagrams/state-memory-lifecycle.html)
+
+## Storage Topology (ADR-001)
+
+![Storage Selection Topology](diagrams/storage-selection-topology.svg)
+
+Source: [storage-selection-topology.html](diagrams/storage-selection-topology.html)

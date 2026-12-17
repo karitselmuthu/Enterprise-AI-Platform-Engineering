@@ -1,0 +1,15 @@
+requirement_id,description,code_module,test_case,status
+FR-001,Durable state write & version bump,src/application/state_service.py,test_state_and_memory_crud_persistence,passed
+FR-002,State read across restart,src/handlers/storage_backend.py,test_durable_state_and_memory_survive_app_restart,passed
+FR-003,Optimistic concurrency 409 conflict,src/handlers/storage_backend.py,test_optimistic_concurrency_version_conflict_409,passed
+FR-004,Explicit state delete,src/application/state_service.py,test_state_and_memory_crud_persistence,passed
+FR-005,Session memory write and filtered read,src/application/memory_service.py,test_state_and_memory_crud_persistence,passed
+FR-006,TTL expiry and retention sweep,src/handlers/storage_backend.py,test_ttl_expiration_and_retention_sweep,passed
+FR-007,Explicit session memory erasure,src/application/memory_service.py,test_state_and_memory_crud_persistence,passed
+FR-008,Tenant boundary isolation 403,src/application/state_service.py,test_tenant_isolation_and_privacy_redaction,passed
+FR-009,Sensitive field privacy redaction,src/handlers/storage_backend.py,test_tenant_isolation_and_privacy_redaction,passed
+FR-010,Standby storage failover and probes,src/application/router.py,test_standby_replica_serves_reads_and_writes_when_primary_down,passed
+FR-011,DynamoDB boto3 adapter,src/handlers/storage_backend.py,test_load_state_settings_and_ddb_adapter,passed
+B-03,Pause save restart resume workflow across 03+04,tests/boundary/test_03_orchestration_04_state.py,test_paused_workflow_saves_state_restarts_and_resumes_from_checkpoint,passed
+NFR-001,P95 local put+get <= 50ms,config/state-targets.yaml,test_50_state_put_get_cycles_meet_p95_target,passed
+NFR-008,Fail-fast invalid config,src/config/settings.py,test_invalid_configs_rejected,passed

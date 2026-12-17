@@ -1,0 +1,4 @@
+[
+  {"name": "min_ttl_1s", "ttl_seconds": 1},
+  {"name": "max_ttl_30d", "ttl_seconds": 2592000}
+]

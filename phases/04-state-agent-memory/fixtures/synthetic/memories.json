@@ -1,0 +1,5 @@
+[
+  {"tenant_id": "acme-fin", "session_id": "sess-01", "memory_key": "pref-region", "memory_type": "preference", "content": {"region": "us-east-1"}},
+  {"tenant_id": "acme-fin", "session_id": "sess-01", "memory_key": "fact-ticket", "memory_type": "semantic", "content": {"ticket": "INC-404"}},
+  {"tenant_id": "acme-sec", "session_id": "sess-02", "memory_key": "turn-01", "memory_type": "episodic", "content": {"summary": "Rotated demo access"}}
+]
