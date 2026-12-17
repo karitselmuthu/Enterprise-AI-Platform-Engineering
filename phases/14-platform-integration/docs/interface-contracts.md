@@ -24,7 +24,10 @@ Each completed phase registers its exposed request, response, error, and header 
 - **Memory & retention endpoints:** `PUT /memory/{tenant_id}/{session_id}`, `GET /memory/{tenant_id}/{session_id}` (filters by `memory_type`), `DELETE /memory/{tenant_id}/{session_id}`, `POST /retention/sweep`.
 - **Isolation & error contracts:** Optional `X-Tenant-ID` mismatch -> `403 TENANT_ISOLATION_VIOLATION`; stale `expected_version` -> `409 VERSION_CONFLICT`; expired/missing -> `404 RECORD_NOT_FOUND`; sensitive memory keys redacted to `[REDACTED]`; outage -> `503 STORAGE_UNAVAILABLE`.
 
+### Phase 05 — `05-messaging-events`
+- **Publish & consume endpoints:** `POST /messages/publish` (`PublishMessageRequest` with `idempotency_key`, optional `duplicate_count`, `delay_seconds`; returns `202`), `POST /messages/consume` (`ConsumeRequest`; returns `ConsumeBatchResult`), `POST /queue/expire-visibility`, `GET /dlq`, `POST /dlq/replay`.
+- **Delivery & idempotency contract:** At-least-once broker delivery (`visibility_timeout_seconds`, bounded `max_receive_count = 3` -> DLQ redrive) paired with consumer `IdempotencyLedger` guaranteeing at-most-once business outcomes per `(tenant_id, idempotency_key)`. Broker outage -> `503 BROKER_UNAVAILABLE`; queue full -> `503 QUEUE_CAPACITY_EXCEEDED`.
+
 ## Planned Contracts (Updated Upon Phase Completion)
-- **Phase 05 (`05-messaging-events`):** Idempotent event envelope + consumer ack/DLQ contract.
 - **Phase 06 (`06-caching-performance`):** Cache lookup, TTL, and write-invalidation contract.
 - **Phases 07–13:** RAG context/citation schema, Model inference & fallback envelope, Agent tool authorization & guardrail hooks, Observability/trace export, DR failover, and FinOps token/cost attribution records.

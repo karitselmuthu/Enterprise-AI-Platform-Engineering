@@ -1,0 +1,15 @@
+requirement_id,description,code_module,test_case,status
+FR-001,Publish validated events,src/application/publisher.py,test_publish_consume_and_duplicate_deduplication,passed
+FR-002,Consume and acknowledge events,src/application/consumer.py,test_publish_consume_and_duplicate_deduplication,passed
+FR-003,Idempotency under duplicate deliveries,src/handlers/idempotency.py,test_consumer_crash_before_ack_and_visibility_expiry_dedup,passed
+FR-004,Visibility timeout and retry budget,src/handlers/queue_broker.py,test_retry_exhaustion_poison_dlq_and_broker_outage,passed
+FR-005,Poison message DLQ quarantine,src/application/consumer.py,test_retry_exhaustion_poison_dlq_and_broker_outage,passed
+FR-006,Safe DLQ replay,src/handlers/queue_broker.py,test_dlq_replay_recovers_failed_message_without_duplication,passed
+FR-007,Standby consumer worker failover,src/application/consumer.py,test_primary_worker_unhealthy_fails_over_to_standby_consumer,passed
+FR-008,Health and readiness probes,src/application/router.py,test_retry_exhaustion_poison_dlq_and_broker_outage,passed
+FR-009,boto3 SQS adapter,src/handlers/queue_broker.py,test_settings_ledger_and_sqs_adapter,passed
+B-04,Workflow + Messaging duplicate safety,tests/boundary/test_03_orchestration_05_messaging.py,test_workflow_publishes_worker_message_and_duplicates_produce_one_outcome,passed
+B-05,State + Messaging interrupt-before-ACK recovery,tests/boundary/test_04_state_05_messaging.py,test_interrupt_between_state_update_and_ack_recovers_without_duplicate_effect,passed
+NFR-001,P95 publish+consume <= 50ms,config/messaging-targets.yaml,test_50_publish_consume_cycles_meet_p95_target,passed
+NFR-005,Payload secret redaction in logs,src/handlers/idempotency.py,test_sensitive_payload_fields_redacted_in_messaging_logs,passed
+NFR-006,Fail-fast invalid config,src/config/settings.py,test_invalid_configs_rejected,passed

@@ -1,9 +1,7 @@
-# Problem Statement — Messaging and Event Processing
+# Problem Statement — Phase 05 (Messaging and Event Processing)
 
-> **Question answered:** Why do we need this layer?
+Enterprise AI workloads require asynchronous buffering, visibility-bounded retries, poison-message quarantine via Dead-Letter Queues (DLQ), and strict consumer idempotency so redeliveries never duplicate business side effects.
 
-## Overview
+Phase 05 builds a standalone publisher, queue broker, idempotent consumer, and DLQ replay service on port `8005` alongside scoped Terraform (`aws_sqs_queue` + DLQ + `aws_cloudwatch_log_group`) and LocalStack (`sqs,logs`) definitions.
 
-_To be completed during `phase/05-messaging-events`.
-
-**Guiding Principle:** Enable asynchronous communication while preventing duplicate business outcomes.
+See [business-problem.md](business-problem.md) and [scope.md](scope.md).

@@ -1,0 +1,18 @@
+services:
+  messaging:
+    build:
+      context: ../..
+      dockerfile: phases/05-messaging-events/Dockerfile
+    container_name: eaipe-05-messaging-events
+    ports:
+      - "8005:8005"
+    env_file:
+      - .env.example
+    mem_limit: 256m
+    cpus: "0.5"
+    stop_grace_period: 10s
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8005/ready')"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
