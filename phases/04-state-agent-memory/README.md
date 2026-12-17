@@ -4,20 +4,24 @@
 > **Guiding principle:** Maintain durable state, contextual memory, privacy, retention and consistency.  
 > **Workflow:** Understand → Design → Build → Test → Break → Recover → Validate → Document
 
-## Scope & Environment
+## State & Memory Architecture
+
+![State and Memory Lifecycle](docs/diagrams/state-memory-lifecycle.svg)
+
+Source: [state-memory-lifecycle.html](docs/diagrams/state-memory-lifecycle.html) · [Architecture & Storage ADR-001](docs/architecture.md)
+
+## Quick Links
+
+- **Local Testing & Swagger Inputs:** [LOCAL_TESTING.md](LOCAL_TESTING.md) (Port `8004`, Swagger UI `/docs`)
+- **Boundary Integration (`B-03` `03 + 04`):** [test_03_orchestration_04_state.py](../../tests/boundary/test_03_orchestration_04_state.py)
+- **Phase Reports:** [phase-assessment.md](reports/phase-assessment.md) · [test-results.md](reports/test-results.md)
+
+## Scope & Validation Commands
 
 - **Branch:** `phase/04-state-agent-memory`
-- **LocalStack Services:** `dynamodb,rds,logs`
-- **Run unit tests:** `make test-unit PHASE=04-state-agent-memory`
+- **LocalStack Services:** `dynamodb,logs,iam` (RDS evaluated in [ADR-001](docs/adr/ADR-001-state-storage.md))
+- **Smoke test:** `./phases/04-state-agent-memory/scripts/smoke-test.sh`
 - **Validate phase:** `make phase-validate PHASE=04-state-agent-memory`
+- **Boundary suite (`B-03`):** `make test-boundary`
+- **DevSecOps scan:** `./scripts/devsecops-scan.sh --phase 04-state-agent-memory`
 - **Cleanup:** `make phase-destroy PHASE=04-state-agent-memory`
-
-## Directory Layout
-
-- `docs/`: Mandatory architecture, edge-case, failover, recovery, cost, and lessons-learned docs
-- `src/`: Layer implementation (`application/`, `handlers/`, `config/`)
-- `infrastructure/`: Terraform (`terraform/`) and scoped LocalStack config (`localstack/`)
-- `tests/`: Unit, integration, negative, edge-case, failure-injection, failover, recovery, performance, and security suites
-- `fixtures/`: Valid, invalid, and synthetic test payloads
-- `scripts/`: `setup.sh`, `deploy.sh`, `validate.sh`, `destroy.sh`
-- `reports/`: `test-results.md`, `failure-analysis.md`, `phase-assessment.md`

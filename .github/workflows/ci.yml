@@ -66,11 +66,12 @@ jobs:
       - name: Container & IaC Hardening — Checkov
         run: uvx checkov -d . --framework dockerfile terraform github_actions --quiet --compact --soft-fail
 
-      - name: Container Security — Build and scan Phase 01–03 images
+      - name: Container Security — Build and scan Phase 01–04 images
         run: |
           docker build -f phases/01-api-gateway-ingress/Dockerfile -t enterprise-ai/01-api-gateway-ingress:ci .
           docker build -f phases/02-compute-runtime/Dockerfile -t enterprise-ai/02-compute-runtime:ci .
           docker build -f phases/03-workflow-orchestration/Dockerfile -t enterprise-ai/03-workflow-orchestration:ci .
+          docker build -f phases/04-state-agent-memory/Dockerfile -t enterprise-ai/04-state-agent-memory:ci .
 
       - name: Container Security — Trivy image scan (Phase 01)
         uses: aquasecurity/trivy-action@0.28.0
@@ -92,6 +93,14 @@ jobs:
         uses: aquasecurity/trivy-action@0.28.0
         with:
           image-ref: enterprise-ai/03-workflow-orchestration:ci
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
+
+      - name: Container Security — Trivy image scan (Phase 04)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: enterprise-ai/04-state-agent-memory:ci
           severity: CRITICAL,HIGH
           ignore-unfixed: true
           exit-code: "1"

@@ -19,8 +19,12 @@ Each completed phase registers its exposed request, response, error, and header 
 - **Ordered states & outcomes:** `receive -> validate -> process -> verify -> complete` -> `SUCCEEDED`, `PAUSED`, `INTERRUPTED`, `FAILED`, `TIMED_OUT`, `CANCELLED`.
 - **Downstream task delegation (`process` step):** Calls compute execution (`process_executor`), mapping downstream `503` -> `TransientTaskError` (retried up to `max_retries`), `504` -> `StepTimeoutError` (`TIMED_OUT`), and `4xx` -> `PermanentTaskError` (`FAILED`, zero retries).
 
+### Phase 04 — `04-state-agent-memory`
+- **State CRUD endpoints:** `PUT /state/{tenant_id}/{state_key}` (optimistic lock via `expected_version`; returns `version`, `expires_at`), `GET /state/{tenant_id}/{state_key}`, `DELETE /state/{tenant_id}/{state_key}`.
+- **Memory & retention endpoints:** `PUT /memory/{tenant_id}/{session_id}`, `GET /memory/{tenant_id}/{session_id}` (filters by `memory_type`), `DELETE /memory/{tenant_id}/{session_id}`, `POST /retention/sweep`.
+- **Isolation & error contracts:** Optional `X-Tenant-ID` mismatch -> `403 TENANT_ISOLATION_VIOLATION`; stale `expected_version` -> `409 VERSION_CONFLICT`; expired/missing -> `404 RECORD_NOT_FOUND`; sensitive memory keys redacted to `[REDACTED]`; outage -> `503 STORAGE_UNAVAILABLE`.
+
 ## Planned Contracts (Updated Upon Phase Completion)
-- **Phase 04 (`04-state-agent-memory`):** Checkpoint save/load contract + agent memory retention/privacy schema.
 - **Phase 05 (`05-messaging-events`):** Idempotent event envelope + consumer ack/DLQ contract.
 - **Phase 06 (`06-caching-performance`):** Cache lookup, TTL, and write-invalidation contract.
 - **Phases 07–13:** RAG context/citation schema, Model inference & fallback envelope, Agent tool authorization & guardrail hooks, Observability/trace export, DR failover, and FinOps token/cost attribution records.

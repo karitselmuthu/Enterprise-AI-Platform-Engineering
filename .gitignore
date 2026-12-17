@@ -31,6 +31,7 @@ override.tf.json
 
 # LocalStack & Docker
 .localstack/
+.state/
 volume/
 *.log
 

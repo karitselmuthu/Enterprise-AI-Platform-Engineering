@@ -1,0 +1,18 @@
+services:
+  state-memory:
+    build:
+      context: ../..
+      dockerfile: phases/04-state-agent-memory/Dockerfile
+    container_name: eaipe-04-state-agent-memory
+    ports:
+      - "8004:8004"
+    env_file:
+      - .env.example
+    mem_limit: 256m
+    cpus: "0.5"
+    stop_grace_period: 10s
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8004/ready')"]
+      interval: 10s
+      timeout: 3s
+      retries: 3

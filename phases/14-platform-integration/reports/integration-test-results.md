@@ -9,12 +9,12 @@ This report tracks Level-2 boundary tests and integration gates as phases are co
 | **B-01 (`01 + 02`)** | API Gateway -> Compute Runtime | [test_01_gateway_02_runtime.py](../../../tests/boundary/test_01_gateway_02_runtime.py) | **PASSED** | Unauthorized (`401`) & invalid (`422`) blocked before runtime (`completed_tasks == 0`); authorized forwarded (`202` -> `completed_tasks == 1`); drained runtime surfaces `503`; `X-Correlation-ID` preserved |
 | **B-02 (`02 + 03`)** | Compute Runtime -> Workflow Orchestration | [test_02_runtime_03_orchestration.py](../../../tests/boundary/test_02_runtime_03_orchestration.py) | **PASSED** | Happy path `SUCCEEDED` (`completed_tasks == 1`); runtime timeout (`504`) maps cleanly to `TIMED_OUT` with `in_flight_tasks == 0`; drained runtime (`503`) retries `max_retries=2` then `FAILED` (`RETRIES_EXHAUSTED`) |
 | **Gate A (`01–03`)** | Request execution across `01 -> 03 -> 02` | [test_gate_a_01_to_03.py](../../../tests/boundary/test_gate_a_01_to_03.py) | **PASSED** | Valid authorized ingress starts Phase 03 workflow, executes Phase 02 runtime task inside `ProcessTask`, returns `202` (`SUCCEEDED`) with `X-Correlation-ID` preserved; unauthorized stops at Phase 01 (`0` workflows, `0` runtime tasks) |
+| **B-03 (`03 + 04`)** | Workflow Orchestration -> State & Agent Memory | [test_03_orchestration_04_state.py](../../../tests/boundary/test_03_orchestration_04_state.py) | **PASSED** | Paused workflow checkpoint saved to Phase 04 (`v1`), both services restarted fresh, workflow restored at `next_step_index=2`, completed `SUCCEEDED` (`5/5` steps without duplicate work), and persisted final state (`expected_version=1 -> v2`) |
 
 ## Remaining Boundaries (Queued by Phase)
 
 | ID / Gate | Connected Phases | Unlocked When |
 | :--- | :--- | :--- |
-| B-03 (`03 + 04`) | Workflow Orchestration + State & Agent Memory | Phase 04 completion |
 | B-04 (`03 + 05`) | Workflow Orchestration + Messaging & Events | Phase 05 completion |
 | B-05 (`04 + 05`) | State Management + Messaging | Phase 05 completion |
 | B-06 (`04 + 06`), Gate B (`03–06`) | State Management + Caching (and `03–06` data flow) | Phase 06 completion |

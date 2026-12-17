@@ -1,0 +1,2 @@
+{"tenant_id": "acme-fin", "state_key": "exec-001", "data": {"status": "PAUSED", "next_step_index": 2}, "expected_version": 0, "ttl_seconds": 3600}
+{"tenant_id": "acme-ops", "state_key": "exec-002", "data": {"status": "RUNNING", "next_step_index": 1}, "expected_version": 0, "ttl_seconds": 7200}

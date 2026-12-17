@@ -1,0 +1,7 @@
+[
+  {"name": "bad_port", "env": {"STATE_PORT": "99999"}},
+  {"name": "bad_backend", "env": {"STATE_BACKEND": "postgres"}},
+  {"name": "zero_ttl", "env": {"STATE_DEFAULT_TTL_SECONDS": "0"}},
+  {"name": "max_lt_default", "env": {"STATE_DEFAULT_TTL_SECONDS": "100", "STATE_MAX_TTL_SECONDS": "10"}},
+  {"name": "invalid_bool", "env": {"STATE_FAILOVER_ENABLED": "unknown"}}
+]
