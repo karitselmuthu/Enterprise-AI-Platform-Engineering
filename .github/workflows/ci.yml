@@ -34,7 +34,9 @@ jobs:
       - name: Run unit tests
         run: |
           uv run pytest shared/tests reference-app/tests -v
-          for dir in phases/*; do uv run pytest "$dir/tests/unit" -v; done
+          for dir in phases/*; do
+            PYTHONPATH="$(pwd)/shared/src:$(pwd)/reference-app/src:$(pwd)/${dir}/src" uv run pytest "$dir/tests/unit" -v
+          done
 
       - name: Run phase-boundary integration tests
         run: uv run pytest tests/boundary -v

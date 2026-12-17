@@ -6,7 +6,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-RUN pip install --no-cache-dir pydantic>=2.7.0 fastapi>=0.111.0 uvicorn>=0.30.0 pyyaml>=6.0.1 pyjwt>=2.8.0
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/* \
+    && pip install --no-cache-dir pydantic>=2.7.0 fastapi>=0.111.0 uvicorn>=0.30.0 pyyaml>=6.0.1 pyjwt>=2.8.0
 
 COPY shared/src /app/shared/src
 COPY reference-app/src /app/reference-app/src

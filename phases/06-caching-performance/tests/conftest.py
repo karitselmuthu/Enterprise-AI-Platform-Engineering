@@ -1,14 +1,26 @@
 """Shared test fixtures for Phase 06 Caching & Performance."""
 
+import sys
 from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
-from application.main import create_cache_app
-from config.settings import CacheSettings, load_cache_settings
 from fastapi.testclient import TestClient
 
-FIXTURES_DIR = Path(__file__).resolve().parents[1] / "fixtures"
+PHASE_ROOT = Path(__file__).resolve().parents[1]
+REPO_ROOT = PHASE_ROOT.parent.parent
+for candidate in (
+    PHASE_ROOT / "src",
+    REPO_ROOT / "shared" / "src",
+    REPO_ROOT / "reference-app" / "src",
+):
+    if str(candidate) not in sys.path:
+        sys.path.insert(0, str(candidate))
+
+from application.main import create_cache_app  # noqa: E402
+from config.settings import CacheSettings, load_cache_settings  # noqa: E402
+
+FIXTURES_DIR = PHASE_ROOT / "fixtures"
 
 
 @pytest.fixture
