@@ -11,13 +11,13 @@ Immediate scope covers **Phases 01–13**. Phases **14–17** are deferred until
 | `05-messaging-events` | Active | Complete | Ready | Complete | Passed (14/14, 92% cov) | Assessed (Local) | Local Validated (`v0.5.0-phase-05`) |
 | `06-caching-performance` | Active | Complete | Ready | Complete | Passed (18/18, 96% cov) | Assessed (Local) | Local Validated (`v0.6.0-phase-06`) |
 | `07-data-ingestion-rag` | Active | Complete | Ready | Complete | Passed (15/15, 95% cov) | Assessed (Local) | Local Validated (`v0.7.0-phase-07`) |
-| `08-model-inference-routing` | Active | Template | Template | Pending | Pending | Pending | Scaffolded |
+| `08-model-inference-routing` | Active | Complete | Ready | Complete | Passed (17/17, 95% cov) | Assessed (Local) | Local Validated (`v0.8.0-phase-08`) |
 | `09-agent-runtime-tools` | Active | Template | Template | Pending | Pending | Pending | Scaffolded |
 | `10-security-governance` | Active | Template | Template | Pending | Pending | Pending | Scaffolded |
 | `11-observability-agentops` | Active | Template | Template | Pending | Pending | Pending | Scaffolded |
 | `12-reliability-disaster-recovery` | Active | Template | Template | Pending | Pending | Pending | Scaffolded |
 | `13-finops` | Active | Template | Template | Pending | Pending | Pending | Scaffolded |
-| `14-platform-integration` | Deferred | Seeded (`B-01..B-06`, Gate A–B) | Template | Boundary tests (8/8) | 8/8 boundary checks passed | Pending | In Progress (Level 2) |
+| `14-platform-integration` | Deferred | Seeded (`B-01..B-07`, Gate A–B) | Template | Boundary tests (9/9) | 9/9 boundary checks passed | Pending | In Progress (Level 2) |
 | `15-ai-sdlc-integration` | Deferred | Template | Template | Deferred | Deferred | Deferred | Deferred |
 | `16-e2e-failure-resilience` | Deferred | Template | Template | Deferred | Deferred | Deferred | Deferred |
 | `17-production-readiness-review` | Deferred | Template | Template | Deferred | Deferred | Deferred | Deferred |

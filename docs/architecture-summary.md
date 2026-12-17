@@ -11,9 +11,10 @@ This living summary inside `docs/` tracks the implemented capabilities, ports, p
 | `05` | `05-messaging-events` | `8005` | Publisher, visibility-timeout SQS broker, bounded retries & DLQ replay, consumer `IdempotencyLedger` (`ADR-001`) | SQS Standard + Redrive DLQ (`SSE`) + CloudWatch Logs | [LOCAL_TESTING.md](../phases/05-messaging-events/LOCAL_TESTING.md) |
 | `06` | `06-caching-performance` | `8006` | Cache-Aside bounded `OrderedDict` LRU + TTL + single-flight stampede guard wrapping 15 ms origin (`ADR-001`) | ElastiCache Serverless (`Valkey`, AWS Sandbox) + DynamoDB origin + SSM TTL + Logs | [LOCAL_TESTING.md](../phases/06-caching-performance/LOCAL_TESTING.md) |
 | `07` | `07-data-ingestion-rag` | `8007` | Document validation/parsing (`txt/md/json`), SHA-256 dedup, raw S3 store, overlapping chunker, 64-dim vector index, ACL filter, citations & `no_answer` (`ADR-001`, `ADR-002`) | S3 (`KMS CMK`, versioned) + CloudWatch Logs + gated OpenSearch + Bedrock Titan Embed (AWS Sandbox) | [LOCAL_TESTING.md](../phases/07-data-ingestion-rag/LOCAL_TESTING.md) |
+| `08` | `08-model-inference-routing` | `8008` | Policy-driven router (`fast-lite`, `balanced-std`, `reasoning-pro`), ordered fallback (`429/502/503/504`), USD budget cap (`402`), token accounting & RAG abstention (`ADR-001`, `ADR-002`) | Amazon Bedrock (`Converse`/`Invoke`) + SSM Policy Overrides + IAM + CloudWatch Logs | [LOCAL_TESTING.md](../phases/08-model-inference-routing/LOCAL_TESTING.md) |
 
 ## Cross-Phase Verified Interfaces & Gates
 
-- **Boundaries verified (`tests/boundary/`):** `B-01 (01+02)`, `B-02 (02+03)`, `B-03 (03+04)`, `B-04 (03+05)`, `B-05 (04+05)`, `B-06 (04+06)`
+- **Boundaries verified (`tests/boundary/`):** `B-01 (01+02)`, `B-02 (02+03)`, `B-03 (03+04)`, `B-04 (03+05)`, `B-05 (04+05)`, `B-06 (04+06)`, `B-07 (07+08)`
 - **Gates verified:** **Gate A (`01–03` Request execution)** · **Gate B (`03–06` Workflow data handling)**
 - Full boundary matrix & contracts: [integration-boundaries.md](integration-boundaries.md) · [interface-contracts.md](../phases/14-platform-integration/docs/interface-contracts.md)

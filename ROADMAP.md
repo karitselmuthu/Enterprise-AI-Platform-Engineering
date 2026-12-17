@@ -16,7 +16,7 @@
 | `05` | `05-messaging-events` | Messaging and Event Processing | Enable asynchronous communication while preventing duplicate business outcomes. | Local Validated | `v0.5.0-phase-05` |
 | `06` | `06-caching-performance` | Caching and Performance Optimization | Improve response time and reduce processing overhead without compromising correctness. | Local Validated | `v0.6.0-phase-06` |
 | `07` | `07-data-ingestion-rag` | Data Ingestion, Enterprise Knowledge and RAG | Build reliable ingestion, parsing, chunking, embedding, indexing and grounded retrieval. | Local Validated | `v0.7.0-phase-07` |
-| `08` | `08-model-inference-routing` | Model Inference and Intelligent Routing | Manage model selection, inference, token consumption, fallback and model versioning. | Not Started | `v0.8.0` |
+| `08` | `08-model-inference-routing` | Model Inference and Intelligent Routing | Manage model selection, inference, token consumption, fallback and model versioning. | Local Validated | `v0.8.0-phase-08` |
 | `09` | `09-agent-runtime-tools` | Agent Runtime and Tool Execution | Enable autonomous execution, controlled tool access and human intervention. | Not Started | `v0.9.0` |
 | `10` | `10-security-governance` | Security, AI Governance and Runtime Guardrails | Enforce permissions, data protection, input/output safety and policy compliance. | Not Started | `v0.10.0` |
 | `11` | `11-observability-agentops` | Observability, AgentOps, Evaluation and LLMOps | Measure execution, evaluate quality, manage prompt versions and detect regressions. | Not Started | `v0.11.0` |

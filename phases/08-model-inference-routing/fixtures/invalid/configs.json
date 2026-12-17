@@ -1,0 +1,8 @@
+{
+  "invalid_overrides": [
+    {"env": {"INF_PORT": "99999"}},
+    {"env": {"INF_DEFAULT_MAX_TOKENS": "0"}},
+    {"env": {"INF_TENANT_BUDGET_USD": "-1.0"}},
+    {"env": {"INF_ALLOW_FALLBACK": "maybe"}}
+  ]
+}

@@ -1,0 +1,4 @@
+{"tenant_id": "../bad", "task_class": "rag-qa", "prompt": "Hello world"}
+{"tenant_id": "acme-fin", "task_class": "unknown-task", "prompt": "Hello world"}
+{"tenant_id": "acme-fin", "task_class": "classification", "prompt": "x"}
+{"tenant_id": "acme-fin", "task_class": "classification", "prompt": "Valid prompt", "preferred_model": "gpt-nonexistent"}

@@ -1,0 +1,8 @@
+{
+  "fault_scenarios": [
+    {"model_id": "reasoning-pro", "fault_mode": "throttled", "expected_status_no_fb": 429, "expected_fallback": "balanced-std"},
+    {"model_id": "reasoning-pro", "fault_mode": "timeout", "expected_status_no_fb": 504, "expected_fallback": "balanced-std"},
+    {"model_id": "reasoning-pro", "fault_mode": "unavailable", "expected_status_no_fb": 503, "expected_fallback": "balanced-std"},
+    {"model_id": "reasoning-pro", "fault_mode": "malformed", "expected_status_no_fb": 502, "expected_fallback": "balanced-std"}
+  ]
+}

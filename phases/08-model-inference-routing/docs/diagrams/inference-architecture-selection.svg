@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 960 448" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="inf-arch-title inf-arch-desc" id="inference-architecture-selection-root">
+        <title id="inf-arch-title">Phase 08 Model Provider Selection</title>
+        <desc id="inf-arch-desc">Compares Local Python/Docker MockModelProvider against LocalStack Community (supporting SSM, IAM, and CloudWatch Logs but not Bedrock Runtime inference) and AWS Sandbox targets.</desc>
+        <defs>
+      <style>@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500;600&amp;family=Noto+Serif:ital@0;1&amp;family=Noto+Sans+KR:wght@400;500;600&amp;family=Noto+Serif+KR:wght@400&amp;family=Noto+Sans+TC:wght@400;500;600&amp;family=Noto+Serif+TC:wght@400&amp;display=swap');
+      #inference-architecture-selection-root { --color-paper:#f5f5f5; --color-ink:#2d3142; --color-muted:#4f5d75; --color-accent:#bf4520; --font-sans:'Geist',system-ui,sans-serif; --font-serif:'Instrument Serif',serif; --font-mono:'Geist Mono',ui-monospace,monospace; }
+      #inference-architecture-selection-root { font-family: var(--font-sans); color: var(--color-ink); }
+      #inference-architecture-selection-root .diagram-container { width:100%; overflow-x:auto; }
+      @media print {
+#inference-architecture-selection-root .diagram-container { overflow-x:visible; }
+}</style>
+          <marker id="inference-architecture-selection-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="inference-architecture-selection-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+
+        <rect x="40" y="36" width="264" height="332" rx="8" fill="#2d3142" stroke="#2d3142" stroke-width="0.8" fill-opacity="0.02" stroke-opacity="0.10"/>
+        <rect x="56" y="40" width="184" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="148" y="49" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">LOCAL PYTHON / DOCKER</text>
+
+        <rect x="348" y="36" width="264" height="332" rx="8" fill="#2d3142" stroke="#2d3142" stroke-width="0.8" fill-opacity="0.02" stroke-opacity="0.10"/>
+        <rect x="364" y="40" width="196" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="462" y="49" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">LOCALSTACK COMMUNITY (3.8)</text>
+
+        <rect x="656" y="36" width="264" height="332" rx="8" fill="#2d3142" stroke="#2d3142" stroke-width="0.8" fill-opacity="0.02" stroke-opacity="0.10"/>
+        <rect x="672" y="40" width="188" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="766" y="49" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">AWS SANDBOX TARGET</text>
+
+        <line x1="280" y1="112" x2="368" y2="112" stroke="#bf4520" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#inference-architecture-selection-arrow-accent)"/>
+        <line x1="588" y1="112" x2="676" y2="112" stroke="#bf4520" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#inference-architecture-selection-arrow-accent)"/>
+        <line x1="280" y1="212" x2="368" y2="212" stroke="#4f5d75" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#inference-architecture-selection-arrow)"/>
+        <line x1="588" y1="212" x2="676" y2="212" stroke="#4f5d75" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#inference-architecture-selection-arrow)"/>
+        <line x1="280" y1="312" x2="368" y2="312" stroke="#4f5d75" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#inference-architecture-selection-arrow)"/>
+        <line x1="588" y1="312" x2="676" y2="312" stroke="#4f5d75" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#inference-architecture-selection-arrow)"/>
+
+        <rect x="64" y="76" width="216" height="72" rx="6" fill="#bf4520" stroke="#bf4520" stroke-width="1.2" fill-opacity="0.08"/>
+        <text x="172" y="108" fill="#bf4520" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">MockModelProvider</text>
+        <text x="172" y="126" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">lite / std / pro + faults</text>
+
+        <rect x="64" y="176" width="216" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="172" y="208" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Routing Policy YAML</text>
+        <text x="172" y="226" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">SSM parameter hook</text>
+
+        <rect x="64" y="276" width="216" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="172" y="308" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Usage &amp; Log Redactor</text>
+        <text x="172" y="326" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">tokens + USD spend</text>
+
+        <rect x="372" y="76" width="216" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="480" y="108" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Bedrock Runtime</text>
+        <text x="480" y="126" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">NOT in OSS (mocked)</text>
+
+        <rect x="372" y="176" width="216" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="480" y="208" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">SSM Parameter Store</text>
+        <text x="480" y="226" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">SUPPORTED in OSS 3.8</text>
+
+        <rect x="372" y="276" width="216" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="480" y="308" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">CloudWatch Logs + IAM</text>
+        <text x="480" y="326" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">SUPPORTED in OSS 3.8</text>
+
+        <rect x="680" y="76" width="216" height="72" rx="6" fill="#bf4520" stroke="#bf4520" stroke-width="1.2" fill-opacity="0.08"/>
+        <text x="788" y="108" fill="#bf4520" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Amazon Bedrock</text>
+        <text x="788" y="126" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Converse / InvokeModel</text>
+
+        <rect x="680" y="176" width="216" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="788" y="208" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">AWS SSM Parameters</text>
+        <text x="788" y="226" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">dynamic route weights</text>
+
+        <rect x="680" y="276" width="216" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="788" y="308" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">CloudWatch + IAM</text>
+        <text x="788" y="326" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">365d · Bedrock invoke</text>
+
+        <text x="40" y="396" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.16em">LEGEND</text>
+        <rect x="40" y="408" width="14" height="14" rx="3" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="62" y="418" fill="#2d3142" font-size="9" font-family="'Geist', system-ui, sans-serif">LocalStack / AWS parity component</text>
+        <rect x="260" y="408" width="14" height="14" rx="3" fill="#bf4520" stroke="#bf4520" stroke-width="1.2" fill-opacity="0.08"/>
+        <text x="282" y="418" fill="#2d3142" font-size="9" font-family="'Geist', system-ui, sans-serif">Inference boundary (mock locally / Bedrock in AWS Sandbox)</text>
+      </svg>

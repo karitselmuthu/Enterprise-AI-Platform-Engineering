@@ -14,12 +14,12 @@ This report tracks Level-2 boundary tests and integration gates as phases are co
 | **B-05 (`04 + 05`)** | State Management -> Messaging & Events | [test_04_state_05_messaging.py](../../../tests/boundary/test_04_state_05_messaging.py) | **PASSED** | Interrupted consumer after Phase 04 `PUT /state` (`v1`) before Phase 05 ACK; visibility expired, redelivered message skipped duplicate (`DUPLICATE_SKIPPED`), Phase 04 stayed at `version=1` |
 | **B-06 (`04 + 06`)** | State Management -> Caching & Performance | [test_04_state_06_caching.py](../../../tests/boundary/test_04_state_06_caching.py) | **PASSED** | Phase 06 warmed `v1` from Phase 04 (`state_reads == 1`); updating Phase 04 to `v2` + cache invalidation triggered cache miss & refresh (`origin_version == 2`, `tier == "gold-v2"`) followed by warm hit |
 | **Gate B (`03–06`)** | Workflow data handling (`03 -> 05 -> 04 -> 06`) | [test_gate_b_03_to_06.py](../../../tests/boundary/test_gate_b_03_to_06.py) | **PASSED** | Warm `v1` cached in Phase 06; Phase 03 workflow published `duplicate_count=2` to Phase 05; consumer updated Phase 04 to `v2` once (`duplicates_prevented == 1`) & invalidated Phase 06; next read refreshed cleanly at `v2` |
+| **B-07 (`07 + 08`)** | Enterprise RAG -> Model Inference | [test_07_rag_08_inference.py](../../../tests/boundary/test_07_rag_08_inference.py) | **PASSED** | Phase 07 retrieved permitted `sla-tier-gold` passage & citations -> Phase 08 routed to `balanced-std` and preserved citations verbatim; when Phase 07 returned empty `NO_RELEVANT_CHUNKS` (`answered=false`), Phase 08 abstained cleanly (`abstained=true`, `0` tokens) |
 
 ## Remaining Boundaries (Queued by Phase)
 
 | ID / Gate | Connected Phases | Unlocked When |
 | :--- | :--- | :--- |
-| B-07 (`07 + 08`) | Enterprise RAG + Model Inference | Phase 08 completion |
 | B-08 (`08 + 09`) | Model Inference + Agent Runtime | Phase 09 completion |
 | B-09 (`09 + 10`), Gate C (`07–10`) | Agent Runtime + Security & Governance (and `07–10` AI path) | Phase 10 completion |
 | B-10 (`10 + 11`) | Security & Governance + Observability/AgentOps | Phase 11 completion |
