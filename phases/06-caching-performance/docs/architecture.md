@@ -1,7 +1,13 @@
-# Architecture — Memory & Caching
+# Architecture — Phase 06 (Caching and Performance Optimization)
 
-> **Question answered:** How does this layer work?
+## Cache-Aside & Fallback Flow
 
-## Overview
+![Cache-Aside Lifecycle](diagrams/cache-lifecycle-flow.svg)
 
-_To be completed during `phase/06-memory-caching`._
+Source: [cache-lifecycle-flow.html](diagrams/cache-lifecycle-flow.html)
+
+## Cache Choice & LocalStack Environment Verification (Step 06)
+
+![Cache Selection Topology](diagrams/cache-architecture-selection.svg)
+
+Source: [cache-architecture-selection.html](diagrams/cache-architecture-selection.html)

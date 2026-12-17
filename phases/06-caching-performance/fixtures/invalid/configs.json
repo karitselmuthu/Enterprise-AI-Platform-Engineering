@@ -1,0 +1,9 @@
+{
+  "invalid_overrides": [
+    {"env": {"CACHE_PORT": "99999"}, "description": "port out of range"},
+    {"env": {"CACHE_MAX_ENTRIES": "0"}, "description": "non-positive LRU capacity"},
+    {"env": {"CACHE_DEFAULT_TTL_SECONDS": "-5"}, "description": "negative TTL"},
+    {"env": {"CACHE_BACKEND": "memcached-unsupported"}, "description": "unknown backend"},
+    {"env": {"CACHE_FAIL_OPEN": "maybe"}, "description": "invalid bool override"}
+  ]
+}

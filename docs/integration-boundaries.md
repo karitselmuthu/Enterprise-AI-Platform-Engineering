@@ -21,7 +21,7 @@ This repository uses a **3-level testing strategy** so layers are built and test
 | `03 Workflow Orchestration + 04 State and Agent Memory` | Pause an execution, save its state, restart or resume it. | The workflow resumes from the intended checkpoint with its required state preserved. | **Verified** (`test_03_orchestration_04_state.py`) |
 | `03 Workflow Orchestration + 05 Messaging and Events` | Have the workflow send a message to a worker. Deliver the message more than once. | Message delivery and retries do not create duplicate business outcomes. | **Verified** (`test_03_orchestration_05_messaging.py`) |
 | `04 State Management + 05 Messaging` | Interrupt processing around a state update and message acknowledgement. | The workflow recovers without losing the request or applying its side effect twice. | **Verified** (`test_04_state_05_messaging.py`) |
-| `04 State Management + 06 Caching` | Update stored data, then request it through the cache. | Cached results are invalidated or refreshed according to agreed rules. | Planned (Phase 06) |
+| `04 State Management + 06 Caching` | Update stored data, then request it through the cache. | Cached results are invalidated or refreshed according to agreed rules. | **Verified** (`test_04_state_06_caching.py`) |
 | `07 Data Ingestion and RAG + 08 Model Inference` | Retrieve relevant documents and pass permitted context to a model; also test empty retrieval. | Context, citations, and no-result behaviour follow the defined contract. | Planned (Phase 08) |
 | `08 Model Inference + 09 Agent Runtime and Tools` | Have an agent request a model response and attempt a tool action; simulate model unavailability. | Model and tool I/O follow contracts; fallback behaviour is controlled. | Planned (Phase 09) |
 | `09 Agent Runtime + 10 Security and Governance` | Attempt allowed and disallowed tool calls and submit unsafe input or output. | Policies and runtime guardrails are enforced before consequential actions proceed. | Planned (Phase 10) |
@@ -36,7 +36,7 @@ This repository uses a **3-level testing strategy** so layers are built and test
 | Gate | Phases Connected | Example Outcome | Status |
 | :--- | :--- | :--- | :--- |
 | **Gate A — Request execution** | `01–03` | A request passes through ingress, runs on the selected compute runtime, and completes through orchestration. | **Verified** (`test_gate_a_01_to_03.py`) |
-| **Gate B — Workflow data handling** | `03–06` | Workflow state, messages, and cached data remain consistent through retries and interruptions. | Planned (Phase 06) |
+| **Gate B — Workflow data handling** | `03–06` | Workflow state, messages, and cached data remain consistent through retries and interruptions. | **Verified** (`test_gate_b_03_to_06.py`) |
 | **Gate C — AI execution path** | `07–10` | Retrieved knowledge reaches the model and agent safely, with tool permissions enforced. | Planned (Phase 10) |
 | **Gate D — Platform-wide controls** | `01–13` (where applicable) | Tracing, evaluation, recovery, and cost attribution work across connected components. | Planned (Phase 13) |
 | **Gate E — Full platform integration** | All completed platform phases | End-to-end tests run against the combined architecture (`Phase 14`). | Deferred (`Phase 14`) |

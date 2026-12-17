@@ -8,7 +8,8 @@
 | `phase/03-workflow-orchestration` | Phase 03 development (`Merged` -> `v0.3.0-phase-03`) |
 | `phase/04-state-agent-memory` | Phase 04 development (`Merged` -> `v0.4.0-phase-04`) |
 | `phase/05-messaging-events` | Phase 05 development (`Merged` -> `v0.5.0-phase-05`) |
-| `phase/<XX>-<layer-name>` | Subsequent phase development (`06`–`17`) |
+| `phase/06-caching-performance` | Phase 06 development (`Local Validated` -> `v0.6.0-phase-06`) |
+| `phase/<XX>-<layer-name>` | Subsequent phase development (`07`–`17`) |
 
 ## Workflow
 

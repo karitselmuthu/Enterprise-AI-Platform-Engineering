@@ -14,7 +14,7 @@
 | `03` | `03-workflow-orchestration` | Workflow Orchestration | Enable controlled execution, retries, checkpoints, pause and resume. | Local Validated | `v0.3.0-phase-03` |
 | `04` | `04-state-agent-memory` | State and Agent Memory Management | Maintain durable state, contextual memory, privacy, retention and consistency. | Local Validated | `v0.4.0-phase-04` |
 | `05` | `05-messaging-events` | Messaging and Event Processing | Enable asynchronous communication while preventing duplicate business outcomes. | Local Validated | `v0.5.0-phase-05` |
-| `06` | `06-caching-performance` | Caching and Performance Optimization | Improve response time and reduce processing overhead without compromising correctness. | Not Started | `v0.6.0` |
+| `06` | `06-caching-performance` | Caching and Performance Optimization | Improve response time and reduce processing overhead without compromising correctness. | Local Validated | `v0.6.0-phase-06` |
 | `07` | `07-data-ingestion-rag` | Data Ingestion, Enterprise Knowledge and RAG | Build reliable ingestion, parsing, chunking, embedding, indexing and grounded retrieval. | Not Started | `v0.7.0` |
 | `08` | `08-model-inference-routing` | Model Inference and Intelligent Routing | Manage model selection, inference, token consumption, fallback and model versioning. | Not Started | `v0.8.0` |
 | `09` | `09-agent-runtime-tools` | Agent Runtime and Tool Execution | Enable autonomous execution, controlled tool access and human intervention. | Not Started | `v0.9.0` |

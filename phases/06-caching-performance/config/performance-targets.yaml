@@ -1,0 +1,24 @@
+cache:
+  environment: local
+  host: 127.0.0.1
+  port: 8006
+  enabled: true
+  backend: memory-lru
+  max_entries: 256
+  default_ttl_seconds: 60.0
+  max_ttl_seconds: 86400.0
+  origin_delay_ms: 15.0
+  singleflight_enabled: true
+  fail_open_on_cache_error: true
+  redact_keys:
+    - token
+    - secret
+    - password
+    - api_key
+
+targets:
+  cached_p95_latency_ms: 5.0
+  min_speedup_factor: 3.0
+  min_hit_rate: 0.80
+  memory_limit_mb: 256
+  cpu_limit: 0.5

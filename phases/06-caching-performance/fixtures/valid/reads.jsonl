@@ -1,0 +1,3 @@
+{"tenant_id": "acme-fin", "namespace": "policy", "resource_key": "sla-tier-gold", "use_cache": true, "ttl_seconds": 60.0}
+{"tenant_id": "acme-fin", "namespace": "prompt", "resource_key": "summarize-v3", "use_cache": true, "ttl_seconds": 120.0}
+{"tenant_id": "globex-ops", "namespace": "routing", "resource_key": "model-weights", "use_cache": true, "ttl_seconds": 30.0}
