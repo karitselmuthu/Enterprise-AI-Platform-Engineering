@@ -1,7 +1,3 @@
-# Recovery Runbook — Observability & AgentOps
+# Recovery Runbook — Phase 11 (`11-observability-agentops`)
 
-> **Question answered:** How do we restore normal operations?
-
-## Overview
-
-_To be completed during `phase/11-observability-agentops`._
+See [13-recovery-runbook.md](13-recovery-runbook.md) for exporter outage detection, buffering limits, and recovery flush procedures.

@@ -1,0 +1,18 @@
+services:
+  observability-agentops:
+    build:
+      context: ../..
+      dockerfile: phases/11-observability-agentops/Dockerfile
+    ports:
+      - "8011:8011"
+    environment:
+      - OBS_ENV=docker
+      - OBS_PORT=8011
+    mem_limit: 256m
+    cpus: 0.5
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped

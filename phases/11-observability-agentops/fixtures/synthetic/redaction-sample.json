@@ -1,0 +1,6 @@
+{
+  "sensitive_attributes": {
+    "authorization": "Bearer synthetic-secret",
+    "user_note": "Email alice@example.com or SSN 123-45-6789"
+  }
+}

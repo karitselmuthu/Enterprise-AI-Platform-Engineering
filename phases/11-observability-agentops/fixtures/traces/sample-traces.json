@@ -1,0 +1,31 @@
+[
+  {
+    "correlation_id": "corr-trace-normal",
+    "layer": "09-agent-runtime-tools",
+    "operation": "agent.runs",
+    "status": "OK",
+    "latency_ms": 12.4,
+    "prompt_version": "prompt-v1.2",
+    "model_id": "balanced-std",
+    "attributes": {"tool_calls": 1}
+  },
+  {
+    "correlation_id": "corr-trace-slow",
+    "layer": "08-model-inference-routing",
+    "operation": "inference.complete",
+    "status": "OK",
+    "latency_ms": 1450.0,
+    "prompt_version": "prompt-v1.2",
+    "model_id": "reasoning-pro",
+    "attributes": {"tokens": 420}
+  },
+  {
+    "correlation_id": "corr-trace-failed",
+    "layer": "10-security-governance",
+    "operation": "policies.evaluate",
+    "status": "DENIED",
+    "latency_ms": 2.1,
+    "prompt_version": "prompt-v1.2",
+    "attributes": {"reason_code": "TOOL_NOT_PERMITTED"}
+  }
+]

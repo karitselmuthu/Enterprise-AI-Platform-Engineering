@@ -1,7 +1,5 @@
-# Edge Cases — Observability & AgentOps
+# Edge Cases — Phase 11 (`11-observability-agentops`)
 
-> **Question answered:** What unexpected situations can occur?
-
-## Overview
-
-_To be completed during `phase/11-observability-agentops`._
+- Buffer saturation drops overflow spans cleanly (`dropped_count`) while keeping `buffered_count == buffer_max_events`.
+- Blank or unknown `prompt_version` values return HTTP `400` explicitly without corrupting evaluation averages.
+- Nested dictionaries containing emails, SSNs, or secret tokens are scrubbed recursively before storage.

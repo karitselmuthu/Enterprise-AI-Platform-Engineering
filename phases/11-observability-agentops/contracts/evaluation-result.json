@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "EvaluationResult",
+  "type": "object",
+  "required": ["eval_id", "correlation_id", "prompt_version", "eval_score", "passed", "regression_detected", "reasons"],
+  "properties": {
+    "eval_id": {"type": "string"},
+    "correlation_id": {"type": "string"},
+    "prompt_version": {"type": "string"},
+    "eval_score": {"type": "number", "minimum": 0, "maximum": 1},
+    "passed": {"type": "boolean"},
+    "regression_detected": {"type": "boolean"},
+    "reasons": {"type": "array", "items": {"type": "string"}}
+  }
+}

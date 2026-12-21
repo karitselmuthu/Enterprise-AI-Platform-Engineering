@@ -1,7 +1,7 @@
-# Cost Analysis — Observability & AgentOps
+# Cost Analysis — Phase 11 (`11-observability-agentops`)
 
-> **Question answered:** What is the operational cost?
-
-## Overview
-
-_To be completed during `phase/11-observability-agentops`._
+| Resource | Local Cost | Est. AWS Sandbox Monthly Baseline |
+|---|---|---|
+| CloudWatch Logs (`365d`, KMS CMK) | \$0.00 | ~\$1.50 (sandbox volume + CMK) |
+| CloudWatch Metric Alarm (`EvalRegressions`) | \$0.00 | \$0.10 / alarm |
+| AWS X-Ray Sampling (`10%` rate) | \$0.00 | < \$1.00 (free tier covers first 100k traces) |

@@ -1,0 +1,10 @@
+[
+  {
+    "correlation_id": "corr-invalid-prompt",
+    "prompt_version": "prompt-v99.9",
+    "answer_text": "Some output referencing unknown prompt version.",
+    "grounded": true,
+    "latency_ms": 20.0,
+    "status": "OK"
+  }
+]

@@ -1,0 +1,18 @@
+observability:
+  environment: local
+  host: 127.0.0.1
+  port: 8011
+  buffer_max_events: 1000
+  log_group_name: /aws/eaipe/phase11/agentops
+  default_prompt_version: prompt-v1.2
+  active_prompt_versions:
+    - prompt-v1.0
+    - prompt-v1.1
+    - prompt-v1.2
+
+targets:
+  telemetry_p95_latency_ms: 15.0
+  min_eval_score: 0.75
+  max_eval_latency_ms: 1000.0
+  memory_limit_mb: 256
+  cpu_limit: 0.5
