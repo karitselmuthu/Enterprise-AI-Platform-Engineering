@@ -40,5 +40,9 @@ Each completed phase registers its exposed request, response, error, and header 
 - **Completion & catalog endpoints:** `POST /inference/complete` (`InferenceRequest`: `tenant_id`, `task_class`, `prompt`, optional `preferred_model`, `max_tokens`, `allow_fallback`, `context_chunks`, `citations`, `rag_answered`), `GET /models`, `POST /providers/toggle`, `GET /metrics`.
 - **Fallback, budget & RAG abstention contract:** Routes per `routing-policy.yaml`, transitioning across approved fallbacks on `429/502/503/504`/`MAX_TOKENS_EXCEEDED` when `allow_fallback=true`; tracks `usage` (`prompt_tokens`, `completion_tokens`, `total_tokens`, `estimated_cost_usd`); blocks exhausted tenant caps (`402 BUDGET_EXHAUSTED`); abstains at zero token spend (`abstained=true`, `INSUFFICIENT_RAG_CONTEXT`) when `rag_answered=false`.
 
+### Phase 09 — `09-agent-runtime-tools`
+- **Agent run & tool endpoints:** `POST /agent/runs` (`StartAgentRunRequest`), `GET /agent/runs/{run_id}`, `POST /agent/runs/{run_id}/approve` (`ApprovalDecisionRequest`), `POST /agent/runs/{run_id}/interrupt`, `POST /agent/runs/{run_id}/resume`, `GET /tools`, `POST /planner/toggle`, `GET /metrics`.
+- **Execution bounds & approval contract:** Enforces `max_steps`, `max_tool_calls`, `max_duplicate_tool_calls` (`STOPPED_LOOP_LIMIT`), strict Pydantic tool argument validation (`UNKNOWN_TOOL` / `INVALID_TOOL_ARGS`), `tool_timeout_seconds` + bounded retry (`TOOL_TIMEOUT` / `MALFORMED_TOOL_OUTPUT`), consequential `requires_approval=true` pause (`AWAITING_APPROVAL`), and pluggable `planner_fn` propagating planner `503` outages cleanly.
+
 ## Planned Contracts (Updated Upon Phase Completion)
-- **Phases 09–13:** Agent tool authorization & guardrail hooks, Observability/trace export, DR failover, and FinOps token/cost attribution records.
+- **Phases 10–13:** Security & governance guardrails, Observability/trace export, DR failover, and FinOps token/cost attribution records.

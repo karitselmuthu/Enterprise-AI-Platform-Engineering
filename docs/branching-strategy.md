@@ -10,8 +10,9 @@
 | `phase/05-messaging-events` | Phase 05 development (`Merged` -> `v0.5.0-phase-05`) |
 | `phase/06-caching-performance` | Phase 06 development (`Merged` -> `v0.6.0-phase-06`) |
 | `phase/07-data-ingestion-rag` | Phase 07 development (`Merged` -> `v0.7.0-phase-07`) |
-| `phase/08-model-inference-routing` | Phase 08 development (`Local Validated` -> `v0.8.0-phase-08`) |
-| `phase/<XX>-<layer-name>` | Subsequent phase development (`09`–`17`) |
+| `phase/08-model-inference-routing` | Phase 08 development (`Merged` -> `v0.8.0-phase-08`) |
+| `phase/09-agent-runtime-tools` | Phase 09 development (`Local Validated` -> `v0.9.0-phase-09`) |
+| `phase/<XX>-<layer-name>` | Subsequent phase development (`10`–`17`) |
 
 ## Workflow
 

@@ -1,0 +1,4 @@
+{"tenant_id": "../escape", "goal": "Hello"}
+{"tenant_id": "acme-fin", "goal": "x"}
+{"tenant_id": "acme-fin", "goal": "Valid goal", "max_steps": 0}
+{"tenant_id": "acme-fin", "goal": "Valid goal", "max_tool_calls": 99}

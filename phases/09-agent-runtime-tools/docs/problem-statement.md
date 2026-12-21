@@ -1,9 +1,3 @@
-# Problem Statement — Agent Runtime and Tool Execution
+# Problem Statement — Phase 09
 
-> **Question answered:** Why do we need this layer?
-
-## Overview
-
-_To be completed during `phase/09-agent-runtime-tools`.
-
-**Guiding Principle:** Enable autonomous execution, controlled tool access and human intervention.
+Deliver a standalone agent loop (`plan -> validate -> approve_or_execute -> observe`) with a typed synthetic tool registry, strict iteration/tool-call/runtime caps, duplicate-call loop detection, tool fault/timeout handling, and pause/resume human approval checkpoints, clearly separated from Phase 03 durable workflow orchestration.

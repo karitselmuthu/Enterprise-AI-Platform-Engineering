@@ -1,15 +1,15 @@
-# Test Results — 09-agent-runtime-tools
+# Test Results — Phase 09 Agent Runtime and Tool Execution
 
-> **Question answered:** What evidence proves the implementation works?
-
-| Suite | Command | Outcome | Notes |
-| :--- | :--- | :--- | :--- |
-| Unit | `uv run pytest phases/09-agent-runtime-tools/tests/unit -v` | Pending | |
-| Integration | `uv run pytest phases/09-agent-runtime-tools/tests/integration -v` | Pending | |
-| Negative | `uv run pytest phases/09-agent-runtime-tools/tests/negative -v` | Pending | |
-| Edge Cases | `uv run pytest phases/09-agent-runtime-tools/tests/edge_cases -v` | Pending | |
-| Failure Injection | `uv run pytest phases/09-agent-runtime-tools/tests/failure_injection -v` | Pending | |
-| Failover | `uv run pytest phases/09-agent-runtime-tools/tests/failover -v` | Pending | |
-| Recovery | `uv run pytest phases/09-agent-runtime-tools/tests/recovery -v` | Pending | |
-| Performance | `uv run pytest phases/09-agent-runtime-tools/tests/performance -v` | Pending | |
-| Security | `uv run pytest phases/09-agent-runtime-tools/tests/security -v` | Pending | |
+- **Command:** `./phases/09-agent-runtime-tools/scripts/validate.sh`
+- **Lint (`ruff check`):** All checks passed (`0` errors).
+- **Test Execution (`pytest`):** **17 passed, 0 failed, 0 skipped** in `0.71s` (`reports/junit.xml`, `reports/coverage.xml`).
+- **Statement Coverage:** **90%** total across `phases/09-agent-runtime-tools/src` (`633` statements, `61` missed):
+  - `application/models.py`: `100%`
+  - `handlers/planner.py`: `98%`
+  - `application/tool_registry.py`: `96%`
+  - `tools/synthetic_tools.py`: `95%`
+  - `handlers/session_store.py`: `90%`
+  - `config/settings.py`: `87%`
+  - `application/router.py`: `82%`
+- **Cross-Phase Boundary Suite (`uv run pytest tests/boundary -v`):** **10 passed** in `0.84s` (`B-01`–`B-08`, `Gate A`, `Gate B`), including [test_08_inference_09_agent.py](../../../tests/boundary/test_08_inference_09_agent.py).
+- **DevSecOps Scan (`./scripts/devsecops-scan.sh --phase 09-agent-runtime-tools`):** `ruff` PASS, `gitleaks` PASS (`0` leaks), `trivy fs` CRITICAL=`0` HIGH=`0` MEDIUM=`0`, `trivy config` CRITICAL=`0` HIGH=`0` MEDIUM=`0`, `checkov` `passed=25 failed=2`, `semgrep` WARN (offline sandbox).

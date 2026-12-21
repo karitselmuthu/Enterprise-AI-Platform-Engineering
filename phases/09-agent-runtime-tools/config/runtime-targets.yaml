@@ -1,0 +1,15 @@
+runtime:
+  environment: local
+  host: 127.0.0.1
+  port: 8009
+  default_max_steps: 6
+  default_max_tool_calls: 5
+  max_duplicate_tool_calls: 2
+  tool_timeout_seconds: 0.25
+  max_tool_retries: 1
+  dynamodb_table_name: eaipe-phase09-agent-sessions-local
+
+targets:
+  agent_run_p95_latency_ms: 50.0
+  memory_limit_mb: 256
+  cpu_limit: 0.5

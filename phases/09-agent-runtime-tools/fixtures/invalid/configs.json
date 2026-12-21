@@ -1,0 +1,8 @@
+{
+  "invalid_overrides": [
+    {"env": {"AGENT_PORT": "99999"}},
+    {"env": {"AGENT_MAX_STEPS": "0"}},
+    {"env": {"AGENT_MAX_DUPLICATE_CALLS": "0"}},
+    {"env": {"AGENT_TOOL_TIMEOUT_SECONDS": "-0.5"}}
+  ]
+}
