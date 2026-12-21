@@ -39,7 +39,7 @@ This repository uses a **3-level testing strategy** so layers are built and test
 | **Gate B — Workflow data handling** | `03–06` | Workflow state, messages, and cached data remain consistent through retries and interruptions. | **Verified** (`test_gate_b_03_to_06.py`) |
 | **Gate C — AI execution path** | `07–10` | Retrieved knowledge reaches the model and agent safely, with tool permissions enforced. | **Verified** (`test_gate_c_07_to_10.py`) |
 | **Gate D — Platform-wide controls** | `01–13` (where applicable) | Tracing, evaluation, recovery, and cost attribution work across connected components. | **Verified** (`test_gate_d_01_to_13.py`) |
-| **Gate E — Full platform integration** | All completed platform phases | End-to-end tests run against the combined architecture (`Phase 14`). | Deferred (`Phase 14`) |
+| **Gate E — Full platform integration** | All completed platform phases | End-to-end tests run against the combined architecture (`Phase 14`). | **Verified** (`phases/14-platform-integration/tests/` — `11/11`) |
 | **Gate F — AI SDLC integration** | Platform + AI SDLC project | Platform supports a real SDLC workflow and business-specific failure cases (`Phase 15`). | Deferred (`Phase 15`) |
 
 ---

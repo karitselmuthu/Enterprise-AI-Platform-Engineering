@@ -27,5 +27,5 @@ This report tracks Level-2 boundary tests (`B-01..B-12`, `Gates A–D`) and cons
 
 | ID / Gate | Scope | Current Status | Notes |
 | :--- | :--- | :---: | :--- |
-| **Gate E (Phase 14)** | Full 13-layer end-to-end integration (`local` suite + scoped LocalStack vs AWS Sandbox boundary) | **Step 01 Scope Confirmed** | Scope, mocks, and AWS Sandbox boundary recorded; unified Gate E tests in `phases/14-platform-integration/tests/` next |
+| **Gate E (Phase 14)** | Full 13-layer end-to-end integration (`local` suite + scoped LocalStack/Terraform posture) | **PASSED** | `11/11` Gate E tests (`95%` cov) + `13`-layer `smoke-test.sh` + `16/16` boundary/Gates A–D passed; live Bedrock/OpenSearch/ElastiCache/GuardDuty deferred to AWS Sandbox |
 | **Gate F (Phase 15)** | AI SDLC application integration | **Queued (Phase 15)** | Runs after Gate E completion |

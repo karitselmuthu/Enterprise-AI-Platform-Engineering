@@ -1,0 +1,10 @@
+{
+  "tenant_id": "acme-fin",
+  "actor_id": "platform-analyst-01",
+  "role": "analyst",
+  "goal": "Check ticket INC-1042",
+  "prompt_text": "Verify SLA posture cleanly.",
+  "tool_name": "lookup_ticket",
+  "data_classification": "internal",
+  "document_query": "What are Gold SLA latency guarantees?"
+}

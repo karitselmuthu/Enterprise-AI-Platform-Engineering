@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Phase 14 Integrated Platform Architecture (Gate E)</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root { --color-paper:#f5f5f5; --color-ink:#2d3142; --color-muted:#4f5d75; --color-accent:#bf4520; --font-sans:'Geist',system-ui,sans-serif; --font-serif:'Instrument Serif',serif; --font-mono:'Geist Mono',ui-monospace,monospace; }
+    body { font-family:var(--font-sans); background:var(--color-paper); color:var(--color-ink); min-height:100vh; display:flex; align-items:center; justify-content:center; padding:3rem 2rem; }
+    .frame { max-width:960px; width:100%; }
+    .eyebrow { font-family:var(--font-mono); font-size:0.66rem; font-weight:500; letter-spacing:0.18em; text-transform:uppercase; color:var(--color-muted); margin-bottom:0.5rem; }
+    h1 { font-family:var(--font-serif); font-size:clamp(1.5rem,2.4vw + 0.75rem,2rem); font-weight:400; letter-spacing:-0.02em; line-height:1.15; color:var(--color-ink); margin-bottom:1.5rem; }
+    .diagram-container { width:100%; overflow-x:auto; }
+    svg { width:100%; min-width:960px; display:block; }
+    @media print { .diagram-container { overflow-x:visible; } svg { min-width:0; } }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Step 05 · Integrated End-to-End Platform Architecture</p>
+    <h1>Unified 13-Layer Gate E Execution, Controls &amp; Observation Flow</h1>
+    <div class="diagram-container">
+      <svg viewBox="0 0 960 472" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="plat-int-title plat-int-desc">
+        <title id="plat-int-title">Phase 14 Integrated Platform Architecture</title>
+        <desc id="plat-int-desc">Illustrates an end-to-end Gate E request flowing from ingress and security guardrails through orchestration, state/messaging/cache, RAG, routed inference, bounded agent tools, observability redaction, DR verification, and FinOps attribution.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+
+        <rect x="40" y="36" width="880" height="332" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+        <rect x="56" y="40" width="268" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="190" y="49" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">PLATFORM RUNTIME (:8014 · GATE E)</text>
+
+        <!-- Primary Top Execution Corridor -->
+        <line x1="224" y1="112" x2="276" y2="112" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <line x1="444" y1="112" x2="496" y2="112" stroke="#bf4520" stroke-width="1.2" marker-end="url(#arrow-accent)"/>
+        <line x1="664" y1="112" x2="716" y2="112" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+        <!-- Down & Return Corridor to Ops Controls -->
+        <line x1="582" y1="152" x2="582" y2="236" stroke="#2e5aa8" stroke-width="1.1" stroke-dasharray="4,3" marker-end="url(#arrow-link)"/>
+        <line x1="362" y1="152" x2="362" y2="236" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <line x1="444" y1="276" x2="496" y2="276" stroke="#2e5aa8" stroke-width="1.1" stroke-dasharray="4,3" marker-end="url(#arrow-link)"/>
+        <line x1="664" y1="276" x2="716" y2="276" stroke="#2e5aa8" stroke-width="1.1" stroke-dasharray="4,3" marker-end="url(#arrow-link)"/>
+
+        <!-- Top Nodes -->
+        <rect x="60" y="72" width="164" height="80" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="142" y="106" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Ingress &amp; RBAC</text>
+        <text x="142" y="124" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">01 Auth · 10 Guardrails</text>
+
+        <rect x="280" y="72" width="164" height="80" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="362" y="106" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Workflow &amp; Data</text>
+        <text x="362" y="124" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">03·02 · 04·05·06</text>
+
+        <rect x="500" y="72" width="164" height="80" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1.2"/>
+        <text x="582" y="106" fill="#bf4520" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">AI &amp; Agent Path</text>
+        <text x="582" y="124" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">07 RAG · 08 Inf · 09 Ag</text>
+
+        <rect x="720" y="72" width="176" height="80" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="808" y="106" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Egress Sanitize</text>
+        <text x="808" y="124" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">10 PII &amp; key scrub</text>
+
+        <!-- Bottom Ops / Control Plane Nodes -->
+        <rect x="280" y="240" width="164" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="362" y="272" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">DR Checkpoint</text>
+        <text x="362" y="290" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">12 failback &amp; SHA-256</text>
+
+        <rect x="500" y="240" width="164" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="582" y="272" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">AgentOps Telemetry</text>
+        <text x="582" y="290" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">11 trace · eval gate</text>
+
+        <rect x="720" y="240" width="176" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="808" y="272" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">FinOps Ledger</text>
+        <text x="808" y="290" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">13 cost · budget cap</text>
+
+        <!-- Legend -->
+        <text x="40" y="408" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.16em">LEGEND</text>
+        <rect x="40" y="420" width="14" height="14" rx="3" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="62" y="430" fill="#2d3142" font-size="9" font-family="'Geist', system-ui, sans-serif">Integrated platform plane</text>
+        <rect x="210" y="420" width="14" height="14" rx="3" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1.2"/>
+        <text x="232" y="430" fill="#2d3142" font-size="9" font-family="'Geist', system-ui, sans-serif">AI execution core</text>
+        <line x1="356" y1="427" x2="384" y2="427" stroke="#2e5aa8" stroke-width="1.1" stroke-dasharray="4,3"/>
+        <text x="392" y="430" fill="#2d3142" font-size="9" font-family="'Geist', system-ui, sans-serif">Telemetry, DR &amp; cost emission</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

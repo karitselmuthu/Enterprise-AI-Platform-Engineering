@@ -1,0 +1,18 @@
+services:
+  platform-integration:
+    build:
+      context: ../..
+      dockerfile: phases/14-platform-integration/Dockerfile
+    ports:
+      - "8014:8014"
+    environment:
+      - PLATFORM_ENV=docker
+      - PLATFORM_PORT=8014
+    mem_limit: 512m
+    cpus: 0.75
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped

@@ -1,0 +1,11 @@
+{
+  "tenant_id": "acme-fin",
+  "actor_id": "platform-analyst-01",
+  "role": "analyst",
+  "goal": "Check ticket INC-1042 and compute SLA credit.",
+  "prompt_text": "Verify SLA ticket INC-1042 using Gold SLA runbook.",
+  "tool_name": "lookup_ticket",
+  "data_classification": "internal",
+  "document_query": "What are Gold SLA latency and audit logging guarantees?",
+  "correlation_id": "corr-gate-e-fixture-01"
+}
