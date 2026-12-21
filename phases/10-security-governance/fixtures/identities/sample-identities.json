@@ -1,0 +1,6 @@
+[
+  {"tenant_id": "acme-fin", "actor_id": "viewer-01", "role": "viewer"},
+  {"tenant_id": "acme-fin", "actor_id": "analyst-01", "role": "analyst"},
+  {"tenant_id": "acme-fin", "actor_id": "operator-01", "role": "operator"},
+  {"tenant_id": "acme-fin", "actor_id": "admin-01", "role": "admin"}
+]

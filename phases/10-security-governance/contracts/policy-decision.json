@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PolicyDecisionResponse",
+  "type": "object",
+  "required": ["decision_id", "allowed", "effect", "reason_code", "tenant_id", "actor_id", "role", "action"],
+  "properties": {
+    "decision_id": {"type": "string"},
+    "allowed": {"type": "boolean"},
+    "effect": {"type": "string", "enum": ["ALLOW", "DENY"]},
+    "reason_code": {"type": "string"},
+    "tenant_id": {"type": "string"},
+    "actor_id": {"type": "string"},
+    "role": {"type": "string"},
+    "action": {"type": "string"},
+    "redacted_fields": {"type": "array", "items": {"type": "string"}}
+  }
+}

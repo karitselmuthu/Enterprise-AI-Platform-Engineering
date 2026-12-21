@@ -18,7 +18,7 @@
 | `07` | `07-data-ingestion-rag` | Data Ingestion, Enterprise Knowledge and RAG | Build reliable ingestion, parsing, chunking, embedding, indexing and grounded retrieval. | Local Validated | `v0.7.0-phase-07` |
 | `08` | `08-model-inference-routing` | Model Inference and Intelligent Routing | Manage model selection, inference, token consumption, fallback and model versioning. | Local Validated | `v0.8.0-phase-08` |
 | `09` | `09-agent-runtime-tools` | Agent Runtime and Tool Execution | Enable autonomous execution, controlled tool access and human intervention. | Local Validated | `v0.9.0-phase-09` |
-| `10` | `10-security-governance` | Security, AI Governance and Runtime Guardrails | Enforce permissions, data protection, input/output safety and policy compliance. | Not Started | `v0.10.0` |
+| `10` | `10-security-governance` | Security, AI Governance and Runtime Guardrails | Enforce permissions, data protection, input/output safety and policy compliance. | Local Validated | `v0.10.0-phase-10` |
 | `11` | `11-observability-agentops` | Observability, AgentOps, Evaluation and LLMOps | Measure execution, evaluate quality, manage prompt versions and detect regressions. | Not Started | `v0.11.0` |
 | `12` | `12-reliability-disaster-recovery` | Reliability, Failover and Disaster Recovery | Build recovery mechanisms and demonstrate resilience against controlled failures. | Not Started | `v0.12.0` |
 | `13` | `13-finops` | FinOps and Cost Optimization | Measure, attribute, control and optimize infrastructure and AI consumption costs. | Not Started | `v0.13.0` |

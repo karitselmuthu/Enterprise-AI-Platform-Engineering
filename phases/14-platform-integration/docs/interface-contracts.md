@@ -44,5 +44,9 @@ Each completed phase registers its exposed request, response, error, and header 
 - **Agent run & tool endpoints:** `POST /agent/runs` (`StartAgentRunRequest`), `GET /agent/runs/{run_id}`, `POST /agent/runs/{run_id}/approve` (`ApprovalDecisionRequest`), `POST /agent/runs/{run_id}/interrupt`, `POST /agent/runs/{run_id}/resume`, `GET /tools`, `POST /planner/toggle`, `GET /metrics`.
 - **Execution bounds & approval contract:** Enforces `max_steps`, `max_tool_calls`, `max_duplicate_tool_calls` (`STOPPED_LOOP_LIMIT`), strict Pydantic tool argument validation (`UNKNOWN_TOOL` / `INVALID_TOOL_ARGS`), `tool_timeout_seconds` + bounded retry (`TOOL_TIMEOUT` / `MALFORMED_TOOL_OUTPUT`), consequential `requires_approval=true` pause (`AWAITING_APPROVAL`), and pluggable `planner_fn` propagating planner `503` outages cleanly.
 
+### Phase 10 — `10-security-governance`
+- **Security, guardrail & secret endpoints:** `POST /policies/evaluate` (`PolicyEvaluateRequest`), `POST /guardrails/input` (`InputGuardrailRequest`), `POST /guardrails/output` (`OutputGuardrailRequest`), `POST /secrets/read` (`SecretAccessRequest`), `GET /audit/logs`, `POST /admin/toggle-outage` (`ToggleOutageRequest`).
+- **RBAC, redaction & fail-closed contract:** Evaluates identity (`MISSING_IDENTITY`), role allowlists for tools (`TOOL_NOT_PERMITTED`) and classifications (`CLASSIFICATION_DENIED`), prompt bounds and injection rules (`INPUT_TOO_LARGE` / `PROMPT_INJECTION_DETECTED`), output PII & secret marker redaction (`email`, `ssn`, `phone`, `secret_token`), secret prefix scoping (`403 SECRET_ACCESS_DENIED`), and fail-closed HTTP `503` outages (`POLICY_ENGINE_UNAVAILABLE` / `SECRETS_BACKEND_UNAVAILABLE`) with zero-secret sanitized audit logs.
+
 ## Planned Contracts (Updated Upon Phase Completion)
-- **Phases 10–13:** Security & governance guardrails, Observability/trace export, DR failover, and FinOps token/cost attribution records.
+- **Phases 11–13:** Observability/trace export, DR failover, and FinOps token/cost attribution records.

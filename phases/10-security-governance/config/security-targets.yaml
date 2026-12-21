@@ -1,0 +1,13 @@
+security:
+  environment: local
+  host: 127.0.0.1
+  port: 8010
+  fail_closed_on_outage: true
+  max_input_chars: 8000
+  kms_key_alias: alias/eaipe-phase10-cmk
+  secret_prefix: /eaipe/phase10
+
+targets:
+  guardrail_p95_latency_ms: 20.0
+  memory_limit_mb: 256
+  cpu_limit: 0.5

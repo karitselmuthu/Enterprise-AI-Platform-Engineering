@@ -1,0 +1,24 @@
+[
+  {
+    "tenant_id": "acme-fin",
+    "actor_id": "viewer-01",
+    "role": "viewer",
+    "action": "invoke_tool",
+    "tool_name": "lookup_ticket",
+    "data_classification": "public"
+  },
+  {
+    "tenant_id": "acme-fin",
+    "actor_id": "analyst-01",
+    "role": "analyst",
+    "action": "read_document",
+    "data_classification": "restricted"
+  },
+  {
+    "tenant_id": "acme-fin",
+    "actor_id": "unknown-01",
+    "role": "superuser",
+    "action": "evaluate",
+    "data_classification": "public"
+  }
+]
