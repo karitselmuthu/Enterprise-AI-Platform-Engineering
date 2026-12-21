@@ -4,20 +4,13 @@
 > **Guiding principle:** Measure execution, evaluate quality, manage prompt versions and detect regressions.  
 > **Workflow:** Understand → Design → Build → Test → Break → Recover → Validate → Document
 
-## Scope & Environment
-
-- **Branch:** `phase/11-observability-agentops`
+- **Branch:** `phase/11-observability-agentops` · **Port:** `8011` · [LOCAL_TESTING.md](LOCAL_TESTING.md)
 - **LocalStack Services:** `logs,cloudwatch,xray`
-- **Run unit tests:** `make test-unit PHASE=11-observability-agentops`
-- **Validate phase:** `make phase-validate PHASE=11-observability-agentops`
-- **Cleanup:** `make phase-destroy PHASE=11-observability-agentops`
 
-## Directory Layout
+![Observability Flow](docs/diagrams/observability-flow.svg)
 
-- `docs/`: Mandatory architecture, edge-case, failover, recovery, cost, and lessons-learned docs
-- `src/`: Layer implementation (`application/`, `handlers/`, `config/`)
-- `infrastructure/`: Terraform (`terraform/`) and scoped LocalStack config (`localstack/`)
-- `tests/`: Unit, integration, negative, edge-case, failure-injection, failover, recovery, performance, and security suites
-- `fixtures/`: Valid, invalid, and synthetic test payloads
-- `scripts/`: `setup.sh`, `deploy.sh`, `validate.sh`, `destroy.sh`
-- `reports/`: `test-results.md`, `failure-analysis.md`, `phase-assessment.md`
+## Validation Summary
+
+- **Phase 11 Suite:** `12 passed` (`0.28s`), `95%` coverage (`./phases/11-observability-agentops/scripts/validate.sh`)
+- **Boundary B-10 (`10 + 11`):** Passed (`tests/boundary/test_10_security_11_observability.py`)
+- **DevSecOps Scan:** `ruff` PASS, `gitleaks` 0 leaks, `trivy fs` & `trivy config` 0 CRITICAL/HIGH/MEDIUM, `checkov` `passed=17 failed=0`

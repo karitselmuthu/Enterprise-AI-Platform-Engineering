@@ -1,7 +1,3 @@
-# Architecture — Observability & AgentOps
+# Architecture — Phase 11 (`11-observability-agentops`)
 
-> **Question answered:** How does this layer work?
-
-## Overview
-
-_To be completed during `phase/11-observability-agentops`._
+See [06-architecture.md](06-architecture.md) and [observability-flow.svg](diagrams/observability-flow.svg) for full telemetry correlation, redaction, buffering, and evaluation pipeline details.

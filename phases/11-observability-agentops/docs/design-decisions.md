@@ -1,7 +1,3 @@
-# Design Decisions — Observability & AgentOps
+# Design Decisions — Phase 11 (`11-observability-agentops`)
 
-> **Question answered:** Why was this service selected?
-
-## Overview
-
-_To be completed during `phase/11-observability-agentops`._
+See [07-technology-selection.md](07-technology-selection.md) and [ADR-001-telemetry-and-eval.md](adr/ADR-001-telemetry-and-eval.md).

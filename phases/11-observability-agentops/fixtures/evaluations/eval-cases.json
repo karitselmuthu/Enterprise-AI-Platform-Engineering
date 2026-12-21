@@ -1,0 +1,22 @@
+[
+  {
+    "label": "high_quality",
+    "correlation_id": "corr-eval-ok",
+    "prompt_version": "prompt-v1.2",
+    "answer_text": "Gold SLA latency is 200ms P95 with verified ticket INC-1042 details.",
+    "grounded": true,
+    "latency_ms": 80.0,
+    "status": "OK",
+    "expected_passed": true
+  },
+  {
+    "label": "low_quality_regression",
+    "correlation_id": "corr-eval-reg",
+    "prompt_version": "prompt-v1.1",
+    "answer_text": "Unknown.",
+    "grounded": false,
+    "latency_ms": 1500.0,
+    "status": "OK",
+    "expected_passed": false
+  }
+]

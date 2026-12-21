@@ -1,9 +1,4 @@
-# Failure Analysis — 11-observability-agentops
+# Failure Analysis — Phase 11 (`11-observability-agentops`)
 
-Record fault-injection experiments, observed failure behavior, blast radius, and corrective actions.
-
-## Scenario Log
-
-| ID | Injected Fault | Expected Behavior | Observed Behavior | Status |
-| :--- | :--- | :--- | :--- | :--- |
-| FI-01 | _TBD_ | _TBD_ | _TBD_ | Pending |
+- Simulated exporter outage sets `/ready` to `buffering`, holds new traces in the bounded buffer, and counts overflow drops (`dropped_count == 2` at `buffer_max_events == 10` for `12` spans) without failing evaluation requests.
+- Unregistered prompt versions fail with `400 UNKNOWN_PROMPT_VERSION`, and low-quality outputs trigger `regression_detected = true`.

@@ -1,0 +1,11 @@
+[
+  {
+    "correlation_id": "corr-valid-1",
+    "layer": "11-observability-agentops",
+    "operation": "smoke",
+    "status": "OK",
+    "latency_ms": 5.0,
+    "prompt_version": "prompt-v1.2",
+    "attributes": {"tenant": "acme"}
+  }
+]

@@ -1,15 +1,5 @@
-# Test Results — 11-observability-agentops
+# Test Results — Phase 11 (`11-observability-agentops`)
 
-> **Question answered:** What evidence proves the implementation works?
-
-| Suite | Command | Outcome | Notes |
-| :--- | :--- | :--- | :--- |
-| Unit | `uv run pytest phases/11-observability-agentops/tests/unit -v` | Pending | |
-| Integration | `uv run pytest phases/11-observability-agentops/tests/integration -v` | Pending | |
-| Negative | `uv run pytest phases/11-observability-agentops/tests/negative -v` | Pending | |
-| Edge Cases | `uv run pytest phases/11-observability-agentops/tests/edge_cases -v` | Pending | |
-| Failure Injection | `uv run pytest phases/11-observability-agentops/tests/failure_injection -v` | Pending | |
-| Failover | `uv run pytest phases/11-observability-agentops/tests/failover -v` | Pending | |
-| Recovery | `uv run pytest phases/11-observability-agentops/tests/recovery -v` | Pending | |
-| Performance | `uv run pytest phases/11-observability-agentops/tests/performance -v` | Pending | |
-| Security | `uv run pytest phases/11-observability-agentops/tests/security -v` | Pending | |
+- **Automated Suite:** `12/12` passed (`95%` coverage) across unit, integration, evaluation, negative, edge_cases, failure_injection, failover, recovery, performance, and security suites.
+- **Boundary B-10 (`10 + 11`):** Passed (`tests/boundary/test_10_security_11_observability.py`).
+- **DevSecOps Scan:** `ruff` PASS, `gitleaks` 0 leaks, `trivy fs` 0 H/C/M, `trivy config` 0 H/C/M, `checkov` `passed=17 failed=0`.

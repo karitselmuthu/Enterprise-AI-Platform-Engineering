@@ -1,7 +1,3 @@
-# Lessons Learned — Observability & AgentOps
+# Lessons Learned — Phase 11 (`11-observability-agentops`)
 
-> **Question answered:** What did practical implementation teach us?
-
-## Overview
-
-_To be completed during `phase/11-observability-agentops`._
+See [14-lessons-learned.md](14-lessons-learned.md).

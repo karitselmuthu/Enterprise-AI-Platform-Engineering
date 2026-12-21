@@ -1,9 +1,3 @@
-# Problem Statement — Observability, AgentOps, Evaluation and LLMOps
+# Problem Statement — Phase 11: Observability, AgentOps, Evaluation and LLMOps
 
-> **Question answered:** Why do we need this layer?
-
-## Overview
-
-_To be completed during `phase/11-observability-agentops`.
-
-**Guiding Principle:** Measure execution, evaluate quality, manage prompt versions and detect regressions.
+See [01-business-problem.md](01-business-problem.md) for operator visibility requirements, prompt regression risks, and telemetry redaction boundaries.
