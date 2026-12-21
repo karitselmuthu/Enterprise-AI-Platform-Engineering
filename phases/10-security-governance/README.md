@@ -21,6 +21,10 @@
 
 *Source: [security-flow.html](docs/diagrams/security-flow.html)*
 
+![Security Architecture & LocalStack Selection](docs/diagrams/security-architecture-selection.svg)
+
+*Source: [security-architecture-selection.html](docs/diagrams/security-architecture-selection.html)*
+
 ## Implemented Modules
 
 - `src/config/settings.py`: `SecuritySettings`, `load_security_settings`, YAML RBAC & guardrail policy loader with `SEC_*` overrides

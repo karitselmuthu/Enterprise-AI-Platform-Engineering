@@ -9,6 +9,12 @@
 
 ![FinOps Cost Flow](docs/diagrams/cost-flow.svg)
 
+*Source: [cost-flow.html](docs/diagrams/cost-flow.html)*
+
+![FinOps Architecture & AWS Billing Mapping](docs/diagrams/finops-architecture-selection.svg)
+
+*Source: [finops-architecture-selection.html](docs/diagrams/finops-architecture-selection.html)*
+
 ## Validation Summary
 
 - **Phase 13 Suite:** `11 passed` (`0.26s`), `96%` coverage (`./phases/13-finops/scripts/validate.sh`)

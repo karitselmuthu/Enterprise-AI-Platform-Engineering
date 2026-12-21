@@ -13,6 +13,12 @@
 - **Validate phase:** `make phase-validate PHASE=02-compute-runtime`
 - **Cleanup:** `make phase-destroy PHASE=02-compute-runtime`
 
+## Architecture Diagrams
+
+![Process and Container Runtime Lifecycle](docs/diagrams/runtime-lifecycle.svg)
+
+*Source: [runtime-lifecycle.html](docs/diagrams/runtime-lifecycle.html) · [Local Runtime](docs/diagrams/local-runtime.svg) · [AWS ECS Fargate](docs/diagrams/aws-ecs-runtime.svg)*
+
 ## Phase 02 Progress Tracker (Steps 01–15)
 
 | Step | Activity | Primary Deliverable | Status |

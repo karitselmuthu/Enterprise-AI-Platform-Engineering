@@ -9,6 +9,12 @@
 
 ![Recovery Flow](docs/diagrams/recovery-flow.svg)
 
+*Source: [recovery-flow.html](docs/diagrams/recovery-flow.html)*
+
+![Reliability Architecture & LocalStack Mapping](docs/diagrams/reliability-architecture-selection.svg)
+
+*Source: [reliability-architecture-selection.html](docs/diagrams/reliability-architecture-selection.html)*
+
 ## Validation Summary
 
 - **Phase 12 Suite:** `11 passed` (`0.25s`), `96%` coverage (`./phases/12-reliability-disaster-recovery/scripts/validate.sh`)

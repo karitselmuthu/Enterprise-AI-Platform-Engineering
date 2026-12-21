@@ -9,6 +9,12 @@
 
 ![Observability Flow](docs/diagrams/observability-flow.svg)
 
+*Source: [observability-flow.html](docs/diagrams/observability-flow.html)*
+
+![Observability Architecture & LocalStack Mapping](docs/diagrams/observability-architecture-selection.svg)
+
+*Source: [observability-architecture-selection.html](docs/diagrams/observability-architecture-selection.html)*
+
 ## Validation Summary
 
 - **Phase 11 Suite:** `12 passed` (`0.28s`), `95%` coverage (`./phases/11-observability-agentops/scripts/validate.sh`)

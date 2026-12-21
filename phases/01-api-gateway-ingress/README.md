@@ -13,6 +13,12 @@
 - **Validate phase (`ruff` + `pytest` + coverage):** `make phase-validate PHASE=01-api-gateway-ingress`
 - **Cleanup:** `make phase-destroy PHASE=01-api-gateway-ingress`
 
+## Architecture Diagrams
+
+![Gateway Request Processing Flow](docs/diagrams/request-flow.svg)
+
+*Source: [request-flow.html](docs/diagrams/request-flow.html) · [Local](docs/diagrams/local-architecture.svg) · [AWS](docs/diagrams/aws-architecture.svg)*
+
 ## Phase 01 Progress Tracker (Steps 01–15)
 
 | Step | Activity | Primary Deliverable | Status |
