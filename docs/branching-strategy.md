@@ -16,7 +16,8 @@
 | `phase/11-observability-agentops` | Phase 11 development (`Merged` -> `v0.11.0-phase-11`) |
 | `phase/12-reliability-disaster-recovery` | Phase 12 development (`Merged` -> `v0.12.0-phase-12`) |
 | `phase/13-finops` | Phase 13 development (`Merged` -> `v0.13.0-phase-13`) |
-| `phase/<XX>-<layer-name>` | Subsequent deferred phase development (`14`–`17`) |
+| `phase/14-platform-integration` | Phase 14 Gate E integration (`Merged` -> `v0.14.0-phase-14`) |
+| `phase/<XX>-<layer-name>` | Subsequent deferred phase development (`15`–`17`) |
 
 ## Workflow
 

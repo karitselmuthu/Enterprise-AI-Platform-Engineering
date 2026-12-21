@@ -1,0 +1,15 @@
+requirement_id,description,test_file,test_case,status
+FR-14-001,Compose all 01-13 layers without duplicating business logic,tests/unit/test_settings_and_loader.py,test_load_phase_symbols_isolates_adjacent_layers,PASSED
+FR-14-002,Execute authenticated ingress -> workflow/runtime preserving correlation ID,tests/integration/test_gate_e_full_platform.py,test_gate_e_full_13_layer_correlated_execution,PASSED
+FR-14-003,Enforce guardrails before RAG/inference/agent and sanitize output,tests/edge_cases/test_gate_e_edge_cases.py,test_obfuscated_prompt_injection_blocked_prior_to_ai_path,PASSED
+FR-14-003,Enforce RBAC/JWT denials safely without downstream side effects,tests/negative/test_gate_e_denials.py,test_unauthorized_jwt_and_disallowed_tool_short_circuit_safely,PASSED
+FR-14-004,Persist versioned state idempotent events and invalidated cache,tests/integration/test_gate_e_full_platform.py,test_gate_e_full_13_layer_correlated_execution,PASSED
+FR-14-005,Capture redacted correlated spans and quality evaluation across layers,tests/security/test_gate_e_privacy.py,test_jwt_and_pii_never_leak_into_telemetry_or_sanitized_output,PASSED
+FR-14-006,Checkpoint active state and verify regional failover/recovery,tests/failover/test_gate_e_failover.py,test_gate_e_dr_failover_and_exporter_outage_continuity,PASSED
+FR-14-006,Restore primary region and model providers cleanly,tests/recovery/test_gate_e_recovery.py,test_gate_e_recovers_primary_region_and_models_cleanly,PASSED
+FR-14-007,Attribute AI inference tokens and compute seconds per tenant and model,tests/integration/test_gate_e_full_platform.py,test_gate_e_full_13_layer_correlated_execution,PASSED
+NFR-14-001,End-to-end local Gate E P95 latency < 250ms,tests/performance/test_gate_e_latency.py,test_gate_e_p95_under_250ms,PASSED
+NFR-14-002,100% correlation continuity across responses traces and audits,tests/integration/test_gate_e_full_platform.py,test_gate_e_full_13_layer_correlated_execution,PASSED
+NFR-14-003,Zero unredacted secrets JWTs or PII across logs traces or output,tests/security/test_gate_e_privacy.py,test_jwt_and_pii_never_leak_into_telemetry_or_sanitized_output,PASSED
+NFR-14-004,Orchestrator harness memory <= 512MB RAM / 0.75 CPU locally,tests/unit/test_settings_and_loader.py,test_load_integration_settings_and_fail_fast,PASSED
+NFR-14-005,100% AI execution tagged with tenant_id workload environment,tests/integration/test_gate_e_full_platform.py,test_gate_e_full_13_layer_correlated_execution,PASSED

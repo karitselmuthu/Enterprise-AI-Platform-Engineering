@@ -17,7 +17,7 @@ Immediate scope covers **Phases 01–13**. Phases **14–17** are deferred until
 | `11-observability-agentops` | Active | Complete | Ready | Complete | Passed (12/12, 95% cov) | Assessed (Local) | Local Validated (`v0.11.0-phase-11`) |
 | `12-reliability-disaster-recovery` | Active | Complete | Ready | Complete | Passed (11/11, 96% cov) | Assessed (Local) | Local Validated (`v0.12.0-phase-12`) |
 | `13-finops` | Active | Complete | Ready | Complete | Passed (11/11, 96% cov) | Assessed (Local) | Local Validated (`v0.13.0-phase-13`) |
-| `14-platform-integration` | Deferred | Seeded (`B-01..B-12`, Gate A–D) | Template | Boundary tests (16/16) | 16/16 boundary checks passed | Pending | In Progress (Level 2) |
+| `14-platform-integration` | Gate E | Complete | Ready | Complete | Passed (11/11, 95% cov; 16/16 boundary) | Assessed (Local) | Local Validated (`Gate E` -> `v0.14.0-phase-14`) |
 | `15-ai-sdlc-integration` | Deferred | Template | Template | Deferred | Deferred | Deferred | Deferred |
 | `16-e2e-failure-resilience` | Deferred | Template | Template | Deferred | Deferred | Deferred | Deferred |
 | `17-production-readiness-review` | Deferred | Template | Template | Deferred | Deferred | Deferred | Deferred |

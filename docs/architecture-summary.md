@@ -17,9 +17,10 @@ This living summary inside `docs/` tracks the implemented capabilities, ports, p
 | `11` | `11-observability-agentops` | `8011` | Correlated X-Ray/Log spans, PII/credential redactor, bounded exporter outage buffer & flush, pinned `prompt_version` eval & regression gate (`ADR-001`) | CloudWatch Logs (`365d` CMK) + Metric Alarm + AWS X-Ray Sampling Rules | [LOCAL_TESTING.md](../phases/11-observability-agentops/LOCAL_TESTING.md) |
 | `12` | `12-reliability-disaster-recovery` | `8012` | Regional health streak failover (`us-east-1 -> us-west-2`), SHA-256 verified backups, corrupt snapshot guard & RTO/RPO failback (`ADR-001`) | S3 (KMS + Versioning + Public Block) + DynamoDB (PITR + KMS) + Route53 Health Check + Logs | [LOCAL_TESTING.md](../phases/12-reliability-disaster-recovery/LOCAL_TESTING.md) |
 | `13` | `13-finops` | `8013` | Mandatory allocation tags (`tenant_id`, `workload`, `environment`), token+compute USD rate pricing, `80%`/`100%` budget alerts & optimization hints (`ADR-001`) | AWS Budgets Monthly Cap + CloudWatch 80% Alarm + CloudWatch Logs (`365d` CMK) | [LOCAL_TESTING.md](../phases/13-finops/LOCAL_TESTING.md) |
+| `14` | `14-platform-integration` | `8014` | `PlatformRuntime` Gate E 13-layer in-process composition via `phase_loader`, `/platform/{execute,status,faults/toggle}` (`ADR-001`) | `apigateway, lambda, stepfunctions, dynamodb, sqs, s3, logs` (KMS/PITR/SSE) + AWS Sandbox for Bedrock/OpenSearch/ElastiCache/GuardDuty | [LOCAL_TESTING.md](../phases/14-platform-integration/LOCAL_TESTING.md) |
 
 ## Cross-Phase Verified Interfaces & Gates
 
 - **Boundaries verified (`tests/boundary/`):** `B-01 (01+02)`, `B-02 (02+03)`, `B-03 (03+04)`, `B-04 (03+05)`, `B-05 (04+05)`, `B-06 (04+06)`, `B-07 (07+08)`, `B-08 (08+09)`, `B-09 (09+10)`, `B-10 (10+11)`, `B-11 (01-11+12)`, `B-12 (08-11+13)`
-- **Gates verified:** **Gate A (`01–03`)** · **Gate B (`03–06`)** · **Gate C (`07–10`)** · **Gate D (`01–13`)**
+- **Gates verified:** **Gate A (`01–03`)** · **Gate B (`03–06`)** · **Gate C (`07–10`)** · **Gate D (`01–13`)** · **Gate E (`14-platform-integration` — 13-layer flow)**
 - Full boundary matrix & contracts: [integration-boundaries.md](integration-boundaries.md) · [interface-contracts.md](../phases/14-platform-integration/docs/interface-contracts.md)

@@ -1,7 +1,8 @@
-# Lessons Learned — End-to-End Platform Integration
+# Lessons Learned — End-to-End Platform Integration (`14-platform-integration`)
 
 > **Question answered:** What did practical implementation teach us?
 
-## Overview
-
-_To be completed during `phase/14-platform-integration`._
+1. **Dynamic Module Loading Prevents Integration Logic Drift:** Because all 13 phases share generic top-level module names (`application.*`, `config.*`, `handlers.*`), `phase_loader.py` cleanly isolates imports by temporarily placing one phase's `src/` at `sys.path[0]` and clearing cached layer-local module names. That allowed `PlatformRuntime` to wire all 13 real FastAPI apps in-process with zero copied business logic.
+2. **Preserve Exact Upstream Schema Enums at Composition Boundaries:** During Gate E smoke and recovery testing, subtle enum mismatches immediately surfaced: Phase `02` expects `category="knowledge-query"` (not `"gate-e-execution"`), and Phase `08` `/providers/toggle` accepts `fault_mode="ok" | "unavailable"` (not `"healthy"`). Verifying live Pydantic schemas across phase boundaries caught these before integration suite sign-off.
+3. **Fail-Closed vs. Graceful Degradation Must Be Chosen Per Plane:** Outages in security (`10`) or all inference providers (`08`) must stop or return `FAILED` cleanly without leaking secrets or corrupting state (`04`). By contrast, exporter buffering (`11`) and FinOps accounting (`13`) degrade safely without breaking end-user answers.
+4. **8 GB RAM Sustainability Holds at Full 13-Layer Composition:** Keeping heavy managed equivalents (Bedrock, OpenSearch, ElastiCache Valkey, GuardDuty) explicitly bounded to the AWS Sandbox while running fast in-process adapters locally lets all 13 layers + all 11 Gate E tests + 16 boundary tests complete in ~6 seconds total on an 8 GB Mac.

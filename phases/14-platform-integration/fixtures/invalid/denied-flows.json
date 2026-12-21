@@ -1,0 +1,22 @@
+[
+  {
+    "label": "invalid_jwt",
+    "payload": {
+      "tenant_id": "acme-fin",
+      "actor_id": "platform-analyst-01",
+      "role": "analyst",
+      "simulate_invalid_jwt": true
+    },
+    "expected_reason": "INGRESS_UNAUTHORIZED"
+  },
+  {
+    "label": "disallowed_tool",
+    "payload": {
+      "tenant_id": "acme-fin",
+      "actor_id": "platform-analyst-01",
+      "role": "analyst",
+      "tool_name": "scale_service_replicas"
+    },
+    "expected_reason": "TOOL_NOT_PERMITTED"
+  }
+]
