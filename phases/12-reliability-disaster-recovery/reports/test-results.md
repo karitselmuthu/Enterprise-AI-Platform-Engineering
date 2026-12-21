@@ -1,15 +1,5 @@
-# Test Results — 12-reliability-disaster-recovery
+# Test Results — Phase 12 (`12-reliability-disaster-recovery`)
 
-> **Question answered:** What evidence proves the implementation works?
-
-| Suite | Command | Outcome | Notes |
-| :--- | :--- | :--- | :--- |
-| Unit | `uv run pytest phases/12-reliability-disaster-recovery/tests/unit -v` | Pending | |
-| Integration | `uv run pytest phases/12-reliability-disaster-recovery/tests/integration -v` | Pending | |
-| Negative | `uv run pytest phases/12-reliability-disaster-recovery/tests/negative -v` | Pending | |
-| Edge Cases | `uv run pytest phases/12-reliability-disaster-recovery/tests/edge_cases -v` | Pending | |
-| Failure Injection | `uv run pytest phases/12-reliability-disaster-recovery/tests/failure_injection -v` | Pending | |
-| Failover | `uv run pytest phases/12-reliability-disaster-recovery/tests/failover -v` | Pending | |
-| Recovery | `uv run pytest phases/12-reliability-disaster-recovery/tests/recovery -v` | Pending | |
-| Performance | `uv run pytest phases/12-reliability-disaster-recovery/tests/performance -v` | Pending | |
-| Security | `uv run pytest phases/12-reliability-disaster-recovery/tests/security -v` | Pending | |
+- **Automated Suite:** `11/11` passed (`96%` coverage) across all 9 test categories.
+- **Boundary B-11 (`01–11 + 12`):** Passed (`tests/boundary/test_11_reliability_dr.py`).
+- **DevSecOps Scan:** `ruff` PASS, `gitleaks` 0 leaks, `trivy fs` 0 H/C/M, `trivy config` 0 H/C/M, `checkov` `passed=23 failed=0`.

@@ -1,0 +1,16 @@
+reliability:
+  environment: local
+  host: 127.0.0.1
+  port: 8012
+  primary_region: us-east-1
+  secondary_region: us-west-2
+  failover_threshold: 2
+  backup_bucket: eaipe-phase12-dr-backups
+  state_table: eaipe-phase12-dr-state
+
+targets:
+  rto_seconds: 5.0
+  rpo_seconds: 1.0
+  probe_p95_latency_ms: 15.0
+  memory_limit_mb: 256
+  cpu_limit: 0.5

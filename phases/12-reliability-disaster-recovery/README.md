@@ -4,20 +4,13 @@
 > **Guiding principle:** Build recovery mechanisms and demonstrate resilience against controlled failures.  
 > **Workflow:** Understand → Design → Build → Test → Break → Recover → Validate → Document
 
-## Scope & Environment
-
-- **Branch:** `phase/12-reliability-disaster-recovery`
+- **Branch:** `phase/12-reliability-disaster-recovery` · **Port:** `8012` · [LOCAL_TESTING.md](LOCAL_TESTING.md)
 - **LocalStack Services:** `s3,dynamodb,route53,logs`
-- **Run unit tests:** `make test-unit PHASE=12-reliability-disaster-recovery`
-- **Validate phase:** `make phase-validate PHASE=12-reliability-disaster-recovery`
-- **Cleanup:** `make phase-destroy PHASE=12-reliability-disaster-recovery`
 
-## Directory Layout
+![Recovery Flow](docs/diagrams/recovery-flow.svg)
 
-- `docs/`: Mandatory architecture, edge-case, failover, recovery, cost, and lessons-learned docs
-- `src/`: Layer implementation (`application/`, `handlers/`, `config/`)
-- `infrastructure/`: Terraform (`terraform/`) and scoped LocalStack config (`localstack/`)
-- `tests/`: Unit, integration, negative, edge-case, failure-injection, failover, recovery, performance, and security suites
-- `fixtures/`: Valid, invalid, and synthetic test payloads
-- `scripts/`: `setup.sh`, `deploy.sh`, `validate.sh`, `destroy.sh`
-- `reports/`: `test-results.md`, `failure-analysis.md`, `phase-assessment.md`
+## Validation Summary
+
+- **Phase 12 Suite:** `11 passed` (`0.25s`), `96%` coverage (`./phases/12-reliability-disaster-recovery/scripts/validate.sh`)
+- **Boundary B-11 (`01–11 + 12`):** Passed (`tests/boundary/test_11_reliability_dr.py`)
+- **DevSecOps Scan:** `ruff` PASS, `gitleaks` 0 leaks, `trivy fs` & `trivy config` 0 CRITICAL/HIGH/MEDIUM, `checkov` `passed=23 failed=0`

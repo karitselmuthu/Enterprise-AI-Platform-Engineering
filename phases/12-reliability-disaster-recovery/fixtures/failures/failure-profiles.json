@@ -1,0 +1,4 @@
+[
+  {"scenario": "single_probe_flake", "probes": [{"region": "primary", "healthy": false}], "expected_failover": false},
+  {"scenario": "threshold_failover", "probes": [{"region": "primary", "healthy": false}, {"region": "primary", "healthy": false}], "expected_failover": true}
+]

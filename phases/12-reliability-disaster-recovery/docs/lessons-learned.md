@@ -1,7 +1,3 @@
-# Lessons Learned — Reliability & Disaster Recovery
+# Lessons Learned — Phase 12 (`12-reliability-disaster-recovery`)
 
-> **Question answered:** What did practical implementation teach us?
-
-## Overview
-
-_To be completed during `phase/12-reliability-disaster-recovery`._
+See [15-lessons-learned.md](15-lessons-learned.md).

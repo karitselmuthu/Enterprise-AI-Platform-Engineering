@@ -1,7 +1,3 @@
-# Design Decisions — Reliability & Disaster Recovery
+# Design Decisions — Phase 12 (`12-reliability-disaster-recovery`)
 
-> **Question answered:** Why was this service selected?
-
-## Overview
-
-_To be completed during `phase/12-reliability-disaster-recovery`._
+See [07-technology-selection.md](07-technology-selection.md) and [ADR-001-active-passive-failover.md](adr/ADR-001-active-passive-failover.md).
