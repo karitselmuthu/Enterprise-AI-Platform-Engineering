@@ -1,0 +1,26 @@
+finops:
+  environment: local
+  host: 127.0.0.1
+  port: 8013
+  default_tenant_budget_usd: 10.0
+  alert_threshold_pct: 80.0
+  required_tags:
+    - tenant_id
+    - workload
+    - environment
+  rates_usd:
+    fast-lite:
+      per_1k_input_tokens: 0.0002
+      per_1k_output_tokens: 0.0006
+    balanced-std:
+      per_1k_input_tokens: 0.0015
+      per_1k_output_tokens: 0.0045
+    reasoning-pro:
+      per_1k_input_tokens: 0.0150
+      per_1k_output_tokens: 0.0450
+    compute_per_second: 0.0005
+
+targets:
+  finops_p95_latency_ms: 15.0
+  memory_limit_mb: 256
+  cpu_limit: 0.5

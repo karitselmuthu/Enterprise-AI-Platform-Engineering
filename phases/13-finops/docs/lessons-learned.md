@@ -1,7 +1,3 @@
-# Lessons Learned — FinOps & Cost Controls
+# Lessons Learned — Phase 13 (`13-finops`)
 
-> **Question answered:** What did practical implementation teach us?
-
-## Overview
-
-_To be completed during `phase/13-finops`._
+See [14-lessons-learned.md](14-lessons-learned.md).

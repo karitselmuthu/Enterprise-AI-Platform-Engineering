@@ -18,12 +18,13 @@ This report tracks Level-2 boundary tests and integration gates as phases are co
 | **B-08 (`08 + 09`)** | Model Inference -> Agent Runtime & Tools | [test_08_inference_09_agent.py](../../../tests/boundary/test_08_inference_09_agent.py) | **PASSED** | Phase 09 invoked Phase 08 (`reasoning-pro`), executed `lookup_ticket`, and completed; toggling `reasoning-pro` unavailable failed over smoothly to `balanced-std` so agent still completed; disabling all models surfaced `503 PROVIDER_UNAVAILABLE` cleanly |
 | **B-09 (`09 + 10`)** | Agent Runtime -> Security & Governance | [test_09_agent_10_security.py](../../../tests/boundary/test_09_agent_10_security.py) | **PASSED** | `analyst` authorized for `lookup_ticket` in Phase 09 with Phase 10 egress email redaction; disallowed `scale_service_replicas` denied (`TOOL_NOT_PERMITTED`); prompt injection blocked (`PROMPT_INJECTION_DETECTED`) |
 | **Gate C (`07–10`)** | AI execution path across `07 -> 08 -> 09 -> 10` | [test_gate_c_07_to_10.py](../../../tests/boundary/test_gate_c_07_to_10.py) | **PASSED** | Permitted request runs Phase 10 input/RBAC check -> Phase 07 grounded retrieval -> Phase 08 inference -> Phase 09 tool execution -> Phase 10 PII redaction (`[REDACTED_EMAIL]`); restricted + injection payload denied early |
+| **B-10 (`10 + 11`)** | Security & Governance -> Observability & AgentOps | [test_10_security_11_observability.py](../../../tests/boundary/test_10_security_11_observability.py) | **PASSED** | Allowed (`OK`) and denied (`DENIED` / `TOOL_NOT_PERMITTED`) Phase 10 policy decisions traced by correlation ID in Phase 11 with bearer credentials automatically scrubbed to `[REDACTED]` |
+| **B-11 (`01–11 + 12`)** | End-to-end dependency failover & recovery | [test_11_reliability_dr.py](../../../tests/boundary/test_11_reliability_dr.py) | **PASSED** | Phase 08 primary model outage handled via fallback while Phase 12 threshold failover shifted to `us-west-2`; primary restoration passed SHA-256 verification within RTO/RPO (`us-east-1`) and logged trace in Phase 11 |
+| **B-12 (`08–11 + 13`)** | AI execution -> FinOps cost & budget attribution | [test_08_to_11_13_finops.py](../../../tests/boundary/test_08_to_11_13_finops.py) | **PASSED** | Phase 08 token usage + Phase 09 runtime tool execution attributed cleanly to `acme-fin` and routed model inside Phase 13 FinOps ledger & summary |
+| **Gate D (`01–13`)** | Platform-wide controls (`01 -> 10 -> 08 -> 11 -> 12 -> 13`) | [test_gate_d_01_to_13.py](../../../tests/boundary/test_gate_d_01_to_13.py) | **PASSED** | JWT validation & correlation echo (01) -> RBAC/guardrails (10) -> inference (08) -> redacted trace & eval pass (11) -> DR failover & recovery (12) -> cost attribution & OK budget check (13) |
 
 ## Remaining Boundaries (Queued by Phase)
 
 | ID / Gate | Connected Phases | Unlocked When |
 | :--- | :--- | :--- |
-| B-10 (`10 + 11`) | Security & Governance + Observability/AgentOps | Phase 11 completion |
-| B-11 (`01–11 + 12`) | End-to-end dependency failover & recovery | Phase 12 completion |
-| B-12 (`08–11 + 13`), Gate D (`01–13`) | Cost & token attribution across platform | Phase 13 completion |
 | Gate E & Gate F | Full platform integration & AI SDLC integration | Phases 14–15 |

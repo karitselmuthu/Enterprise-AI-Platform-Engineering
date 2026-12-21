@@ -1,7 +1,3 @@
-# Failover Strategy — FinOps & Cost Controls
+# Failover Strategy — Phase 13 (`13-finops`)
 
-> **Question answered:** What happens when a dependency fails?
-
-## Overview
-
-_To be completed during `phase/13-finops`._
+- **Read-Preserving Degradation:** When the usage write collector goes unavailable (`503`), read queries for existing tenant budget evaluations (`GET /finops/budgets/{tenant_id}`) remain available so throttling/downsizing signals continue operating.

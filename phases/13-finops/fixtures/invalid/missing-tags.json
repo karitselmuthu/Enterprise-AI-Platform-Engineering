@@ -1,0 +1,10 @@
+{
+  "correlation_id": "corr-missing-tag",
+  "tenant_id": "beta-org",
+  "workload": "",
+  "environment": "local",
+  "model_id": "fast-lite",
+  "input_tokens": 100,
+  "output_tokens": 50,
+  "compute_seconds": 0.1
+}

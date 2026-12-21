@@ -1,7 +1,3 @@
-# Recovery Runbook — FinOps & Cost Controls
+# Recovery Runbook — Phase 13 (`13-finops`)
 
-> **Question answered:** How do we restore normal operations?
-
-## Overview
-
-_To be completed during `phase/13-finops`._
+See [13-recovery-runbook.md](13-recovery-runbook.md).

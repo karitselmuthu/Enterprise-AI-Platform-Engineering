@@ -1,0 +1,6 @@
+{
+  "fast-lite": {"input_per_1k": 0.0002, "output_per_1k": 0.0006},
+  "balanced-std": {"input_per_1k": 0.0015, "output_per_1k": 0.0045},
+  "reasoning-pro": {"input_per_1k": 0.0150, "output_per_1k": 0.0450},
+  "alert_threshold_pct": 80.0
+}

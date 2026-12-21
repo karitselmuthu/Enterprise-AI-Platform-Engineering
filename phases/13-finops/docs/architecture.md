@@ -1,7 +1,3 @@
-# Architecture — FinOps & Cost Controls
+# Architecture — Phase 13 (`13-finops`)
 
-> **Question answered:** How does this layer work?
-
-## Overview
-
-_To be completed during `phase/13-finops`._
+See [06-architecture.md](06-architecture.md) and [cost-flow.svg](diagrams/cost-flow.svg).

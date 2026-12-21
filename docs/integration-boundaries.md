@@ -25,9 +25,9 @@ This repository uses a **3-level testing strategy** so layers are built and test
 | `07 Data Ingestion and RAG + 08 Model Inference` | Retrieve relevant documents and pass permitted context to a model; also test empty retrieval. | Context, citations, and no-result behaviour follow the defined contract. | **Verified** (`test_07_rag_08_inference.py`) |
 | `08 Model Inference + 09 Agent Runtime and Tools` | Have an agent request a model response and attempt a tool action; simulate model unavailability. | Model and tool I/O follow contracts; fallback behaviour is controlled. | **Verified** (`test_08_inference_09_agent.py`) |
 | `09 Agent Runtime + 10 Security and Governance` | Attempt allowed and disallowed tool calls and submit unsafe input or output. | Policies and runtime guardrails are enforced before consequential actions proceed. | **Verified** (`test_09_agent_10_security.py`) |
-| `10 Security and Governance + 11 Observability and AgentOps` | Run allowed and denied actions and inspect their records. | Security decisions and workflow events trace cleanly without exposing credentials or sensitive content. | Planned (Phase 11) |
-| `01–11 + 12 Reliability and Disaster Recovery` | Fail a selected dependency during a complete request path, then restore it. | Platform recovers according to designed retry, failover, and recovery behaviour. | Planned (Phase 12) |
-| `08–11 + 13 FinOps` | Run requests through different models or agents and inspect usage records. | Token and runtime costs attribute accurately to the agreed request or workload. | Planned (Phase 13) |
+| `10 Security and Governance + 11 Observability and AgentOps` | Run allowed and denied actions and inspect their records. | Security decisions and workflow events trace cleanly without exposing credentials or sensitive content. | **Verified** (`test_10_security_11_observability.py`) |
+| `01–11 + 12 Reliability and Disaster Recovery` | Fail a selected dependency during a complete request path, then restore it. | Platform recovers according to designed retry, failover, and recovery behaviour. | **Verified** (`test_11_reliability_dr.py`) |
+| `08–11 + 13 FinOps` | Run requests through different models or agents and inspect usage records. | Token and runtime costs attribute accurately to the agreed request or workload. | **Verified** (`test_08_to_11_13_finops.py`) |
 
 ---
 
@@ -38,7 +38,7 @@ This repository uses a **3-level testing strategy** so layers are built and test
 | **Gate A — Request execution** | `01–03` | A request passes through ingress, runs on the selected compute runtime, and completes through orchestration. | **Verified** (`test_gate_a_01_to_03.py`) |
 | **Gate B — Workflow data handling** | `03–06` | Workflow state, messages, and cached data remain consistent through retries and interruptions. | **Verified** (`test_gate_b_03_to_06.py`) |
 | **Gate C — AI execution path** | `07–10` | Retrieved knowledge reaches the model and agent safely, with tool permissions enforced. | **Verified** (`test_gate_c_07_to_10.py`) |
-| **Gate D — Platform-wide controls** | `01–13` (where applicable) | Tracing, evaluation, recovery, and cost attribution work across connected components. | Planned (Phase 13) |
+| **Gate D — Platform-wide controls** | `01–13` (where applicable) | Tracing, evaluation, recovery, and cost attribution work across connected components. | **Verified** (`test_gate_d_01_to_13.py`) |
 | **Gate E — Full platform integration** | All completed platform phases | End-to-end tests run against the combined architecture (`Phase 14`). | Deferred (`Phase 14`) |
 | **Gate F — AI SDLC integration** | Platform + AI SDLC project | Platform supports a real SDLC workflow and business-specific failure cases (`Phase 15`). | Deferred (`Phase 15`) |
 

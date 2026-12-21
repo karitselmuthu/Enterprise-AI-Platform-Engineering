@@ -1,7 +1,3 @@
-# Design Decisions — FinOps & Cost Controls
+# Design Decisions — Phase 13 (`13-finops`)
 
-> **Question answered:** Why was this service selected?
-
-## Overview
-
-_To be completed during `phase/13-finops`._
+See [07-technology-selection.md](07-technology-selection.md) and [ADR-001-finops-attribution.md](adr/ADR-001-finops-attribution.md).

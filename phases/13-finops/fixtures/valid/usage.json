@@ -1,0 +1,10 @@
+{
+  "correlation_id": "corr-valid-cost",
+  "tenant_id": "beta-org",
+  "workload": "chat-support",
+  "environment": "local",
+  "model_id": "fast-lite",
+  "input_tokens": 1000,
+  "output_tokens": 1000,
+  "compute_seconds": 1.0
+}
