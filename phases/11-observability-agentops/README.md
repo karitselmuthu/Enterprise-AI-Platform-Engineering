@@ -6,6 +6,7 @@
 
 - **Branch:** `phase/11-observability-agentops` · **Port:** `8011` · [LOCAL_TESTING.md](LOCAL_TESTING.md)
 - **LocalStack Services:** `logs,cloudwatch,xray`
+- **Alert & Prompt Docs:** [alert-coverage-matrix.md](docs/alert-coverage-matrix.md) · [ADR-002-prompt-model-lifecycle-boundary.md](docs/adr/ADR-002-prompt-model-lifecycle-boundary.md)
 
 ![Observability Flow](docs/diagrams/observability-flow.svg)
 
