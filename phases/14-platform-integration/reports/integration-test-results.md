@@ -1,8 +1,8 @@
 # Integration Test Results — Phase-Boundary & Gate Ledger
 
-This report tracks Level-2 boundary tests and integration gates as phases are completed, ahead of full Phase 14 consolidation.
+This report tracks Level-2 boundary tests (`B-01..B-12`, `Gates A–D`) and consolidated Phase 14 (`Gate E`) / Phase 15 (`Gate F`) integration results.
 
-## Verified Boundaries & Gates
+## Verified Boundaries & Gates (`16/16 PASSED`)
 
 | ID / Gate | Scope | Test Suite | Latest Result | Evidence Summary |
 | :--- | :--- | :--- | :---: | :--- |
@@ -23,8 +23,9 @@ This report tracks Level-2 boundary tests and integration gates as phases are co
 | **B-12 (`08–11 + 13`)** | AI execution -> FinOps cost & budget attribution | [test_08_to_11_13_finops.py](../../../tests/boundary/test_08_to_11_13_finops.py) | **PASSED** | Phase 08 token usage + Phase 09 runtime tool execution attributed cleanly to `acme-fin` and routed model inside Phase 13 FinOps ledger & summary |
 | **Gate D (`01–13`)** | Platform-wide controls (`01 -> 10 -> 08 -> 11 -> 12 -> 13`) | [test_gate_d_01_to_13.py](../../../tests/boundary/test_gate_d_01_to_13.py) | **PASSED** | JWT validation & correlation echo (01) -> RBAC/guardrails (10) -> inference (08) -> redacted trace & eval pass (11) -> DR failover & recovery (12) -> cost attribution & OK budget check (13) |
 
-## Remaining Boundaries (Queued by Phase)
+## Active & Remaining Integration Gates
 
-| ID / Gate | Connected Phases | Unlocked When |
-| :--- | :--- | :--- |
-| Gate E & Gate F | Full platform integration & AI SDLC integration | Phases 14–15 |
+| ID / Gate | Scope | Current Status | Notes |
+| :--- | :--- | :---: | :--- |
+| **Gate E (Phase 14)** | Full 13-layer end-to-end integration (`local` suite + scoped LocalStack vs AWS Sandbox boundary) | **Step 01 Scope Confirmed** | Scope, mocks, and AWS Sandbox boundary recorded; unified Gate E tests in `phases/14-platform-integration/tests/` next |
+| **Gate F (Phase 15)** | AI SDLC application integration | **Queued (Phase 15)** | Runs after Gate E completion |
