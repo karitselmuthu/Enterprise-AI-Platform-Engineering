@@ -1,0 +1,9 @@
+{
+  "matrix_version": "1.0",
+  "roles": {
+    "viewer": {"tools": [], "classifications": ["public"], "secrets": false},
+    "analyst": {"tools": ["lookup_ticket", "calculate_sla_credit"], "classifications": ["public", "internal"], "secrets": false},
+    "operator": {"tools": ["lookup_ticket", "calculate_sla_credit", "scale_service_replicas"], "classifications": ["public", "internal"], "secrets": true},
+    "admin": {"tools": ["lookup_ticket", "calculate_sla_credit", "scale_service_replicas", "read_secret"], "classifications": ["public", "internal", "restricted"], "secrets": true}
+  }
+}

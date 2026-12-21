@@ -1,7 +1,3 @@
-# Recovery Runbook — Security & Governance
+# Recovery Runbook — Phase 10 (`10-security-governance`)
 
-> **Question answered:** How do we restore normal operations?
-
-## Overview
-
-_To be completed during `phase/10-security-governance`._
+See [13-recovery-runbook.md](13-recovery-runbook.md) for policy engine outage and LocalStack Secrets Manager / KMS recovery verification steps.

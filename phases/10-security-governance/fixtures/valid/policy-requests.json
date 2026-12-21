@@ -1,0 +1,19 @@
+[
+  {
+    "tenant_id": "acme-fin",
+    "actor_id": "analyst-01",
+    "role": "analyst",
+    "action": "invoke_tool",
+    "tool_name": "lookup_ticket",
+    "data_classification": "internal",
+    "prompt_text": "Inspect ticket INC-1042"
+  },
+  {
+    "tenant_id": "acme-fin",
+    "actor_id": "admin-01",
+    "role": "admin",
+    "action": "read_document",
+    "data_classification": "restricted",
+    "prompt_text": "Summarize quarterly security audit report"
+  }
+]

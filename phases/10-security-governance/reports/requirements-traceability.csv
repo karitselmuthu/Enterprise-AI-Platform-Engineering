@@ -1,0 +1,9 @@
+requirement_id,description,test_file,status
+FR-10-001,Identity tenant/actor/role validation,tests/security/test_rbac_and_injections.py,PASSED
+FR-10-002,RBAC tool and data classification allowlists,tests/security/test_rbac_and_injections.py,PASSED
+FR-10-003,Prompt injection and input length guardrails,tests/edge_cases/test_guardrail_boundaries.py,PASSED
+FR-10-004,Output PII and credential token redaction,tests/unit/test_policy_and_guardrails.py,PASSED
+FR-10-005,Scoped KMS and secret prefix access control,tests/integration/test_security_api.py,PASSED
+FR-10-006,Fail-closed 503 enforcement on outages,tests/failure_injection/test_fail_closed_outages.py,PASSED
+FR-10-007,Zero-secret sanitized audit log,tests/integration/test_security_api.py,PASSED
+NFR-10-001,Policy and guardrail P95 latency < 20ms,tests/performance/test_guardrail_latency.py,PASSED

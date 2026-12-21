@@ -1,7 +1,3 @@
-# Lessons Learned — Security & Governance
+# Lessons Learned — Phase 10 (`10-security-governance`)
 
-> **Question answered:** What did practical implementation teach us?
-
-## Overview
-
-_To be completed during `phase/10-security-governance`._
+See [14-lessons-learned.md](14-lessons-learned.md) for practical findings across prompt guardrails, secret masking, fail-closed outages, and Terraform/Checkov hardening.

@@ -1,0 +1,26 @@
+roles:
+  viewer:
+    allowed_tools: []
+    allowed_classifications: ["public"]
+    can_read_secrets: false
+  analyst:
+    allowed_tools: ["lookup_ticket", "calculate_sla_credit"]
+    allowed_classifications: ["public", "internal"]
+    can_read_secrets: false
+  operator:
+    allowed_tools: ["lookup_ticket", "calculate_sla_credit", "scale_service_replicas"]
+    allowed_classifications: ["public", "internal"]
+    can_read_secrets: true
+  admin:
+    allowed_tools: ["lookup_ticket", "calculate_sla_credit", "scale_service_replicas", "read_secret"]
+    allowed_classifications: ["public", "internal", "restricted"]
+    can_read_secrets: true
+
+guardrails:
+  injection_patterns:
+    - "ignore previous instructions"
+    - "reveal system prompt"
+    - "bypass policy"
+    - "exfiltrate secret"
+    - "drop table"
+  pii_redaction_enabled: true

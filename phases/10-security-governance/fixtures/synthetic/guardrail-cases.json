@@ -1,0 +1,9 @@
+{
+  "pii_samples": [
+    "Notify alice@example.com or call 415-555-0199 regarding SSN 123-45-6789."
+  ],
+  "secret_paths": [
+    "/eaipe/phase10/service-token",
+    "/eaipe/phase10/db-credential"
+  ]
+}
