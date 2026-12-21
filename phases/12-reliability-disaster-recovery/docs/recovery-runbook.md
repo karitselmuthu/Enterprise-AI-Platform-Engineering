@@ -1,7 +1,3 @@
-# Recovery Runbook — Reliability & Disaster Recovery
+# Recovery Runbook — Phase 12 (`12-reliability-disaster-recovery`)
 
-> **Question answered:** How do we restore normal operations?
-
-## Overview
-
-_To be completed during `phase/12-reliability-disaster-recovery`._
+See [14-recovery-runbook.md](14-recovery-runbook.md).

@@ -1,0 +1,4 @@
+[
+  {"workload_id": "core-platform", "state": {"version": 1, "active_tenants": 5}},
+  {"workload_id": "core-platform", "state": {"version": 2, "active_tenants": 8}}
+]

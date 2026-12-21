@@ -1,9 +1,4 @@
-# Failure Analysis — 12-reliability-disaster-recovery
+# Failure Analysis — Phase 12 (`12-reliability-disaster-recovery`)
 
-Record fault-injection experiments, observed failure behavior, blast radius, and corrective actions.
-
-## Scenario Log
-
-| ID | Injected Fault | Expected Behavior | Observed Behavior | Status |
-| :--- | :--- | :--- | :--- | :--- |
-| FI-01 | _TBD_ | _TBD_ | _TBD_ | Pending |
+- Tampered standby snapshot triggers `422 CHECKSUM_MISMATCH` cleanly without corrupting live `active_state`.
+- Simultaneous primary + secondary failure triggers `503 ALL_REGIONS_UNAVAILABLE` and `/ready -> unavailable`.
