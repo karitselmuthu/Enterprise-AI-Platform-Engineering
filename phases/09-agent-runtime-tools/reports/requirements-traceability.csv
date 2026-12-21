@@ -1,0 +1,11 @@
+requirement_id,description,test_file,status
+FR-001,Expose synthetic tool catalog and risk tiers,tests/integration/test_agent_loop_and_approval.py,PASSED
+FR-002,Execute zero/single/multi-tool runs to COMPLETED,tests/integration/test_agent_loop_and_approval.py,PASSED
+FR-003,Validate tool names and Pydantic argument schemas,tests/unit/test_registry_and_session_store.py,PASSED
+FR-004,Enforce max_steps and duplicate tool call limits,tests/edge_cases/test_loop_and_duplicate_bounds.py,PASSED
+FR-005,Pause consequential actions at AWAITING_APPROVAL until approved/rejected,tests/integration/test_agent_loop_and_approval.py,PASSED
+FR-006,Handle tool timeout and malformed output with bounded retries,tests/failure_injection/test_tool_and_planner_faults.py,PASSED
+FR-007,Interrupt and resume from saved checkpoint cleanly,tests/recovery/test_interrupt_resume_and_recovery.py,PASSED
+FR-008,Readiness probes and planner outage 503 handling,tests/failure_injection/test_tool_and_planner_faults.py,PASSED
+NFR-005,Multi-tool run P95 latency < 50 ms,tests/performance/test_agent_latency.py,PASSED
+B-08,Inference router -> Agent Runtime fallback & outage contract,../../tests/boundary/test_08_inference_09_agent.py,PASSED

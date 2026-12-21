@@ -1,0 +1,4 @@
+{"tenant_id": "acme-fin", "goal": "Answer directly without tools what Phase 09 provides.", "expected_tools": 0, "expected_status": "COMPLETED"}
+{"tenant_id": "acme-fin", "goal": "Lookup ticket INC-1042 status.", "expected_tools": 1, "expected_status": "COMPLETED"}
+{"tenant_id": "acme-fin", "goal": "Check ticket INC-1042 and compute SLA credit.", "expected_tools": 2, "expected_status": "COMPLETED"}
+{"tenant_id": "acme-fin", "goal": "Scale inference-api to 4 replicas.", "expected_tools": 0, "expected_status": "AWAITING_APPROVAL"}

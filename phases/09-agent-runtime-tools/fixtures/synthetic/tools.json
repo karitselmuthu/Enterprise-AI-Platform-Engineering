@@ -1,0 +1,15 @@
+{
+  "scripted_faults": {
+    "unknown_tool": [
+      {"action_type": "CALL_TOOL", "tool_name": "delete_production_db", "args": {}}
+    ],
+    "invalid_args": [
+      {"action_type": "CALL_TOOL", "tool_name": "lookup_ticket", "args": {"ticket_id": "BAD-FORMAT"}}
+    ],
+    "duplicate_loop": [
+      {"action_type": "CALL_TOOL", "tool_name": "lookup_ticket", "args": {"ticket_id": "INC-1042"}},
+      {"action_type": "CALL_TOOL", "tool_name": "lookup_ticket", "args": {"ticket_id": "INC-1042"}},
+      {"action_type": "CALL_TOOL", "tool_name": "lookup_ticket", "args": {"ticket_id": "INC-1042"}}
+    ]
+  }
+}

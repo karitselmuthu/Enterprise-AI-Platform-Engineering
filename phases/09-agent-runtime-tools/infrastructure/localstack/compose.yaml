@@ -5,7 +5,7 @@ services:
     ports:
       - "4566:4566"
     environment:
-      - SERVICES=lambda,stepfunctions,dynamodb,logs
+      - SERVICES=dynamodb,logs,lambda,iam
       - AWS_DEFAULT_REGION=us-east-1
       - EAGER_SERVICE_LOADING=0
     mem_limit: 1024m
