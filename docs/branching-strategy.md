@@ -13,7 +13,10 @@
 | `phase/08-model-inference-routing` | Phase 08 development (`Merged` -> `v0.8.0-phase-08`) |
 | `phase/09-agent-runtime-tools` | Phase 09 development (`Merged` -> `v0.9.0-phase-09`) |
 | `phase/10-security-governance` | Phase 10 development (`Local Validated` -> `v0.10.0-phase-10`) |
-| `phase/<XX>-<layer-name>` | Subsequent phase development (`11`–`17`) |
+| `phase/11-observability-agentops` | Phase 11 development (`Local Validated` -> `v0.11.0-phase-11`) |
+| `phase/12-reliability-disaster-recovery` | Phase 12 development (`Local Validated` -> `v0.12.0-phase-12`) |
+| `phase/13-finops` | Phase 13 development (`Local Validated` -> `v0.13.0-phase-13`) |
+| `phase/<XX>-<layer-name>` | Subsequent deferred phase development (`14`–`17`) |
 
 ## Workflow
 

@@ -1,7 +1,3 @@
-# Cost Analysis — FinOps & Cost Controls
+# Cost Analysis — Phase 13 (`13-finops`)
 
-> **Question answered:** What is the operational cost?
-
-## Overview
-
-_To be completed during `phase/13-finops`._
+See [15-cost-analysis.md](15-cost-analysis.md).

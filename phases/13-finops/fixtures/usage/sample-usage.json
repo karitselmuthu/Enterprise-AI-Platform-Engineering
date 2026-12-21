@@ -1,0 +1,22 @@
+[
+  {
+    "correlation_id": "corr-usage-1",
+    "tenant_id": "acme-fin",
+    "workload": "rag-qa",
+    "environment": "local",
+    "model_id": "balanced-std",
+    "input_tokens": 1000,
+    "output_tokens": 500,
+    "compute_seconds": 0.5
+  },
+  {
+    "correlation_id": "corr-usage-2",
+    "tenant_id": "acme-fin",
+    "workload": "agent-ops",
+    "environment": "local",
+    "model_id": "fast-lite",
+    "input_tokens": 2000,
+    "output_tokens": 1000,
+    "compute_seconds": 0.2
+  }
+]

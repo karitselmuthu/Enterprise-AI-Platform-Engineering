@@ -48,5 +48,17 @@ Each completed phase registers its exposed request, response, error, and header 
 - **Security, guardrail & secret endpoints:** `POST /policies/evaluate` (`PolicyEvaluateRequest`), `POST /guardrails/input` (`InputGuardrailRequest`), `POST /guardrails/output` (`OutputGuardrailRequest`), `POST /secrets/read` (`SecretAccessRequest`), `GET /audit/logs`, `POST /admin/toggle-outage` (`ToggleOutageRequest`).
 - **RBAC, redaction & fail-closed contract:** Evaluates identity (`MISSING_IDENTITY`), role allowlists for tools (`TOOL_NOT_PERMITTED`) and classifications (`CLASSIFICATION_DENIED`), prompt bounds and injection rules (`INPUT_TOO_LARGE` / `PROMPT_INJECTION_DETECTED`), output PII & secret marker redaction (`email`, `ssn`, `phone`, `secret_token`), secret prefix scoping (`403 SECRET_ACCESS_DENIED`), and fail-closed HTTP `503` outages (`POLICY_ENGINE_UNAVAILABLE` / `SECRETS_BACKEND_UNAVAILABLE`) with zero-secret sanitized audit logs.
 
-## Planned Contracts (Updated Upon Phase Completion)
-- **Phases 11–13:** Observability/trace export, DR failover, and FinOps token/cost attribution records.
+### Phase 11 — `11-observability-agentops`
+- **Telemetry & evaluation endpoints:** `POST /telemetry/traces` (`TraceEventRequest`), `GET /telemetry/traces`, `POST /telemetry/exporter/toggle` (`ExporterToggleRequest`), `POST /prompts/register`, `POST /evaluations/run` (`EvaluationRequest`), `GET /metrics`.
+- **Correlation, redaction & LLMOps contract:** Scrubs credential keys (`authorization`, `token`, `secret`) and regex PII/API keys before trace persistence; buffers up to `buffer_max_events` during exporter outages and flushes FIFO upon recovery; rejects unknown prompt versions (`400 UNKNOWN_PROMPT_VERSION`) and flags scores below `min_eval_score` (`regression_detected=true`).
+
+### Phase 12 — `12-reliability-disaster-recovery`
+- **Reliability & DR endpoints:** `GET /dr/status`, `POST /dr/snapshots`, `POST /dr/probe`, `POST /dr/snapshots/corrupt`, `POST /dr/recover` (`RecoverRequest`).
+- **Failover & verified recovery contract:** Fails over `primary -> secondary` after `failover_threshold` consecutive failed probes (`503 ALL_REGIONS_UNAVAILABLE` if both fail); rejects corrupted backups via SHA-256 verification (`422 CHECKSUM_MISMATCH`); verifies restored state within `rto_seconds` (`5.0s`) and `rpo_seconds` (`1.0s`).
+
+### Phase 13 — `13-finops`
+- **FinOps endpoints:** `POST /finops/usage` (`CostRecordRequest`), `GET /finops/records`, `POST /finops/budgets`, `GET /finops/budgets/{tenant_id}`, `GET /finops/summary`, `POST /finops/admin/toggle-outage`.
+- **Attribution & budget threshold contract:** Enforces `tenant_id`, `workload`, `environment` allocation tags (`422 MISSING_COST_TAGS`); computes deterministic token + compute USD unit cost (`400 UNKNOWN_MODEL_RATE` on unpriced models); evaluates `OK`, `WARNING (>= 80%)`, and `EXCEEDED (> 100%)` with model optimization advice.
+
+## Active Integration Milestone
+All 13 core layer contracts (**Phases 01–13**) and Level-2 boundaries (**B-01..B-12**, **Gates A–D**) are defined and verified; consolidated full-platform **Gate E** (`Phase 14`) and **AI SDLC Gate F** (`Phase 15`) are next.

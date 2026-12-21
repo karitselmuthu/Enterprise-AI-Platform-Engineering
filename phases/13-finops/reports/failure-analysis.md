@@ -1,9 +1,5 @@
-# Failure Analysis — 13-finops
+# Failure Analysis — Phase 13 (`13-finops`)
 
-Record fault-injection experiments, observed failure behavior, blast radius, and corrective actions.
-
-## Scenario Log
-
-| ID | Injected Fault | Expected Behavior | Observed Behavior | Status |
-| :--- | :--- | :--- | :--- | :--- |
-| FI-01 | _TBD_ | _TBD_ | _TBD_ | Pending |
+- Missing mandatory allocation tags reject with `422 MISSING_COST_TAGS`.
+- Unknown model pricing rejects with `400 UNKNOWN_MODEL_RATE`.
+- Collector outage triggers `503 FINOPS_BACKEND_UNAVAILABLE` on writes while keeping budget evaluation reads operational.
