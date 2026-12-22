@@ -28,4 +28,4 @@ This report tracks Level-2 boundary tests (`B-01..B-12`, `Gates A–D`) and cons
 | ID / Gate | Scope | Current Status | Notes |
 | :--- | :--- | :---: | :--- |
 | **Gate E (Phase 14)** | Full 13-layer end-to-end integration (`local` suite + scoped LocalStack/Terraform posture) | **PASSED** | `11/11` Gate E tests (`95%` cov) + `13`-layer `smoke-test.sh` + `16/16` boundary/Gates A–D passed; live Bedrock/OpenSearch/ElastiCache/GuardDuty deferred to AWS Sandbox |
-| **Gate F (Phase 15)** | AI SDLC application integration | **Queued (Phase 15)** | Runs after Gate E completion |
+| **Gate F (Phase 15)** | Closed-loop AI SDLC application integration (`triage` with `ordering.py` -> `architect` -> `coder` -> `qa` -> `release` -> `sre`) over Phases `01`–`14` | **PASSED** | `15/15` Gate F tests (`93%` cov) + 6-stage `smoke-test.sh` + `16/16` boundary regression passed; QA eval & FinOps blocks + `--sre-review` loop verified |

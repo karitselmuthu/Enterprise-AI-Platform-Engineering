@@ -1,0 +1,15 @@
+requirement_id,description,test_file,test_case,status
+FR-15-001,Code-owned Work Intake ordering (duplicates/readiness/cycles/topological ranks),tests/unit/test_triage_ordering.py,test_ordering_fixes_dependents_duplicates_cycles_and_urgency,PASSED
+FR-15-001,300-trial randomized DAG and cycle ordering invariants,tests/unit/test_triage_ordering.py,test_random_registers_always_satisfy_ordering_invariants,PASSED
+FR-15-002,Empty table guard + register SHA-256 tamper protection,tests/unit/test_triage_ordering.py,test_ordering_guards_empty_table_and_unjudgeable_rows,PASSED
+FR-15-002,Triage endpoint detects tampered issue register,tests/integration/test_gate_f_ai_sdlc.py,test_triage_endpoint_detects_tampered_register,PASSED
+FR-15-003,Screen untrusted backlog payloads for prompt injection and vague criteria,tests/edge_cases/test_gate_f_edge_cases.py,test_prompt_injection_and_vague_acceptance_blocked,PASSED
+FR-15-004,Closed-loop triage..sre Gate F flow + approval pause across 01-14,tests/integration/test_gate_f_ai_sdlc.py,test_gate_f_closed_loop_pipeline_and_sre_feedback,PASSED
+FR-15-005,Block release on QA eval regression model outage or policy outage,tests/failure_injection/test_gate_f_faults.py,test_qa_eval_regression_and_layer_outages_block_safely,PASSED
+FR-15-005,Block release on invalid JWT or FinOps EXCEEDED budget,tests/negative/test_gate_f_denials.py,test_invalid_jwt_and_finops_budget_block_release,PASSED
+FR-15-006,Closed-loop SRE incident follow-up held at Needs detail first,tests/integration/test_gate_f_ai_sdlc.py,test_gate_f_closed_loop_pipeline_and_sre_feedback,PASSED
+NFR-15-001,End-to-end Gate F P95 latency < 350ms,tests/performance/test_gate_f_latency.py,test_gate_f_end_to_end_p95_under_350ms,PASSED
+NFR-15-002,Deterministic ordering eliminates extra LLM repair passes,tests/integration/test_gate_f_ai_sdlc.py,test_gate_f_closed_loop_pipeline_and_sre_feedback,PASSED
+NFR-15-003,Zero unredacted JWTs or PII in SDLC summaries or traces,tests/security/test_gate_f_privacy.py,test_jwt_and_pii_never_leak_in_sdlc_outputs_or_traces,PASSED
+NFR-15-004,100% correlation continuity across triage..sre,tests/integration/test_gate_f_ai_sdlc.py,test_gate_f_closed_loop_pipeline_and_sre_feedback,PASSED
+NFR-15-005,Orchestrator and CodeBuild resource bounds (<= 512MB local),tests/unit/test_triage_ordering.py,test_settings_load_and_reject_invalid_eval_score,PASSED

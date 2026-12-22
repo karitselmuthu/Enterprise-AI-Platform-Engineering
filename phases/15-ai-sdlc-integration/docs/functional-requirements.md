@@ -1,0 +1,10 @@
+# Step 03 — Functional Requirements (`15-ai-sdlc-integration` — Gate F)
+
+| ID | Requirement | Observable Pass Condition |
+| :--- | :--- | :--- |
+| `FR-15-001` | Run `triage` (`import -> readiness -> prioritize -> scope`) with code-owned `ordering.py` invariants | Duplicate rows dropped, non-`Ready` issues moved to `Needs detail first`, dependency cycles marked `Needs detail first` with PO question, dependents never ranked above prerequisites, all edits logged under `## Corrections made by code` |
+| `FR-15-002` | Detect empty/malformed triage drafts vs. pure ordering errors and prevent `issues.json` register tampering | Pure order/rule drafts complete in `1` model pass (`repair_needed=false`); changed `register_sha256` halts `scope` with `REGISTER_TAMPERED` |
+| `FR-15-003` | Screen untrusted issue text via Phase `10` guardrails and ingress JWT via Phase `01` | Prompt-injection strings in backlog CSV/JSON fail closed (`PROMPT_INJECTION_DETECTED`) before reaching Phase `07`/`08` |
+| `FR-15-004` | Execute full `triage -> architect -> coder -> qa -> release -> sre` Gate F flow across Phases `01`–`14` | Returns `COMPLETED` (with `approve_release=true`) or pauses at `AWAITING_APPROVAL`, preserves `correlation_id`, persists state (`04`), grounds specs (`07`), routes inference (`08`), runs agent tools (`09`), records telemetry (`11`), DR snapshot (`12`), and FinOps usage (`13`) |
+| `FR-15-005` | Enforce QA quality, policy, and FinOps release gates (`Gate F` blocks on failures) | `eval_score < min_eval_score` (`regression_detected=true`), policy outage, or FinOps `BUDGET_EXCEEDED` blocks release (`RELEASE_BLOCKED_*`), triggers zero `release.promoted` events |
+| `FR-15-006` | Support closed-loop SRE incident review feedback into `triage --sre-review` | `POST /sdlc/sre/incident-review` records `incident-review.md`, emits idempotent event (`05`), imports follow-up lacking acceptance criteria -> `readiness` scores `Not ready` -> `ordering.py` forces `Needs detail first` and excludes from `approved_scope` |

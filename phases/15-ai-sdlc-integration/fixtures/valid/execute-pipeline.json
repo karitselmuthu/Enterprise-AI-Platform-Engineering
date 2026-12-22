@@ -1,0 +1,32 @@
+{
+  "tenant_id": "acme-fin",
+  "actor_id": "sdlc-lead-01",
+  "role": "analyst",
+  "release_target": "service-request-v1.5.0",
+  "issues": [
+    {
+      "id": "SHOP-1",
+      "title": "Guest checkout",
+      "description": "Let a visitor buy without creating an account using email and card details.",
+      "acceptance": "Visitor completes payment without an account; receipt sent within 60s.",
+      "scope": "Checkout page only",
+      "dependencies": [],
+      "requester": "Head of Growth"
+    },
+    {
+      "id": "SHOP-2",
+      "title": "Saved carts",
+      "description": "Keep a signed-in customer cart across devices for 30 days.",
+      "acceptance": "Cart survives sign-out; cart expires after 30 days.",
+      "scope": "Cart service only",
+      "dependencies": ["SHOP-1"],
+      "requester": "Head of Growth"
+    }
+  ],
+  "proposed_rows": [
+    ["1", "SHOP-2", "Start now", "High customer retention", "SHOP-1", "-"],
+    ["2", "SHOP-1", "Start now", "Checkout foundation", "none", "-"]
+  ],
+  "approve_release": true,
+  "correlation_id": "corr-gate-f-fixture-001"
+}
