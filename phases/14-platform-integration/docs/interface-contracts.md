@@ -60,5 +60,13 @@ Each completed phase registers its exposed request, response, error, and header 
 - **FinOps endpoints:** `POST /finops/usage` (`CostRecordRequest`), `GET /finops/records`, `POST /finops/budgets`, `GET /finops/budgets/{tenant_id}`, `GET /finops/summary`, `POST /finops/admin/toggle-outage`.
 - **Attribution & budget threshold contract:** Enforces `tenant_id`, `workload`, `environment` allocation tags (`422 MISSING_COST_TAGS`); computes deterministic token + compute USD unit cost (`400 UNKNOWN_MODEL_RATE` on unpriced models); evaluates `OK`, `WARNING (>= 80%)`, and `EXCEEDED (> 100%)` with model optimization advice.
 
+### Phase 14 — `14-platform-integration` (`Gate E`)
+- **Platform integration endpoints (`:8014`):** `POST /platform/execute` (`PlatformExecuteRequest`), `GET /platform/status` (`PlatformStatusResponse`), `POST /platform/faults/toggle` (`TogglePlatformFaultRequest`).
+- **End-to-end Gate E contract:** Composes Phases `01`–`13` in-process via `PlatformRuntime`, preserving `X-Correlation-Id`, enforcing fail-closed ingress (`01`) and guardrails (`10`) before workflow/data (`03/02 -> 04/05/06`) and AI runtime (`07 -> 08 -> 09`), sanitizing egress, attributing FinOps spend (`13`), and recording DR snapshots (`12`) + redacted telemetry/evals (`11`).
+
+### Phase 15 — `15-ai-sdlc-integration` (`Gate F`)
+- **AI SDLC endpoints (`:8015`):** `POST /sdlc/triage/run` (`SdlcTriageRequest`), `POST /sdlc/pipeline/execute` (`SdlcExecuteRequest`), `POST /sdlc/sre/incident-review` (`SdlcIncidentReviewRequest`), `GET /sdlc/status`, `POST /sdlc/faults/toggle`.
+- **Gate F closed-loop contract:** Connects deterministic Work Intake (`import` SHA-256 -> `readiness` -> code-owned `ordering.py` -> `scope`) through `architect` (`07/08`), `coder` (`09`), `qa` (`10/11/13` blocking on eval regression `< min_eval_score` or `EXCEEDED` FinOps budget), `release` (`AWAITING_APPROVAL` gate + `03/05/12`), and `sre` (`--sre-review` feeding follow-ups without acceptance criteria back to `Needs detail first`).
+
 ## Active Integration Milestone
-All 13 core layer contracts (**Phases 01–13**) and Level-2 boundaries (**B-01..B-12**, **Gates A–D**) are defined and verified; consolidated full-platform **Gate E** (`Phase 14`) and **AI SDLC Gate F** (`Phase 15`) are next.
+Core layer contracts (**Phases 01–13**), Level-2 boundaries (**B-01..B-12**, **Gates A–D**), consolidated **Gate E** (`Phase 14`), and **AI SDLC Gate F** (`Phase 15`) are defined and verified; Phases `16`–`17` remain queued next.

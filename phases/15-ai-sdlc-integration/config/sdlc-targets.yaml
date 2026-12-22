@@ -1,0 +1,16 @@
+sdlc:
+  environment: local
+  host: 127.0.0.1
+  port: 8015
+  default_tenant_id: acme-fin
+  default_actor_id: sdlc-lead-01
+  default_role: analyst
+  default_workload: ai-sdlc-gate-f
+  prompt_version: prompt-v1.2
+  require_release_approval: true
+
+targets:
+  min_eval_score: 0.70
+  e2e_p95_latency_ms: 350.0
+  memory_limit_mb: 512
+  cpu_limit: 0.75

@@ -1,0 +1,17 @@
+services:
+  ai-sdlc-gate-f:
+    build:
+      context: ../..
+      dockerfile: phases/15-ai-sdlc-integration/Dockerfile
+    container_name: eaipe-15-ai-sdlc-integration
+    ports:
+      - "8015:8015"
+    environment:
+      - PLATFORM_ENV=local
+      - SDLC_HOST=0.0.0.0
+      - SDLC_PORT=8015
+    mem_limit: 512m
+    cpus: "0.75"
+    read_only: true
+    tmpfs:
+      - /tmp

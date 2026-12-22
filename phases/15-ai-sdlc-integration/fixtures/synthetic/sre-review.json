@@ -1,0 +1,10 @@
+{
+  "incident_review": {
+    "tenant_id": "acme-fin",
+    "incident_id": "INC-2048",
+    "summary": "Primary inference model latency spike triggered fallback chain during peak load.",
+    "impacted_phase": "08-model-inference-routing",
+    "follow_up_title": "Add automated circuit-breaker threshold alert for balanced-std",
+    "correlation_id": "corr-gate-f-sre-fixture"
+  }
+}
