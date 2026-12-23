@@ -1,0 +1,205 @@
+{
+  "Comment": "Phase 16 End-to-End Failure & Resilience Validation State Machine",
+  "StartAt": "ValidateAndReserve",
+  "States": {
+    "ValidateAndReserve": {
+      "Type": "Task",
+      "Resource": "${WorkerLambdaArn}",
+      "Parameters": {
+        "action": "validate_reserve",
+        "execution_id.$": "$.execution_id",
+        "candidate_id.$": "$.candidate_id",
+        "idempotency_key.$": "$.idempotency_key",
+        "correlation_id.$": "$.correlation_id",
+        "payload_sha256.$": "$.payload_sha256",
+        "caller_role.$": "$.caller_role",
+        "fault_scenario.$": "$.fault_scenario",
+        "fault_config.$": "$.fault_config",
+        "resumed.$": "$.resumed"
+      },
+      "ResultPath": "$.reserve_result",
+      "Catch": [
+        {
+          "ErrorEquals": ["AccessDeniedError"],
+          "ResultPath": "$.error_info",
+          "Next": "HandleAccessDenied"
+        },
+        {
+          "ErrorEquals": ["States.ALL"],
+          "ResultPath": "$.error_info",
+          "Next": "CompensateAndFail"
+        }
+      ],
+      "Next": "ExecutePipelineTask"
+    },
+    "ExecutePipelineTask": {
+      "Type": "Task",
+      "Resource": "${WorkerLambdaArn}",
+      "Parameters": {
+        "action": "execute_task",
+        "execution_id.$": "$.execution_id",
+        "candidate_id.$": "$.candidate_id",
+        "prompt_version.$": "$.prompt_version",
+        "model_version.$": "$.model_version",
+        "idempotency_key.$": "$.idempotency_key",
+        "correlation_id.$": "$.correlation_id",
+        "artifact_payload.$": "$.artifact_payload",
+        "evaluation_metrics.$": "$.evaluation_metrics",
+        "fault_scenario.$": "$.fault_scenario",
+        "fault_config.$": "$.fault_config",
+        "resumed.$": "$.resumed"
+      },
+      "ResultPath": "$.task_result",
+      "Retry": [
+        {
+          "ErrorEquals": ["TransientTaskError"],
+          "IntervalSeconds": 1,
+          "MaxAttempts": 2,
+          "BackoffRate": 2.0
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": ["AccessDeniedError"],
+          "ResultPath": "$.error_info",
+          "Next": "HandleAccessDenied"
+        },
+        {
+          "ErrorEquals": ["InterruptedExecutionError"],
+          "ResultPath": "$.error_info",
+          "Next": "HandleInterrupted"
+        },
+        {
+          "ErrorEquals": ["TransientTaskError"],
+          "ResultPath": "$.error_info",
+          "Next": "HandleRetriesExhausted"
+        },
+        {
+          "ErrorEquals": ["States.ALL"],
+          "ResultPath": "$.error_info",
+          "Next": "CompensateAndFail"
+        }
+      ],
+      "Next": "PersistArtifactToS3"
+    },
+    "PersistArtifactToS3": {
+      "Type": "Task",
+      "Resource": "${WorkerLambdaArn}",
+      "Parameters": {
+        "action": "persist_artifact",
+        "execution_id.$": "$.execution_id",
+        "candidate_id.$": "$.candidate_id",
+        "prompt_version.$": "$.prompt_version",
+        "model_version.$": "$.model_version",
+        "idempotency_key.$": "$.idempotency_key",
+        "correlation_id.$": "$.correlation_id",
+        "artifact_payload.$": "$.artifact_payload",
+        "fault_scenario.$": "$.fault_scenario",
+        "fault_config.$": "$.fault_config",
+        "task_result.$": "$.task_result"
+      },
+      "ResultPath": "$.artifact_result",
+      "Catch": [
+        {
+          "ErrorEquals": ["AccessDeniedError"],
+          "ResultPath": "$.error_info",
+          "Next": "HandleAccessDenied"
+        },
+        {
+          "ErrorEquals": ["StorageUnavailableError"],
+          "ResultPath": "$.error_info",
+          "Next": "CompensateAndFail"
+        },
+        {
+          "ErrorEquals": ["States.ALL"],
+          "ResultPath": "$.error_info",
+          "Next": "CompensateAndFail"
+        }
+      ],
+      "Next": "RecordFinalState"
+    },
+    "RecordFinalState": {
+      "Type": "Task",
+      "Resource": "${WorkerLambdaArn}",
+      "Parameters": {
+        "action": "record_state",
+        "execution_id.$": "$.execution_id",
+        "candidate_id.$": "$.candidate_id",
+        "idempotency_key.$": "$.idempotency_key",
+        "correlation_id.$": "$.correlation_id",
+        "task_result.$": "$.task_result",
+        "artifact_result.$": "$.artifact_result"
+      },
+      "End": true
+    },
+    "HandleInterrupted": {
+      "Type": "Task",
+      "Resource": "${WorkerLambdaArn}",
+      "Parameters": {
+        "action": "record_interrupted",
+        "execution_id.$": "$.execution_id",
+        "candidate_id.$": "$.candidate_id",
+        "idempotency_key.$": "$.idempotency_key",
+        "correlation_id.$": "$.correlation_id",
+        "error_info.$": "$.error_info"
+      },
+      "End": true
+    },
+    "HandleRetriesExhausted": {
+      "Type": "Task",
+      "Resource": "${WorkerLambdaArn}",
+      "Parameters": {
+        "action": "compensate_fail",
+        "reason_code": "RETRIES_EXHAUSTED",
+        "execution_id.$": "$.execution_id",
+        "candidate_id.$": "$.candidate_id",
+        "idempotency_key.$": "$.idempotency_key",
+        "correlation_id.$": "$.correlation_id",
+        "error_info.$": "$.error_info"
+      },
+      "Next": "FailRetriesExhausted"
+    },
+    "FailRetriesExhausted": {
+      "Type": "Fail",
+      "Error": "RETRIES_EXHAUSTED",
+      "Cause": "Task exhausted bounded Step Functions retry attempts"
+    },
+    "CompensateAndFail": {
+      "Type": "Task",
+      "Resource": "${WorkerLambdaArn}",
+      "Parameters": {
+        "action": "compensate_fail",
+        "reason_code": "ARTIFACT_STORAGE_FAILURE",
+        "execution_id.$": "$.execution_id",
+        "candidate_id.$": "$.candidate_id",
+        "idempotency_key.$": "$.idempotency_key",
+        "correlation_id.$": "$.correlation_id",
+        "error_info.$": "$.error_info"
+      },
+      "Next": "FailStorageOrTask"
+    },
+    "FailStorageOrTask": {
+      "Type": "Fail",
+      "Error": "ARTIFACT_STORAGE_FAILURE",
+      "Cause": "Artifact persistence failed and compensation rolled back partial release state"
+    },
+    "HandleAccessDenied": {
+      "Type": "Task",
+      "Resource": "${WorkerLambdaArn}",
+      "Parameters": {
+        "action": "handle_denied",
+        "execution_id.$": "$.execution_id",
+        "candidate_id.$": "$.candidate_id",
+        "idempotency_key.$": "$.idempotency_key",
+        "correlation_id.$": "$.correlation_id",
+        "error_info.$": "$.error_info"
+      },
+      "Next": "FailAccessDenied"
+    },
+    "FailAccessDenied": {
+      "Type": "Fail",
+      "Error": "ACCESS_DENIED",
+      "Cause": "IAM or permission check failed without retries"
+    }
+  }
+}

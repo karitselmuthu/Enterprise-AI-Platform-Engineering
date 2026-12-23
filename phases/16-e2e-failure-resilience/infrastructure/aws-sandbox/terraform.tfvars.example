@@ -1,0 +1,8 @@
+aws_region            = "ap-south-1"
+environment           = "sandbox"
+project_name          = "eaipe-p16-resilience"
+allow_fault_injection = true
+artifact_retention_days = 7
+log_retention_days    = 7
+monthly_budget_usd    = 15
+# budget_alert_emails = ["you@example.com"]
