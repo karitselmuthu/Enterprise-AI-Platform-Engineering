@@ -29,6 +29,7 @@ class _MockOpenSearchServer:
         self.requests: list[httpx.Request] = []
         self.force_status: int | None = None
         self.force_bulk_errors: bool = False
+        self.force_delete_failures_remaining: int = 0
         self.raise_connect_error: bool = False
 
     def handler(self, request: httpx.Request) -> httpx.Response:
@@ -60,6 +61,9 @@ class _MockOpenSearchServer:
             return httpx.Response(200, json={"acknowledged": True})
 
         if path.endswith("/_delete_by_query") and request.method == "POST":
+            if self.force_delete_failures_remaining > 0:
+                self.force_delete_failures_remaining -= 1
+                return httpx.Response(503, json={"error": "simulated delete timeout"})
             body = json.loads(request.content.decode("utf-8"))
             bool_q = body["query"]["bool"]
             filters = bool_q["filter"]
@@ -102,6 +106,22 @@ class _MockOpenSearchServer:
 
         if path.endswith("/_search"):
             body = json.loads(request.content.decode("utf-8"))
+            if body.get("size") == 0 and "aggs" in body:
+                filters = body["query"]["bool"]["filter"]
+                tenant_id = next(f["term"]["tenant_id"] for f in filters if "term" in f)
+                doc_ids = set(next(f["terms"]["doc_id"] for f in filters if "terms" in f))
+                max_by_doc: dict[str, int] = {}
+                for doc in self.docs.values():
+                    if doc["tenant_id"] == tenant_id and doc["doc_id"] in doc_ids:
+                        did = doc["doc_id"]
+                        ver = int(doc.get("doc_version", 1))
+                        if did not in max_by_doc or ver > max_by_doc[did]:
+                            max_by_doc[did] = ver
+                buckets = [
+                    {"key": did, "max_ver": {"value": max_ver}}
+                    for did, max_ver in sorted(max_by_doc.items())
+                ]
+                return httpx.Response(200, json={"aggregations": {"by_doc": {"buckets": buckets}}})
             knn_emb = body["query"]["knn"]["embedding"]
             filters = knn_emb["filter"]["bool"]["filter"]
             tenant_id = next(f["term"]["tenant_id"] for f in filters if "term" in f)
@@ -268,6 +288,42 @@ def test_opensearch_sigv4_bulk_search_tenant_acl_and_fail_closed() -> None:
     all_hits = index.search("acme-fin", q_vec, {"internal"}, top_k=5, min_similarity=0.05)
     low_scores = {c.chunk_id: s for c, s in all_hits}
     assert low_scores["acme-fin:doc-low:v1:c000"] == pytest.approx(0.10, abs=1e-3)
+
+    # Transient _delete_by_query failure recovers automatically on retry
+    doc_cls = _sample_chunk(
+        "acme-fin:doc-cls:v1:c000", doc_id="doc-cls", doc_version=1, classification="public"
+    )
+    index.upsert_document_chunks("acme-fin", "doc-cls", [doc_cls])
+    server.force_delete_failures_remaining = 2
+    doc_cls_v2 = _sample_chunk(
+        "acme-fin:doc-cls:v2:c000", doc_id="doc-cls", doc_version=2, classification="restricted"
+    )
+    assert index.upsert_document_chunks("acme-fin", "doc-cls", [doc_cls_v2]) == 1
+    assert server.force_delete_failures_remaining == 0
+
+    # If delete fails permanently after write, stale public v2-1 NEVER leaks across restart
+    doc_leak_v1 = _sample_chunk(
+        "acme-fin:doc-leak:v1:c000", doc_id="doc-leak", doc_version=1, classification="public"
+    )
+    index.upsert_document_chunks("acme-fin", "doc-leak", [doc_leak_v1])
+    server.force_delete_failures_remaining = 5
+    doc_leak_v2 = _sample_chunk(
+        "acme-fin:doc-leak:v2:c000", doc_id="doc-leak", doc_version=2, classification="restricted"
+    )
+    with pytest.raises(IndexUnavailableError):
+        index.upsert_document_chunks("acme-fin", "doc-leak", [doc_leak_v2])
+    server.force_delete_failures_remaining = 0
+
+    fresh_index = OpenSearchVectorIndex(cfg, http_client=client, credentials=creds)
+    public_hits = fresh_index.search("acme-fin", q_vec, {"public"}, top_k=5, min_similarity=0.5)
+    assert [c.doc_id for c, _ in public_hits] == []
+    restricted_hits = fresh_index.search(
+        "acme-fin", q_vec, {"restricted"}, top_k=5, min_similarity=0.5
+    )
+    assert [c.chunk_id for c, _ in restricted_hits] == [
+        "acme-fin:doc-cls:v2:c000",
+        "acme-fin:doc-leak:v2:c000",
+    ]
 
     server.raise_connect_error = True
     with pytest.raises(IndexUnavailableError):

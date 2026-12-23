@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import time
 from dataclasses import dataclass
 from datetime import datetime
 from threading import Lock
@@ -444,7 +445,7 @@ class OpenSearchVectorIndex:
             if resp.get("errors"):
                 raise IndexUnavailableError("OpenSearch bulk indexing reported item errors")
 
-        # Write-before-delete: purge stale chunks only after the new version commits
+        # Write-before-delete: retry stale-chunk purge and fail loudly if deletion stays incomplete
         bool_query: dict[str, Any] = {
             "filter": [
                 {"term": {"tenant_id": tenant_id}},
@@ -454,13 +455,30 @@ class OpenSearchVectorIndex:
         if new_ids:
             bool_query["must_not"] = [{"ids": {"values": new_ids}}]
         delete_query = {"query": {"bool": bool_query}}
-        del_resp = self._signed_request(
-            "POST",
-            f"/{index_name}/_delete_by_query?refresh=true&conflicts=proceed",
-            body=json.dumps(delete_query),
-            content_type="application/json",
-        )
-        stale_deleted = int(del_resp.get("deleted", 0))
+
+        stale_deleted = 0
+        last_err: Exception | None = None
+        for attempt in range(3):
+            try:
+                del_resp = self._signed_request(
+                    "POST",
+                    f"/{index_name}/_delete_by_query?refresh=true&conflicts=proceed",
+                    body=json.dumps(delete_query),
+                    content_type="application/json",
+                )
+                if del_resp.get("failures"):
+                    raise IndexUnavailableError(
+                        f"OpenSearch delete_by_query partial failures: {del_resp['failures']}"
+                    )
+                stale_deleted = int(del_resp.get("deleted", 0))
+                last_err = None
+                break
+            except IndexUnavailableError as exc:
+                last_err = exc
+                if attempt < 2:
+                    time.sleep(0.01 * (attempt + 1))
+        if last_err is not None:
+            raise last_err
 
         with self._lock:
             if new_ids:
@@ -468,6 +486,44 @@ class OpenSearchVectorIndex:
             else:
                 self._known_chunk_ids.pop(key, None)
         return stale_deleted
+
+    def _latest_doc_versions(
+        self, index_name: str, tenant_id: str, doc_ids: list[str]
+    ) -> dict[str, int]:
+        """Resolve latest doc_version across all classifications so stale versions cannot leak."""
+        if not doc_ids:
+            return {}
+        agg_query = {
+            "size": 0,
+            "query": {
+                "bool": {
+                    "filter": [
+                        {"term": {"tenant_id": tenant_id}},
+                        {"terms": {"doc_id": sorted(set(doc_ids))}},
+                    ]
+                }
+            },
+            "aggs": {
+                "by_doc": {
+                    "terms": {"field": "doc_id", "size": len(set(doc_ids))},
+                    "aggs": {"max_ver": {"max": {"field": "doc_version"}}},
+                }
+            },
+        }
+        resp = self._signed_request(
+            "POST",
+            f"/{index_name}/_search",
+            body=json.dumps(agg_query),
+            content_type="application/json",
+        )
+        buckets = resp.get("aggregations", {}).get("by_doc", {}).get("buckets", [])
+        latest: dict[str, int] = {}
+        for bucket in buckets:
+            did = str(bucket.get("key", ""))
+            max_val = bucket.get("max_ver", {}).get("value")
+            if did and max_val is not None:
+                latest[did] = int(max_val)
+        return latest
 
     def search(
         self,
@@ -523,6 +579,13 @@ class OpenSearchVectorIndex:
         )
 
         hits = resp.get("hits", {}).get("hits", [])
+        hit_doc_ids = [
+            str(h.get("_source", {}).get("doc_id", ""))
+            for h in hits
+            if h.get("_source", {}).get("doc_id")
+        ]
+        latest_versions = self._latest_doc_versions(index_name, tenant_id, hit_doc_ids)
+
         results: list[tuple[IndexedChunk, float]] = []
         for hit in hits:
             src = hit.get("_source", {})
@@ -533,6 +596,10 @@ class OpenSearchVectorIndex:
                 else raw_score
             )
             if src.get("tenant_id") != tenant_id:
+                continue
+            doc_id = str(src["doc_id"])
+            doc_ver = int(src.get("doc_version", 1))
+            if doc_id in latest_versions and doc_ver < latest_versions[doc_id]:
                 continue
             classification = src.get("classification")
             if classification not in allowed_classifications:

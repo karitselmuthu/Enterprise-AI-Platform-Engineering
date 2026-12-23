@@ -33,10 +33,20 @@ variable "reasoning_primary_model" {
   default = "reasoning-pro"
 }
 
-variable "bedrock_inference_profile_ids" {
-  type = list(string)
+variable "bedrock_foundation_model_ids" {
+  description = "Bedrock foundation model IDs permitted for direct invocation or cross-region inference profile backing"
+  type        = list(string)
   default = [
-    "apac.amazon.nova-micro-v1:0",
-    "apac.anthropic.claude-3-5-haiku-20241022-v1:0"
+    "amazon.nova-micro-v1:0",
+    "anthropic.claude-3-5-haiku-20241022-v1:0",
+    "anthropic.claude-haiku-4-5-20251001-v1:0",
+    "anthropic.claude-3-5-sonnet-20241022-v2:0",
+    "anthropic.claude-sonnet-4-20250514-v1:0",
   ]
+}
+
+variable "bedrock_inference_profile_ids" {
+  description = "Optional explicit Bedrock inference profile IDs; when empty, defaults to <geo>.<model> matching var.aws_region"
+  type        = list(string)
+  default     = []
 }

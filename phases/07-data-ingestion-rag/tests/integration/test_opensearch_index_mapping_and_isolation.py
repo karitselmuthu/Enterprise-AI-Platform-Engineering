@@ -121,6 +121,22 @@ class _CleanOpenSearchIndexSimulator:
                 )
 
             payload = json.loads(request.content.decode("utf-8"))
+            if payload.get("size") == 0 and "aggs" in payload:
+                filters = payload["query"]["bool"]["filter"]
+                tenant_id = next(f["term"]["tenant_id"] for f in filters if "term" in f)
+                doc_ids = set(next(f["terms"]["doc_id"] for f in filters if "terms" in f))
+                max_by_doc: dict[str, int] = {}
+                for doc in self.docs[index_name].values():
+                    if doc["tenant_id"] == tenant_id and doc["doc_id"] in doc_ids:
+                        did = doc["doc_id"]
+                        ver = int(doc.get("doc_version", 1))
+                        if did not in max_by_doc or ver > max_by_doc[did]:
+                            max_by_doc[did] = ver
+                buckets = [
+                    {"key": did, "max_ver": {"value": max_ver}}
+                    for did, max_ver in sorted(max_by_doc.items())
+                ]
+                return httpx.Response(200, json={"aggregations": {"by_doc": {"buckets": buckets}}})
             min_score = float(payload.get("min_score", 0.0))
             knn_emb = payload.get("query", {}).get("knn", {}).get("embedding")
             if not knn_emb or "filter" not in knn_emb:

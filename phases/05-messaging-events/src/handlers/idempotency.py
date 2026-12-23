@@ -462,7 +462,7 @@ class DynamoDBIdempotencyStore:
             self._client = client
         else:
             kwargs: dict[str, Any] = {"region_name": settings.aws_region}
-            if settings.environment == "localstack":
+            if settings.environment in {"local", "localstack"}:
                 kwargs["endpoint_url"] = settings.localstack_endpoint
             self._client = boto3.client("dynamodb", **kwargs)
 
@@ -560,7 +560,6 @@ class DynamoDBIdempotencyStore:
                     ":ttl": {"N": str(retention_ttl)},
                 },
             )
-            self._increment_outcomes_counter()
         except (ClientError, BotoCoreError) as exc:
             raise IdempotencyStoreUnavailableError(
                 f"DynamoDB mark_succeeded failed: {exc}"
@@ -603,10 +602,64 @@ class DynamoDBIdempotencyStore:
         return bool(item and item.get("status", {}).get("S") == "SUCCEEDED")
 
     def outcome_count(self) -> int:
-        item = self._get_record(self._META_PK)
-        if not item:
-            return 0
-        return int(item.get("outcomes_applied", {}).get("N", "0"))
+        """Count active SUCCEEDED records via status-index GSI without split-brain drift."""
+        now_s = str(int(time.time()))
+        query_kwargs: dict[str, Any] = {
+            "TableName": self._table,
+            "IndexName": "status-index",
+            "KeyConditionExpression": "#st = :succ",
+            "FilterExpression": "attribute_not_exists(ttl_epoch) OR ttl_epoch > :now",
+            "ExpressionAttributeNames": {"#st": "status"},
+            "ExpressionAttributeValues": {":succ": {"S": "SUCCEEDED"}, ":now": {"N": now_s}},
+            "Select": "COUNT",
+        }
+        total = 0
+        try:
+            while True:
+                resp = self._client.query(**query_kwargs)
+                total += int(resp.get("Count", 0))
+                last_key = resp.get("LastEvaluatedKey")
+                if not last_key:
+                    break
+                query_kwargs["ExclusiveStartKey"] = last_key
+            return total
+        except ClientError as exc:
+            code = exc.response.get("Error", {}).get("Code", "")
+            if code not in {"ValidationException", "ResourceNotFoundException"}:
+                raise IdempotencyStoreUnavailableError(
+                    f"DynamoDB outcome_count query failed: {exc}"
+                ) from exc
+        except BotoCoreError as exc:
+            raise IdempotencyStoreUnavailableError(
+                f"DynamoDB outcome_count query failed: {exc}"
+            ) from exc
+
+        # Fallback for legacy tables without status-index GSI
+        return self._scan_active_outcome_count(now_s)
+
+    def _scan_active_outcome_count(self, now_s: str) -> int:
+        scan_kwargs: dict[str, Any] = {
+            "TableName": self._table,
+            "FilterExpression": (
+                "#st = :succ AND (attribute_not_exists(ttl_epoch) OR ttl_epoch > :now)"
+            ),
+            "ExpressionAttributeNames": {"#st": "status"},
+            "ExpressionAttributeValues": {":succ": {"S": "SUCCEEDED"}, ":now": {"N": now_s}},
+            "Select": "COUNT",
+            "ConsistentRead": True,
+        }
+        total = 0
+        while True:
+            try:
+                resp = self._client.scan(**scan_kwargs)
+            except (ClientError, BotoCoreError) as exc:
+                raise IdempotencyStoreUnavailableError(f"DynamoDB scan failed: {exc}") from exc
+            total += int(resp.get("Count", len(resp.get("Items", []))))
+            last_key = resp.get("LastEvaluatedKey")
+            if not last_key:
+                break
+            scan_kwargs["ExclusiveStartKey"] = last_key
+        return total
 
     def duplicates_prevented(self) -> int:
         item = self._get_record(self._META_PK)
@@ -656,17 +709,6 @@ class DynamoDBIdempotencyStore:
                 TableName=self._table,
                 Key={"pk": {"S": self._META_PK}},
                 UpdateExpression="ADD duplicates_prevented :one",
-                ExpressionAttributeValues={":one": {"N": "1"}},
-            )
-        except (ClientError, BotoCoreError):
-            pass
-
-    def _increment_outcomes_counter(self) -> None:
-        try:
-            self._client.update_item(
-                TableName=self._table,
-                Key={"pk": {"S": self._META_PK}},
-                UpdateExpression="ADD outcomes_applied :one",
                 ExpressionAttributeValues={":one": {"N": "1"}},
             )
         except (ClientError, BotoCoreError):

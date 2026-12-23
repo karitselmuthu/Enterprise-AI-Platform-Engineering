@@ -60,6 +60,19 @@ resource "aws_dynamodb_table" "idempotency_ledger" {
     type = "S"
   }
 
+  attribute {
+    name = "status"
+    type = "S"
+  }
+
+  global_secondary_index {
+    name               = "status-index"
+    hash_key           = "status"
+    range_key          = "pk"
+    projection_type    = "INCLUDE"
+    non_key_attributes = ["ttl_epoch"]
+  }
+
   ttl {
     attribute_name = "ttl_epoch"
     enabled        = true
@@ -114,9 +127,13 @@ resource "aws_iam_role_policy" "worker_least_privilege" {
           "dynamodb:PutItem",
           "dynamodb:UpdateItem",
           "dynamodb:GetItem",
+          "dynamodb:Query",
           "dynamodb:Scan"
         ]
-        Resource = aws_dynamodb_table.idempotency_ledger.arn
+        Resource = [
+          aws_dynamodb_table.idempotency_ledger.arn,
+          "${aws_dynamodb_table.idempotency_ledger.arn}/index/*"
+        ]
       },
       {
         Effect = "Allow"

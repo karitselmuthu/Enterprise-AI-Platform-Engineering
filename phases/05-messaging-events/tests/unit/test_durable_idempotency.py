@@ -7,6 +7,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
+from unittest.mock import MagicMock, patch
 
 import pytest
 from application.main import create_messaging_app
@@ -259,6 +260,7 @@ def test_dynamodb_idempotency_store_conditional_claims_and_ttl_semantics() -> No
         def __init__(self) -> None:
             self.items: dict[str, dict[str, Any]] = {}
             self.scan_calls: int = 0
+            self.query_calls: int = 0
 
         def put_item(self, **kwargs):
             item = kwargs["Item"]
@@ -283,11 +285,6 @@ def test_dynamodb_idempotency_store_conditional_claims_and_ttl_semantics() -> No
                 meta = self.items.setdefault(pk, {"pk": {"S": pk}})
                 cur = int(meta.get("duplicates_prevented", {}).get("N", "0"))
                 meta["duplicates_prevented"] = {"N": str(cur + 1)}
-                return {}
-            if "ADD outcomes_applied" in expr:
-                meta = self.items.setdefault(pk, {"pk": {"S": pk}})
-                cur = int(meta.get("outcomes_applied", {}).get("N", "0"))
-                meta["outcomes_applied"] = {"N": str(cur + 1)}
                 return {}
             existing = self.items[pk]
             vals = kwargs["ExpressionAttributeValues"]
@@ -319,6 +316,23 @@ def test_dynamodb_idempotency_store_conditional_claims_and_ttl_semantics() -> No
             item = self.items.get(pk)
             return {"Item": dict(item)} if item else {}
 
+        def query(self, **kwargs):
+            self.query_calls += 1
+            assert kwargs["IndexName"] == "status-index"
+            assert "ConsistentRead" not in kwargs
+            now_val = int(kwargs["ExpressionAttributeValues"][":now"]["N"])
+            active = [
+                dict(v)
+                for v in self.items.values()
+                if v.get("status", {}).get("S") == "SUCCEEDED"
+                and ("ttl_epoch" not in v or int(v["ttl_epoch"]["N"]) > now_val)
+            ]
+            if len(active) > 1 and "ExclusiveStartKey" not in kwargs:
+                return {"Count": 1, "LastEvaluatedKey": {"pk": active[0]["pk"]}}
+            if "ExclusiveStartKey" in kwargs:
+                return {"Count": len(active) - 1}
+            return {"Count": len(active)}
+
         def scan(self, **kwargs):
             self.scan_calls += 1
             succeeded = [
@@ -334,7 +348,33 @@ def test_dynamodb_idempotency_store_conditional_claims_and_ttl_semantics() -> No
             return {"Items": succeeded}
 
     mock_ddb = _ConditionalDynamoMock()
+    # Pre-seed an existing non-expired item and an already-expired item before instantiating store
+    mock_ddb.items["pre-existing#k0"] = {
+        "pk": {"S": "pre-existing#k0"},
+        "tenant_id": {"S": "pre-existing"},
+        "idempotency_key": {"S": "k0"},
+        "status": {"S": "SUCCEEDED"},
+        "message_id": {"S": "m0"},
+        "worker_used": {"S": "w0"},
+        "applied_at": {"S": "2026-12-01T00:00:00+00:00"},
+        "result_json": {"S": "{}"},
+        "ttl_epoch": {"N": str(int(time.time()) + 3600)},
+    }
+    mock_ddb.items["expired#k-old"] = {
+        "pk": {"S": "expired#k-old"},
+        "tenant_id": {"S": "expired"},
+        "idempotency_key": {"S": "k-old"},
+        "status": {"S": "SUCCEEDED"},
+        "message_id": {"S": "m-old"},
+        "worker_used": {"S": "w0"},
+        "applied_at": {"S": "2026-12-01T00:00:00+00:00"},
+        "result_json": {"S": "{}"},
+        "ttl_epoch": {"N": str(int(time.time()) - 10)},
+    }
     store = DynamoDBIdempotencyStore(cfg, client=mock_ddb)
+    # Pre-existing active record counted immediately; expired record excluded
+    assert store.outcome_count() == 1
+    assert mock_ddb.scan_calls == 0
     ledger = IdempotencyLedger(
         side_effect_callback=lambda env: {"ok": env.idempotency_key}, store=store
     )
@@ -374,11 +414,11 @@ def test_dynamodb_idempotency_store_conditional_claims_and_ttl_semantics() -> No
     out2, dup2 = ledger.execute_idempotent(e, worker_used="w2")
     assert dup2 is True
     assert store.duplicates_prevented() == 1
-    # outcome_count() must read atomic counter without full-table scan
-    assert store.outcome_count() == 1
+    # outcome_count() reads GSI query without full-table scan (pre-existing + ddb-k1 = 2)
+    assert store.outcome_count() == 2
     assert mock_ddb.scan_calls == 0
 
-    # Verify paginated outcomes() across >1 page
+    # Verify paginated outcomes() and GSI expiry reflection
     e2 = EventEnvelope(
         idempotency_key="ddb-k2",
         tenant_id="acme-fin",
@@ -387,10 +427,31 @@ def test_dynamodb_idempotency_store_conditional_claims_and_ttl_semantics() -> No
     )
     _, dup_e2 = ledger.execute_idempotent(e2, worker_used="w2")
     assert dup_e2 is False
+    assert store.outcome_count() == 3
+    # When pre-existing record expires past ttl_epoch, count drops automatically
+    mock_ddb.items["pre-existing#k0"]["ttl_epoch"] = {"N": str(int(time.time()) - 1)}
     assert store.outcome_count() == 2
     assert mock_ddb.scan_calls == 0
-    assert len(store.outcomes()) == 2
+    assert len(store.outcomes()) == 4
     assert mock_ddb.scan_calls == 2
+
+    # Both local and localstack environments route DynamoDB to localstack_endpoint; aws omits it
+    for env_name, expect_ep in [("local", True), ("localstack", True), ("aws", False)]:
+        mock_boto = MagicMock()
+        c = load_messaging_settings(
+            env_overrides={
+                "PLATFORM_ENV": env_name,
+                "MSG_BACKEND": "sqs",
+                "LOCALSTACK_ENDPOINT": "http://localhost:4566",
+            }
+        )
+        with patch("handlers.idempotency.boto3.client", return_value=mock_boto) as ctor:
+            DynamoDBIdempotencyStore(c)
+        call_kwargs = ctor.call_args.kwargs
+        if expect_ep:
+            assert call_kwargs["endpoint_url"] == "http://localhost:4566"
+        else:
+            assert "endpoint_url" not in call_kwargs
 
     with pytest.raises(MessagingConfigError):
         load_messaging_settings(env_overrides={"MSG_IDEMPOTENCY_BACKEND": "redis"})
