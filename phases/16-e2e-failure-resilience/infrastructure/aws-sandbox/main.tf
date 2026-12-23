@@ -31,6 +31,24 @@ provider "aws" {
   }
 }
 
+provider "aws" {
+  alias   = "secondary"
+  region  = var.secondary_region
+  profile = var.aws_profile
+
+  default_tags {
+    tags = {
+      Project           = var.project_name
+      Phase             = "16-e2e-failure-resilience"
+      Environment       = var.environment
+      ManagedBy         = "terraform"
+      FailureInjection  = "test-config-only"
+      ArtifactRetention = "${var.artifact_retention_days}d"
+      CostCenter        = "eaipe-aws-sandbox"
+    }
+  }
+}
+
 data "aws_caller_identity" "current" {}
 
 locals {
@@ -201,6 +219,9 @@ data "archive_file" "worker_zip" {
 
 resource "aws_iam_role" "lambda_role" {
   name = "${var.project_name}-lambda-${var.environment}"
+  tags = {
+    FisTarget = "eaipe-p16-sandbox"
+  }
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
     Statement = [

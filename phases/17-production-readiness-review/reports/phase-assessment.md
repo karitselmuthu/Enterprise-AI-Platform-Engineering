@@ -28,6 +28,6 @@
 
 | Risk ID | Severity | Status | Production Blocker | Mitigation / Required Before Multi-Region Prod |
 | :--- | :---: | :---: | :---: | :--- |
-| **PRR-01** | `CRITICAL` | `DEFERRED` | **Yes** | Execute multi-region Route53 DNS failover, AWS FIS chaos experiments, and live `AI_SDLC_Setup` + local Ollama cascade tests |
+| **PRR-01** | `CRITICAL` | `OPEN` | **Yes** | Phase 16 executed multi-region `ap-south-1`/`ap-southeast-1`, Route 53 PHZ, FIS stop-alarm lifecycle, and live Claude/Ollama runs; still requires `>180s` DNS IP switchover proof, `>30s` FIS data-plane drop proof, and raw `llama3.2-sdlc:8k` Triage compliance (currently `provider_ready=false`) |
 | **PRR-02** | `MEDIUM` | `OPEN` | No (Sandbox) | Request AWS Service Quotas increase (`10 -> 100` concurrent Lambda executions) and re-enable `reserved_concurrent_executions` (`CKV_AWS_115`) |
 | **PRR-03** | `MEDIUM` | `OPEN` | No (Ephemeral) | Attach automated **AWS Budget Actions** IAM deny threshold above 100% before hosting long-lived workloads |

@@ -5,7 +5,10 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, Request, Response
 from handlers.aws_adapters import DynamoDbUnavailableError
 
+from application.ai_cascade import AiCascadeRunner
 from application.contracts import (
+    AiCascadeRequest,
+    AiCascadeResult,
     ExecutionRecord,
     FaultScenarioSpec,
     FaultToggleRequest,
@@ -178,5 +181,25 @@ def build_resilience_router() -> APIRouter:
             },
             "recent_logs": adapter.log_events[-20:],
         }
+
+    @router.post(
+        "/ai-cascade",
+        response_model=AiCascadeResult,
+        summary="Run synthetic SDLC triage cascade (Claude / Ollama -> Step Functions)",
+        description=(
+            "Evaluates triage invariants across Claude or Ollama (mock or live) and forwards "
+            "valid orders into Phase 16 Step Functions execution."
+        ),
+    )
+    async def run_ai_cascade(body: AiCascadeRequest, request: Request) -> AiCascadeResult:
+        container = request.app.state.container
+        runner = AiCascadeRunner(settings=container.settings, engine=container.engine)
+        try:
+            return runner.run(body)
+        except FaultInjectionDisabledError as exc:
+            raise HTTPException(
+                status_code=403,
+                detail={"error_code": "FAULT_INJECTION_DISABLED", "message": str(exc)},
+            ) from exc
 
     return router

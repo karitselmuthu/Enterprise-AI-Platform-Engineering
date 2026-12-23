@@ -1,11 +1,22 @@
 variable "aws_region" {
-  description = "Target AWS region for Phase 16 AWS Sandbox validation."
+  description = "Primary AWS region for Phase 16 AWS Sandbox validation."
   type        = string
   default     = "ap-south-1"
 
   validation {
     condition     = var.aws_region == "ap-south-1"
-    error_message = "Phase 16 AWS Sandbox is pinned to ap-south-1 (Mumbai)."
+    error_message = "Phase 16 Primary AWS Sandbox is pinned to ap-south-1 (Mumbai)."
+  }
+}
+
+variable "secondary_region" {
+  description = "Secondary failover AWS region for Phase 16 resilience validation."
+  type        = string
+  default     = "ap-southeast-1"
+
+  validation {
+    condition     = var.secondary_region == "ap-southeast-1"
+    error_message = "Phase 16 Secondary Failover Sandbox is pinned to ap-southeast-1 (Singapore)."
   }
 }
 
