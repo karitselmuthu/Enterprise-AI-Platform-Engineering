@@ -2,7 +2,7 @@
 
 A phase-wise modular monorepo for designing, building, testing, breaking, recovering, and documenting an enterprise-grade AI platform one architectural layer at a time.
 
-> **Immediate Scope:** **Phases 01–13** (independent layer construction, practical learning, and validation). **Phases 14–17** are deferred until all 13 core layers are validated.  
+> **Platform Status:** **Phases 01–17** are implemented, validated, and tagged (`v0.1.0-phase-01` .. `v0.17.0-phase-17`). Phase 17 Enterprise PRR verdict is **`CONDITIONAL_APPROVAL`** for AWS Sandbox / Local Reference Platform and **`BLOCKED`** for Multi-Region Production until open items **`PRR-01..03`** are resolved.  
 > **Common Guiding Principle:** `Understand → Design → Build → Test → Break → Recover → Validate → Document`
 
 ## Platform Architecture
@@ -19,27 +19,31 @@ A phase-wise modular monorepo for designing, building, testing, breaking, recove
 
 ## Build Scope Summary
 
-- **Active Build Scope (Phases 01–13):**
-  1. `01-api-gateway-ingress` — API Gateway and Ingress
-  2. `02-compute-runtime` — Compute and Runtime
-  3. `03-workflow-orchestration` — Workflow Orchestration
-  4. `04-state-agent-memory` — State and Agent Memory Management
-  5. `05-messaging-events` — Messaging and Event Processing
-  6. `06-caching-performance` — Caching and Performance Optimization
-  7. `07-data-ingestion-rag` — Data Ingestion, Enterprise Knowledge and RAG
-  8. `08-model-inference-routing` — Model Inference and Intelligent Routing
-  9. `09-agent-runtime-tools` — Agent Runtime and Tool Execution
-  10. `10-security-governance` — Security, AI Governance and Runtime Guardrails
-  11. `11-observability-agentops` — Observability, AgentOps, Evaluation and LLMOps
-  12. `12-reliability-disaster-recovery` — Reliability, Failover and Disaster Recovery
-  13. `13-finops` — FinOps and Cost Optimization
-- **Deferred Phases (Phases 14–17):**
-  - `14-platform-integration` — Cross-layer platform integration
-  - `15-ai-sdlc-integration` — AI SDLC application integration
-  - `16-e2e-failure-resilience` — End-to-end failure and resilience validation
-  - `17-production-readiness-review` — Enterprise architecture and production-readiness review
+- **Core Architecture Layers (Phases 01–13 — Local Validated, `v0.1.0-phase-01` .. `v0.13.0-phase-13`):**
+  1. `01-api-gateway-ingress` — API Gateway and Ingress (`v0.1.0-phase-01`)
+  2. `02-compute-runtime` — Compute and Runtime (`v0.2.0-phase-02`)
+  3. `03-workflow-orchestration` — Workflow Orchestration (`v0.3.0-phase-03`)
+  4. `04-state-agent-memory` — State and Agent Memory Management (`v0.4.0-phase-04`)
+  5. `05-messaging-events` — Messaging and Event Processing (`v0.5.0-phase-05`)
+  6. `06-caching-performance` — Caching and Performance Optimization (`v0.6.0-phase-06`)
+  7. `07-data-ingestion-rag` — Data Ingestion, Enterprise Knowledge and RAG (`v0.7.0-phase-07`)
+  8. `08-model-inference-routing` — Model Inference and Intelligent Routing (`v0.8.0-phase-08`)
+  9. `09-agent-runtime-tools` — Agent Runtime and Tool Execution (`v0.9.0-phase-09`)
+  10. `10-security-governance` — Security, AI Governance and Runtime Guardrails (`v0.10.0-phase-10`)
+  11. `11-observability-agentops` — Observability, AgentOps, Evaluation and LLMOps (`v0.11.0-phase-11`)
+  12. `12-reliability-disaster-recovery` — Reliability, Failover and Disaster Recovery (`v0.12.0-phase-12`)
+  13. `13-finops` — FinOps and Cost Optimization (`v0.13.0-phase-13`)
+- **Integration, Resilience & Production Readiness (Phases 14–17 — Validated & Tagged, `v0.14.0-phase-14` .. `v0.17.0-phase-17`):**
+  - `14-platform-integration` — Cross-layer platform integration (`Gate E`, `v0.14.0-phase-14`)
+  - `15-ai-sdlc-integration` — AI SDLC platform integration (`Gate F` mock/local, `v0.15.0-phase-15`; AWS Sandbox verified)
+  - `16-e2e-failure-resilience` — End-to-end failure and resilience validation (`v0.16.0-phase-16`; Local `16/16` + AWS `ap-south-1`/`ap-southeast-1`, `93 destroyed`)
+  - `17-production-readiness-review` — Enterprise architecture and production-readiness review (`v0.17.0-phase-17`; **`CONDITIONAL_APPROVAL`** sandbox / **`BLOCKED`** multi-region prod; `9 destroyed`)
+- **Tracked Open Risk Register (`PRR-01..03`):**
+  - **`PRR-01` (`CRITICAL`, Prod Blocker):** Capture `>180s` Route 53 Private DNS IP switchover proof, `>30s` AWS FIS data-plane packet-drop proof (automatable via `.github/workflows/aws-sandbox-drills.yml`), and raw `llama3.2-sdlc:8k` Triage compliance (currently `provider_ready=false`).
+  - **`PRR-02` (`MEDIUM`):** Request AWS Service Quotas Lambda concurrency increase (`10 -> 100`) and re-enable `reserved_concurrent_executions` (`CKV_AWS_115`).
+  - **`PRR-03` (`MEDIUM`):** Attach automated AWS Budget Actions IAM deny threshold above `100%` before hosting long-lived workloads.
 
-See [ROADMAP.md](ROADMAP.md) for each phase's guiding principle and target tag.
+See [ROADMAP.md](ROADMAP.md), [docs/architecture-summary.md](docs/architecture-summary.md), and [reports/platform-maturity-matrix.md](reports/platform-maturity-matrix.md) for verified counts, release tags, and benchmark scope.
 
 ## Repository Structure
 
@@ -99,16 +103,17 @@ Run only the dependencies required for the active phase:
 
 ## Phase Completion Criteria
 
-Every phase independently includes and verifies:
+Every completed phase (`v0.1.0-phase-01` .. `v0.17.0-phase-17`) independently includes and verifies:
 
-- [ ] Functional validation
-- [ ] Negative and boundary testing
-- [ ] Edge case simulation
-- [ ] Controlled failure injection
-- [ ] Recovery validation
-- [ ] Basic security controls
-- [ ] Logging and metrics
-- [ ] Cost considerations
-- [ ] Measurable acceptance criteria
-- [ ] Test execution results and learning documentation
-- [ ] Infrastructure automation and cleanup verified
+- [x] Functional validation (`shared/tests`, `reference-app/tests`, `phases/01..17`, and `tests/boundary`)
+- [x] Negative and boundary testing
+- [x] Edge case simulation
+- [x] Controlled failure injection
+- [x] Recovery validation
+- [x] Basic security controls (`ruff`, `semgrep`, `gitleaks`, `trivy`, `checkov` DevSecOps gate)
+- [x] Logging and metrics
+- [x] Cost considerations (`13-finops` + AWS Budgets caps in Phases `15`–`17`)
+- [x] Measurable acceptance criteria
+- [x] Test execution results and learning documentation
+- [x] Infrastructure automation and cleanup verified (`terraform destroy` verified on AWS Sandbox `15`–`17`)
+- [ ] Multi-region production sign-off cleared (**`BLOCKED`** pending `PRR-01` DNS/FIS windows + raw Ollama compliance, and `PRR-02`/`PRR-03` before long-lived production)

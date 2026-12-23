@@ -25,6 +25,7 @@ provider "aws" {
 }
 
 resource "aws_cloudwatch_log_group" "messaging_logs" {
+  #checkov:skip=CKV_AWS_158:LocalStack-simulated dev resource; AWS Sandbox uses KMS CMK log encryption
   name              = "/aws/messaging/${var.project_name}-${var.environment}"
   retention_in_days = 365
 }

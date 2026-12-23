@@ -29,6 +29,7 @@ provider "aws" {
 }
 
 resource "aws_kms_key" "integration_cmk" {
+  #checkov:skip=CKV2_AWS_64:LocalStack-simulated dev resource uses default KMS key policy; AWS Sandbox defines explicit least-privilege key policy
   description             = "Phase 14 Platform Integration CMK"
   deletion_window_in_days = 7
   enable_key_rotation     = true
@@ -41,6 +42,10 @@ resource "aws_cloudwatch_log_group" "integration_logs" {
 }
 
 resource "aws_s3_bucket" "integration_artifacts" {
+  #checkov:skip=CKV2_AWS_62:LocalStack-simulated dev resource; bucket event notifications not required for integration tests
+  #checkov:skip=CKV_AWS_18:LocalStack-simulated dev resource; S3 server access logging not enabled in local dev
+  #checkov:skip=CKV2_AWS_61:LocalStack-simulated dev resource; lifecycle rules applied in AWS Sandbox
+  #checkov:skip=CKV_AWS_144:LocalStack-simulated dev resource; cross-region replication not required for ephemeral integration artifacts
   bucket        = "${var.project_name}-artifacts-${var.environment}"
   force_destroy = true
 }

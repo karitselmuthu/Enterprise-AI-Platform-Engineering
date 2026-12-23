@@ -6,7 +6,7 @@ from threading import Lock
 
 from config.settings import RagSettings
 from handlers.embedder import DeterministicEmbedder, EmbeddingUnavailableError
-from handlers.vector_store import IndexUnavailableError, InMemoryVectorIndex
+from handlers.vector_store import IndexUnavailableError, VectorIndex
 from platform_shared.logging import get_logger
 
 from application.ingestion_service import RagServiceError
@@ -25,7 +25,7 @@ class RetrievalService:
         self,
         settings: RagSettings,
         embedder: DeterministicEmbedder,
-        vector_index: InMemoryVectorIndex,
+        vector_index: VectorIndex,
     ) -> None:
         self._settings = settings
         self._embedder = embedder

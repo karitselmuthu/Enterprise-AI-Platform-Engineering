@@ -3,7 +3,7 @@
 from config.settings import StateSettings
 from fastapi import APIRouter, Header
 from fastapi.responses import JSONResponse
-from handlers.storage_backend import SQLiteStateBackend, StorageError
+from handlers.storage_backend import StateBackend, StorageError
 
 from application.memory_service import MemoryService
 from application.models import (
@@ -22,7 +22,7 @@ from application.state_service import StateService
 
 def create_state_router(
     settings: StateSettings,
-    backend: SQLiteStateBackend,
+    backend: StateBackend,
     state_service: StateService,
     memory_service: MemoryService,
 ) -> APIRouter:

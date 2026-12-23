@@ -180,6 +180,20 @@ resource "aws_cloudwatch_metric_alarm" "primary_endpoint_health" {
   alarm_description   = "Triggers Route 53 Private Hosted Zone failover to ap-southeast-1."
 }
 
+resource "aws_cloudwatch_metric_alarm" "secondary_endpoint_health" {
+  provider            = aws.secondary
+  alarm_name          = "${var.project_name}-secondary-health-alarm-${var.environment}"
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  evaluation_periods  = 1
+  metric_name         = "SecondaryEndpointUnhealthy"
+  namespace           = "EAIPE/P16"
+  period              = 60
+  statistic           = "Maximum"
+  threshold           = 1
+  treat_missing_data  = "notBreaching"
+  alarm_description   = "Marks secondary ap-southeast-1 endpoint unhealthy for dual-unhealthy Route 53 drills."
+}
+
 resource "aws_cloudwatch_metric_alarm" "fis_stop_alarm" {
   alarm_name          = "${var.project_name}-fis-stop-alarm-${var.environment}"
   comparison_operator = "GreaterThanOrEqualToThreshold"
@@ -205,6 +219,17 @@ resource "aws_route53_health_check" "primary_private" {
   }
 }
 
+resource "aws_route53_health_check" "secondary_private" {
+  type                            = "CLOUDWATCH_METRIC"
+  cloudwatch_alarm_name           = aws_cloudwatch_metric_alarm.secondary_endpoint_health.alarm_name
+  cloudwatch_alarm_region         = var.secondary_region
+  insufficient_data_health_status = "Healthy"
+
+  tags = {
+    Name = "${var.project_name}-r53-sec-hc-${var.environment}"
+  }
+}
+
 resource "aws_route53_zone" "private" {
   name = "eaipe-p16.internal"
 
@@ -220,6 +245,7 @@ resource "aws_route53_zone" "private" {
 }
 
 resource "aws_route53_record" "api_primary" {
+  #checkov:skip=CKV2_AWS_23:Private failover record targets Interface VPC Endpoint ENI IP resolved dynamically
   zone_id        = aws_route53_zone.private.zone_id
   name           = "api.eaipe-p16.internal"
   type           = "A"
@@ -235,6 +261,7 @@ resource "aws_route53_record" "api_primary" {
 }
 
 resource "aws_route53_record" "api_secondary" {
+  #checkov:skip=CKV2_AWS_23:Private failover record targets Interface VPC Endpoint ENI IP resolved dynamically
   zone_id        = aws_route53_zone.private.zone_id
   name           = "api.eaipe-p16.internal"
   type           = "A"
@@ -245,7 +272,8 @@ resource "aws_route53_record" "api_secondary" {
     type = "SECONDARY"
   }
 
-  records = [data.aws_network_interface.secondary_vpce_eni.private_ip]
+  health_check_id = aws_route53_health_check.secondary_private.id
+  records         = [data.aws_network_interface.secondary_vpce_eni.private_ip]
 }
 
 # VPC-attached Lambda DNS & Private Endpoint Probe
@@ -323,15 +351,16 @@ resource "aws_iam_role_policy" "probe_policy" {
 resource "aws_lambda_function" "dns_probe" {
   #checkov:skip=CKV_AWS_115:Sandbox account concurrency quota equals unreserved minimum
   #checkov:skip=CKV_AWS_272:Sandbox zip artifact built locally via archive_file
-  function_name    = "${var.project_name}-dns-probe-${var.environment}"
-  role             = aws_iam_role.probe_role.arn
-  handler          = "vpc_dns_probe.lambda_handler"
-  runtime          = "python3.12"
-  filename         = data.archive_file.probe_zip.output_path
-  source_code_hash = data.archive_file.probe_zip.output_base64sha256
-  timeout          = 15
-  memory_size      = 128
-  kms_key_arn      = aws_kms_key.resilience_cmk.arn
+  function_name                  = "${var.project_name}-dns-probe-${var.environment}"
+  role                           = aws_iam_role.probe_role.arn
+  handler                        = "vpc_dns_probe.lambda_handler"
+  runtime                        = "python3.12"
+  filename                       = data.archive_file.probe_zip.output_path
+  source_code_hash               = data.archive_file.probe_zip.output_base64sha256
+  timeout                        = 15
+  memory_size                    = 128
+  reserved_concurrent_executions = var.lambda_reserved_concurrency
+  kms_key_arn                    = aws_kms_key.resilience_cmk.arn
 
   vpc_config {
     subnet_ids         = [aws_subnet.primary_private[0].id, aws_subnet.primary_private[1].id]

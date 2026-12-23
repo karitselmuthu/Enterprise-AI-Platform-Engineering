@@ -26,12 +26,14 @@ provider "aws" {
 }
 
 resource "aws_cloudwatch_log_group" "cache_logs" {
+  #checkov:skip=CKV_AWS_158:LocalStack-simulated dev resource; AWS Sandbox uses KMS CMK log encryption
   name              = "/aws/caching/${var.project_name}-${var.environment}"
   retention_in_days = 365
 }
 
 # Backing origin table for read-aside cache misses (NOT used as the cache itself).
 resource "aws_dynamodb_table" "origin_policies" {
+  #checkov:skip=CKV_AWS_119:LocalStack-simulated dev resource uses AWS-owned SSE; AWS Sandbox uses KMS CMK
   name         = "${var.project_name}-origin-${var.environment}"
   billing_mode = "PAY_PER_REQUEST"
   hash_key     = "cache_key"
@@ -52,6 +54,7 @@ resource "aws_dynamodb_table" "origin_policies" {
 
 # Dynamic TTL configuration store in SSM Parameter Store (configuration only, not cache storage).
 resource "aws_ssm_parameter" "default_ttl_seconds" {
+  #checkov:skip=CKV2_AWS_34:Non-secret integer cache TTL configuration parameter (no credentials or PII)
   name        = "/${var.project_name}/${var.environment}/cache/default-ttl-seconds"
   description = "Dynamic cache TTL baseline in seconds"
   type        = "String"

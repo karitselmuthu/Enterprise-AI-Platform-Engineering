@@ -32,6 +32,7 @@ Standalone instructions and **input parameter reference** for testing Phase 08 o
 | Variable | Default | Purpose | Fault Test Example |
 | :--- | :---: | :--- | :--- |
 | `INF_PORT` | `8008` | Listening port | `99999` -> `InferenceConfigError` |
+| `INF_PROVIDER_BACKEND` | `mock` | Inference backend (`mock` \| `bedrock`) | `vertex` -> `InferenceConfigError` |
 | `INF_TENANT_BUDGET_USD` | `0.25` | Cumulative USD cap per tenant | `0.0001` -> tests `402 BUDGET_EXHAUSTED` |
 | `INF_ALLOW_FALLBACK` | `true` | Global fallback toggle | `false` -> surfaces primary `429`/`503`/`504` |
 
@@ -45,4 +46,17 @@ Standalone instructions and **input parameter reference** for testing Phase 08 o
 ./phases/08-model-inference-routing/scripts/validate.sh
 uv run pytest tests/boundary -v
 ./scripts/devsecops-scan.sh --phase 08-model-inference-routing
+```
+
+## 3. Bedrock Backend & Opt-In AWS Sandbox Testing
+
+```bash
+# Run the router against AWS Bedrock Runtime (requires AWS credentials & model access)
+PLATFORM_ENV=aws INF_PROVIDER_BACKEND=bedrock \
+  ./phases/08-model-inference-routing/scripts/run-local.sh
+
+# Opt-in live AWS Bedrock contract test (skipped by default)
+RUN_AWS_SANDBOX_TESTS=1 BEDROCK_MODEL_ID=us.amazon.nova-micro-v1:0 \
+  PYTHONPATH=shared/src:reference-app/src:phases/08-model-inference-routing/src \
+  uv run pytest phases/08-model-inference-routing/tests/integration/test_aws_bedrock_sandbox.py -v
 ```

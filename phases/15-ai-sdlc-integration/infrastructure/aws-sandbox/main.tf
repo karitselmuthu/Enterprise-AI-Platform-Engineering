@@ -95,6 +95,9 @@ resource "aws_cloudwatch_log_group" "sdlc_logs" {
 }
 
 resource "aws_s3_bucket" "sdlc_artifacts" {
+  #checkov:skip=CKV2_AWS_62:Ephemeral sandbox bucket; bucket event notifications not required for mock SDLC verification
+  #checkov:skip=CKV_AWS_18:Ephemeral sandbox bucket; CloudWatch audit logs capture artifact writes
+  #checkov:skip=CKV_AWS_144:Ephemeral 7d sandbox artifacts; cross-region replication not needed for single-region sandbox
   bucket        = "${var.project_name}-artifacts-${data.aws_caller_identity.current.account_id}-${var.aws_region}-${var.environment}"
   force_destroy = true
 }

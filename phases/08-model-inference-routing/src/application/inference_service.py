@@ -7,8 +7,7 @@ from uuid import uuid4
 
 from config.settings import InferenceSettings, ModelSpec
 from platform_shared.logging import get_logger
-from providers.base import ProviderError
-from providers.mock_provider import MockModelProvider
+from providers.base import ModelProvider, ProviderError
 
 from application.model_router import ModelRouter
 from application.models import (
@@ -42,7 +41,7 @@ class InferenceService:
     def __init__(
         self,
         settings: InferenceSettings,
-        provider: MockModelProvider,
+        provider: ModelProvider,
         router: ModelRouter,
     ) -> None:
         self._settings = settings

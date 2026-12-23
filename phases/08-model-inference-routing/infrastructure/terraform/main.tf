@@ -25,11 +25,13 @@ provider "aws" {
 }
 
 resource "aws_cloudwatch_log_group" "inference_logs" {
+  #checkov:skip=CKV_AWS_158:LocalStack-simulated dev resource; AWS Sandbox uses KMS CMK log encryption
   name              = "/aws/inference/${var.project_name}-${var.environment}"
   retention_in_days = 365
 }
 
 resource "aws_ssm_parameter" "rag_qa_primary_route" {
+  #checkov:skip=CKV2_AWS_34:Non-secret model route identifier parameter (no credentials or PII)
   name        = "/eaipe/phase08/routes/rag-qa/primary"
   description = "Primary model tier for rag-qa task class"
   type        = "String"
@@ -37,6 +39,7 @@ resource "aws_ssm_parameter" "rag_qa_primary_route" {
 }
 
 resource "aws_ssm_parameter" "reasoning_primary_route" {
+  #checkov:skip=CKV2_AWS_34:Non-secret model route identifier parameter (no credentials or PII)
   name        = "/eaipe/phase08/routes/reasoning/primary"
   description = "Primary model tier for reasoning task class"
   type        = "String"

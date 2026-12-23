@@ -4,27 +4,22 @@
 
 ## Readiness Decision
 
-- **Scope:** End-to-End Failure & Resilience Validation (`API Gateway -> Lambda -> Step Functions -> DynamoDB/S3 + CloudWatch Logs`, Multi-Region `ap-south-1` + `ap-southeast-1`, Route 53 PHZ, AWS FIS, and Live Claude/Ollama SDLC Cascade)
-- **Current Status:** Validated (Local + Multi-Region AWS Sandbox `ap-south-1`/`ap-southeast-1` with verified teardown; `PRR-01` partial gaps remain explicitly open for multi-region prod)
+- **Scope:** End-to-End Failure & Resilience Validation (`API Gateway -> Lambda -> Step Functions -> DynamoDB/S3 + CloudWatch Logs`, Multi-Region `ap-south-1` + `ap-southeast-1`, 5-State Route 53 PHZ Failover, AWS FIS Data-Plane Chaos, `PRR-03` Budget Action, Live Phases `04/05/08` AWS Checks, and Live Claude/Ollama SDLC Cascade)
+- **Current Status:** Validated (Local `16/16` + Live Multi-Region AWS Sandbox `ap-south-1`/`ap-southeast-1` with verified teardown; **`PRR-01` Ollama raw Triage failure, `PRR-02` AWS Support Lambda quota, & Phase 07 OpenSearch live cluster remain explicitly open / blocking Multi-Region Production**)
 - **Branch:** `phase/16-e2e-failure-resilience`
 - **Target Release Tag:** `v0.16.0-phase-16`
-- **Guiding Principle:** Execute multi-layer chaos experiments and end-to-end resilience drills without risking shared/production state or masking incomplete/failing checks.
 
 ## Phase Completion Criteria
 
-- [x] Functional validation (`16/16` tests, `85%` coverage + `smoke-test.sh`)
+- [x] Functional validation (`16/16` local + `3/3` live `04/05/08` AWS integration + 5-state Route 53 failover + 3 AWS FIS data-plane drills)
 - [x] Negative and boundary testing (`403` fault gate, `409` idempotency conflict, `404` unknown ID)
-- [x] Edge case simulation (duplicate key replay with `side_effect_count=1`, non-recoverable resume guard)
-- [x] Controlled failure injection (all 6 workflow faults + AI cascade fault modes + 3 live AWS FIS runs via `fis_stop_alarm`)
-- [x] Recovery validation (retry backoff, Catch compensation, checkpoint `/resume` + rerun-after-stop FIS `EXPrqoMcjDNkwoq46N`)
-- [x] Basic security controls & DevSecOps (`ruff` PASS, `gitleaks` 0 leaks, `trivy fs/config` 0/0/0, `checkov` `233/233` passed, prefix-list VPCE egress, secret redaction)
-- [x] Logging and metrics (structured redacted logs + CloudWatch streams across Lambda, SFN, APIGW, VPC Flow Logs, and `/aws/fis/*`)
-- [x] Cost considerations (estimated `< $2.00` session, `$15 USD` budget alert, `7d` S3 lifecycle, immediate teardown)
-- [x] Test execution results and learning documentation (`test-results.md`, `failure-analysis.md`, `recovery-runbook.md`, `lessons-learned.md`, `LOCAL_TESTING.md`, `aws-sandbox-setup.md`)
-- [x] Infrastructure automation and cleanup verified (`93 added` -> live drills -> `93 destroyed`, `0` active resources)
+- [x] Edge case simulation (duplicate key replay `side_effect_count=1`, both-unhealthy Route 53 fallback, terminal resume `409`)
+- [x] Controlled failure injection & recovery (all 6 workflow faults + AI faults + live FIS `tcp_443_reachable=false` & S3 `15.00s` timeout + alarm stop + recovery)
+- [x] Basic security & DevSecOps (`ruff` clean, `gitleaks` 0, `trivy fs/config` 0/0/0, `checkov` `316 passed, 0 failed`, `PRR-03` Budget Action + protected cleanup role)
+- [x] Cost & cleanup (`< $2.00` session, `$15` budget + IAM deny action, `106 added` -> `106 destroyed`, `0` active resources, KMS 7d `PendingDeletion` accepted)
 
-## Honest Gaps & Explicit Open Items (`PRR-01`)
+## Open Items Blocking Full Production Sign-Off
 
-- **Ollama Readiness (`llama3.2-sdlc:8k`):** **NOT READY** (`provider_ready=false`) — raw Triage output omitted `SHOP-1`/`OPS-4`, misranked items, and violated readiness/cycle rules on both test cases before code enforcement corrected them.
-- **Route 53 Private DNS Changeover Window:** `api.eaipe-p16.internal` resolved cleanly to `10.16.1.14` (`6` health-check observations) and secondary region `ap-southeast-1` succeeded, but did not yet propagate to `10.17.1.155` inside the `61.26s` post-`ALARM` polling window.
-- **FIS Data-Plane Disruption Window:** Three sandbox-scoped FIS experiments started cleanly and halted via CloudWatch alarm stop condition (`4` log streams), though the `4s` post-start probe window elapsed before data-plane SG/NACL packet drop took effect.
+1. **Ollama Raw Triage Non-Compliance (`PRR-01`):** `llama3.2-sdlc:8k` fails raw Triage invariants on both cases (`provider_ready=false`); `claude` hit 1 raw cycle violation on `vague`.
+2. **Lambda Concurrency Account Cap (`PRR-02`):** New-account cap (`10.0`) requires AWS Support ticket to raise `L-B99A9384` before applying `var.lambda_reserved_concurrency >= 2`.
+3. **Phase 07 Live OpenSearch (`$15` Cap):** OpenSearch adapter verified via SigV4 unit contracts; live OpenSearch cluster excluded by ephemeral USD 15 budget limit.

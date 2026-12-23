@@ -4,7 +4,7 @@ from config.settings import RagSettings
 from fastapi import APIRouter
 from fastapi.responses import JSONResponse
 from handlers.embedder import DeterministicEmbedder
-from handlers.vector_store import InMemoryVectorIndex, S3DocumentAdapter
+from handlers.vector_store import S3DocumentAdapter, VectorIndex
 
 from application.ingestion_service import IngestionService, RagServiceError
 from application.models import (
@@ -25,7 +25,7 @@ def create_rag_router(
     settings: RagSettings,
     s3_store: S3DocumentAdapter,
     embedder: DeterministicEmbedder,
-    vector_index: InMemoryVectorIndex,
+    vector_index: VectorIndex,
     ingestion: IngestionService,
     retrieval: RetrievalService,
 ) -> APIRouter:

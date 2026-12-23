@@ -49,6 +49,7 @@ class InferenceSettings:
     environment: str = "local"
     host: str = "127.0.0.1"
     port: int = 8008
+    provider_backend: str = "mock"
     default_max_tokens: int = 512
     tenant_budget_limit_usd: float = 0.25
     allow_fallback_default: bool = True
@@ -130,6 +131,8 @@ def _load_routing_policy(path: Path) -> tuple[dict[str, ModelSpec], dict[str, Ro
 def _validate(settings: InferenceSettings) -> InferenceSettings:
     if not 1 <= settings.port <= 65535:
         raise InferenceConfigError(f"Invalid port: {settings.port}")
+    if settings.provider_backend not in {"mock", "bedrock"}:
+        raise InferenceConfigError(f"Unsupported provider_backend: {settings.provider_backend}")
     if settings.default_max_tokens <= 0:
         raise InferenceConfigError("default_max_tokens must be positive")
     if settings.tenant_budget_limit_usd <= 0.0:
@@ -180,6 +183,9 @@ def load_inference_settings(
         environment=env.get("PLATFORM_ENV", inf.get("environment", "local")),
         host=env.get("INF_HOST", inf.get("host", "127.0.0.1")),
         port=port,
+        provider_backend=str(
+            env.get("INF_PROVIDER_BACKEND", inf.get("provider_backend", "mock"))
+        ).lower(),
         default_max_tokens=max_tok,
         tenant_budget_limit_usd=budget,
         allow_fallback_default=allow_fb,

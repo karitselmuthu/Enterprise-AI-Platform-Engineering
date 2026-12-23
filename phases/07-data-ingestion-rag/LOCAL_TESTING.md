@@ -41,6 +41,10 @@ Standalone instructions and **input parameter reference** for testing Phase 07 o
 | Variable | Default | Purpose | Fault Test Example |
 | :--- | :---: | :--- | :--- |
 | `RAG_PORT` | `8007` | FastAPI port | `99999` -> `RagConfigError` |
+| `RAG_VECTOR_BACKEND` | `memory` | Vector store backend (`memory` \| `opensearch`) | `faiss` -> `RagConfigError` |
+| `RAG_OPENSEARCH_ENDPOINT` | `""` | OpenSearch HTTPS endpoint for SigV4 `_bulk`/`_search` | Unset with `opensearch` -> `503 INDEX_UNAVAILABLE` |
+| `RAG_OPENSEARCH_INDEX` | `eaipe-phase07-chunks` | Target OpenSearch index name | `""` -> `RagConfigError` |
+| `RAG_ENABLE_S3_MIRROR` | `false` | Auto-create `boto3` S3 client for raw doc mirroring | `true` without S3 -> client error |
 | `RAG_MAX_FILE_BYTES` | `262144` | Max upload size | `32` -> tests `413 PAYLOAD_TOO_LARGE` |
 | `RAG_CHUNK_SIZE_CHARS` | `320` | Chunk window width | `120` |
 | `RAG_CHUNK_OVERLAP_CHARS` | `64` | Overlap window width | `400` -> `RagConfigError` (`>= chunk_size`) |
@@ -64,4 +68,14 @@ make colima-start
 curl -s http://localhost:8007/ready | python3 -m json.tool
 PLATFORM_ENV=docker ./phases/07-data-ingestion-rag/scripts/destroy.sh
 make colima-stop
+```
+
+## 4. OpenSearch SigV4 Vector Backend & S3 Mirroring
+
+```bash
+RAG_VECTOR_BACKEND=opensearch \
+  RAG_OPENSEARCH_ENDPOINT=https://search-eaipe-sandbox.us-east-1.es.amazonaws.com \
+  RAG_OPENSEARCH_INDEX=eaipe-phase07-chunks \
+  RAG_ENABLE_S3_MIRROR=true \
+  ./phases/07-data-ingestion-rag/scripts/run-local.sh
 ```

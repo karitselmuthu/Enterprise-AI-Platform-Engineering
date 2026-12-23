@@ -67,3 +67,14 @@ variable "budget_alert_emails" {
   type        = list(string)
   default     = []
 }
+
+variable "lambda_reserved_concurrency" {
+  description = "Reserved concurrent executions per Lambda (-1 unreserved when account quota <= 10; set >= 2 after PRR-02 quota increase)."
+  type        = number
+  default     = -1
+
+  validation {
+    condition     = var.lambda_reserved_concurrency == -1 || var.lambda_reserved_concurrency >= 1
+    error_message = "lambda_reserved_concurrency must be -1 or >= 1."
+  }
+}

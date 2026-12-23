@@ -25,11 +25,13 @@ provider "aws" {
 }
 
 resource "aws_cloudwatch_log_group" "agent_logs" {
+  #checkov:skip=CKV_AWS_158:LocalStack-simulated dev resource; AWS Sandbox uses KMS CMK log encryption
   name              = "/aws/agent-runtime/${var.project_name}-${var.environment}"
   retention_in_days = 365
 }
 
 resource "aws_dynamodb_table" "agent_sessions" {
+  #checkov:skip=CKV_AWS_119:LocalStack-simulated dev resource uses AWS-owned SSE; AWS Sandbox uses KMS CMK
   name         = "${var.project_name}-sessions-${var.environment}"
   billing_mode = "PAY_PER_REQUEST"
   hash_key     = "run_id"

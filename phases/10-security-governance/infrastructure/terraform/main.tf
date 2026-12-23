@@ -26,6 +26,7 @@ provider "aws" {
 }
 
 resource "aws_kms_key" "security_cmk" {
+  #checkov:skip=CKV2_AWS_64:LocalStack-simulated dev resource uses default KMS key policy; AWS Sandbox defines explicit least-privilege key policy
   description             = "Phase 10 Security & Governance CMK"
   deletion_window_in_days = 7
   enable_key_rotation     = true
@@ -43,6 +44,7 @@ resource "aws_cloudwatch_log_group" "security_audit_logs" {
 }
 
 resource "aws_secretsmanager_secret" "service_token" {
+  #checkov:skip=CKV2_AWS_57:LocalStack-simulated dev resource; automatic rotation Lambda not provisioned in local simulation
   name                    = "${var.secret_prefix}/service-token"
   description             = "Governed synthetic service token for Phase 10 RBAC validation"
   kms_key_id              = aws_kms_key.security_cmk.arn

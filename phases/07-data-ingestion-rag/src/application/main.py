@@ -6,7 +6,12 @@ from typing import Any
 from config.settings import RagSettings, load_rag_settings
 from fastapi import FastAPI
 from handlers.embedder import DeterministicEmbedder
-from handlers.vector_store import InMemoryVectorIndex, S3DocumentAdapter
+from handlers.vector_store import (
+    InMemoryVectorIndex,
+    OpenSearchVectorIndex,
+    S3DocumentAdapter,
+    VectorIndex,
+)
 
 from application.ingestion_service import IngestionService
 from application.retrieval_service import RetrievalService
@@ -20,7 +25,7 @@ class RagContainer:
     settings: RagSettings
     s3_store: S3DocumentAdapter
     embedder: DeterministicEmbedder
-    vector_index: InMemoryVectorIndex
+    vector_index: VectorIndex
     ingestion: IngestionService
     retrieval: RetrievalService
 
@@ -28,12 +33,20 @@ class RagContainer:
 def create_rag_app(
     settings: RagSettings | None = None,
     s3_client: Any | None = None,
+    vector_index: VectorIndex | None = None,
 ) -> FastAPI:
     """Initialize and wire the Phase 07 FastAPI Data Ingestion & RAG service."""
     cfg = settings or load_rag_settings()
+    if s3_client is None and cfg.enable_s3_mirror:
+        s3_client = S3DocumentAdapter.create_boto3_client(cfg)
     s3_store = S3DocumentAdapter(cfg, s3_client=s3_client)
     embedder = DeterministicEmbedder(embedding_dim=cfg.embedding_dim)
-    vector_index = InMemoryVectorIndex()
+    if vector_index is None:
+        vector_index = (
+            OpenSearchVectorIndex(cfg)
+            if cfg.vector_backend == "opensearch"
+            else InMemoryVectorIndex()
+        )
     ingestion = IngestionService(cfg, s3_store, embedder, vector_index)
     retrieval = RetrievalService(cfg, embedder, vector_index)
 

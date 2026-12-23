@@ -4,7 +4,7 @@ from config.settings import MessagingSettings
 from fastapi import APIRouter
 from fastapi.responses import JSONResponse
 from handlers.idempotency import IdempotencyLedger
-from handlers.queue_broker import BrokerError, InMemorySQSBroker
+from handlers.queue_broker import BrokerError, QueueBroker
 
 from application.consumer import EventConsumer
 from application.models import (
@@ -22,7 +22,7 @@ from application.publisher import EventPublisher
 
 def create_messaging_router(
     settings: MessagingSettings,
-    broker: InMemorySQSBroker,
+    broker: QueueBroker,
     ledger: IdempotencyLedger,
     publisher: EventPublisher,
     consumer: EventConsumer,

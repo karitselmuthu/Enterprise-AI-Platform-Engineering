@@ -5,7 +5,7 @@ from uuid import uuid4
 
 from config.settings import MessagingSettings
 from handlers.idempotency import redact_sensitive_fields
-from handlers.queue_broker import InMemorySQSBroker
+from handlers.queue_broker import QueueBroker
 from platform_shared.logging import get_logger
 
 from application.models import EventEnvelope, PublishMessageRequest, PublishResult
@@ -14,7 +14,7 @@ from application.models import EventEnvelope, PublishMessageRequest, PublishResu
 class EventPublisher:
     """Publishes validated events to the Phase 05 SQS-compatible broker."""
 
-    def __init__(self, settings: MessagingSettings, broker: InMemorySQSBroker) -> None:
+    def __init__(self, settings: MessagingSettings, broker: QueueBroker) -> None:
         self._settings = settings
         self._broker = broker
         self._logger = get_logger("05-messaging-events")

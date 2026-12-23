@@ -5,7 +5,11 @@ from dataclasses import dataclass
 
 from config.settings import StateSettings, load_state_settings
 from fastapi import FastAPI
-from handlers.storage_backend import SQLiteStateBackend
+from handlers.storage_backend import (
+    DynamoDBStateBackend,
+    SQLiteStateBackend,
+    StateBackend,
+)
 
 from application.memory_service import MemoryService
 from application.router import create_state_router
@@ -17,15 +21,23 @@ class StateContainer:
     """Holds live Phase 04 storage, state, and memory components for inspection."""
 
     settings: StateSettings
-    backend: SQLiteStateBackend
+    backend: StateBackend
     state_service: StateService
     memory_service: MemoryService
 
 
-def create_state_app(settings: StateSettings | None = None) -> FastAPI:
+def create_state_app(
+    settings: StateSettings | None = None,
+    backend: StateBackend | None = None,
+) -> FastAPI:
     """Initialize and wire the Phase 04 FastAPI State & Agent Memory service."""
     cfg = settings or load_state_settings()
-    backend = SQLiteStateBackend(cfg)
+    if backend is None:
+        backend = (
+            DynamoDBStateBackend(cfg)
+            if cfg.backend == "dynamodb"
+            else SQLiteStateBackend(cfg)
+        )
     state_service = StateService(cfg, backend)
     memory_service = MemoryService(cfg, backend)
 

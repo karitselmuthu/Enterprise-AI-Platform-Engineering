@@ -26,11 +26,13 @@ provider "aws" {
 }
 
 resource "aws_cloudwatch_log_group" "runtime_logs" {
+  #checkov:skip=CKV_AWS_158:LocalStack-simulated dev resource; AWS Sandbox uses KMS CMK log encryption
   name              = "/ecs/${var.project_name}-${var.environment}"
-  retention_in_days = 7
+  retention_in_days = 365
 }
 
 resource "aws_ecr_repository" "runtime_repo" {
+  #checkov:skip=CKV_AWS_136:LocalStack-simulated dev resource; AWS Sandbox uses KMS CMK encryption for ECR
   name                 = "${var.project_name}-runtime-${var.environment}"
   image_tag_mutability = "IMMUTABLE"
   force_delete         = true

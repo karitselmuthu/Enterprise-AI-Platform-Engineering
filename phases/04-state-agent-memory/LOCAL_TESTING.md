@@ -38,6 +38,7 @@ Standalone instructions and **input parameter reference** for testing Phase 04 o
 | :--- | :---: | :--- | :--- |
 | `STATE_PORT` | `8004` | Uvicorn listening port | `99999` -> `StateConfigError` |
 | `STATE_BACKEND` | `sqlite` | Persistence backend (`sqlite` \| `dynamodb`) | `postgres` -> `StateConfigError` |
+| `STATE_TABLE_NAME` | `eaipe-phase04-state` | DynamoDB single-table name when `STATE_BACKEND=dynamodb` | Uncreated table -> `503 STORAGE_UNAVAILABLE` |
 | `STATE_MAX_TTL_SECONDS` | `2592000` | Upper retention cap | `10` with `ttl_seconds=60` -> `422` |
 | `STATE_MAX_RECORDS_PER_SESSION` | `100` | Session memory cap | `2` -> `429 SESSION_MEMORY_LIMIT` |
 | `STATE_FAILOVER_ENABLED` | `true` | Replica fallback toggle | `false` -> primary down causes `503` |
@@ -88,4 +89,16 @@ terraform -chdir=phases/04-state-agent-memory/infrastructure/terraform init
 terraform -chdir=phases/04-state-agent-memory/infrastructure/terraform plan
 PLATFORM_ENV=localstack ./phases/04-state-agent-memory/scripts/destroy.sh
 make colima-stop
+```
+
+## 5. DynamoDB Backend & Opt-In AWS Sandbox Testing
+
+```bash
+# Run the service against LocalStack or AWS DynamoDB
+STATE_BACKEND=dynamodb STATE_TABLE_NAME=eaipe-phase04-state ./phases/04-state-agent-memory/scripts/run-local.sh
+
+# Opt-in live AWS Sandbox contract test (skipped by default)
+RUN_AWS_SANDBOX_TESTS=1 STATE_TABLE_NAME=eaipe-phase04-state-sandbox \
+  PYTHONPATH=shared/src:reference-app/src:phases/04-state-agent-memory/src \
+  uv run pytest phases/04-state-agent-memory/tests/integration/test_aws_dynamodb_sandbox.py -v
 ```

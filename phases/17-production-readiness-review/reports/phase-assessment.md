@@ -28,6 +28,6 @@
 
 | Risk ID | Severity | Status | Production Blocker | Mitigation / Required Before Multi-Region Prod |
 | :--- | :---: | :---: | :---: | :--- |
-| **PRR-01** | `CRITICAL` | `OPEN` | **Yes** | Phase 16 executed multi-region `ap-south-1`/`ap-southeast-1`, Route 53 PHZ, FIS stop-alarm lifecycle, and live Claude/Ollama runs; still requires `>180s` DNS IP switchover proof, `>30s` FIS data-plane drop proof, and raw `llama3.2-sdlc:8k` Triage compliance (currently `provider_ready=false`) |
-| **PRR-02** | `MEDIUM` | `OPEN` | No (Sandbox) | Request AWS Service Quotas increase (`10 -> 100` concurrent Lambda executions) and re-enable `reserved_concurrent_executions` (`CKV_AWS_115`) |
-| **PRR-03** | `MEDIUM` | `OPEN` | No (Ephemeral) | Attach automated **AWS Budget Actions** IAM deny threshold above 100% before hosting long-lived workloads |
+| **PRR-01** | `CRITICAL` | `OPEN` | **Yes** | Route 53 5-state failover (`83.72s`) and AWS FIS data-plane drops/alarm halts **PASSED** in Phase 16; **`llama3.2-sdlc:8k` failed raw Triage checks** (`provider_ready=false`) and `claude` failed 1 raw cycle rule on `vague` — keeps multi-region prod **BLOCKED** |
+| **PRR-02** | `MEDIUM` | `OPEN` | No (Sandbox) | Quota `L-B99A9384` = `10.0` vs AWS default `1000.0` (CLI increase rejected `> 1000.0`); Terraform plan `-var="lambda_reserved_concurrency=2"` validated, awaiting AWS Support increase ticket before applying |
+| **PRR-03** | `MEDIUM` | `MITIGATED` | No (Sandbox) | Narrowly scoped `aws_budgets_budget_action` (`fae8ea00-acb3-4101-8875-451d053fbc74`) verified: `sandbox_provisioner_role` denied on `Create*` while `sandbox_cleanup_role` remains `allowed` for teardown; KMS 7d `PendingDeletion` accepted |

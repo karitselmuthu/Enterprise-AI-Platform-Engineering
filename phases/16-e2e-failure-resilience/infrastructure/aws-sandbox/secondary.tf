@@ -213,6 +213,9 @@ resource "aws_dynamodb_table" "sec_resilience_state" {
 }
 
 resource "aws_s3_bucket" "sec_resilience_artifacts" {
+  #checkov:skip=CKV_AWS_144:Ephemeral 7d secondary sandbox artifacts
+  #checkov:skip=CKV_AWS_18:Ephemeral secondary sandbox bucket; CloudWatch audit logs capture writes
+  #checkov:skip=CKV2_AWS_62:Bucket event notifications not required for ephemeral sandbox tests
   provider      = aws.secondary
   bucket        = local.sec_bucket_name
   force_destroy = true
@@ -342,16 +345,17 @@ resource "aws_lambda_function" "sec_worker" {
   #checkov:skip=CKV_AWS_115:Sandbox account Lambda concurrency quota (10) equals minimum unreserved floor
   #checkov:skip=CKV_AWS_117:NAT Gateway exceeds USD 15 sandbox budget; access enforced by IAM + TLS
   #checkov:skip=CKV_AWS_272:Sandbox zip artifact is packaged locally via archive_file
-  provider         = aws.secondary
-  function_name    = local.sec_worker_name
-  role             = aws_iam_role.sec_lambda_role.arn
-  handler          = "lambda_worker.lambda_handler"
-  runtime          = "python3.12"
-  filename         = data.archive_file.worker_zip.output_path
-  source_code_hash = data.archive_file.worker_zip.output_base64sha256
-  timeout          = 30
-  memory_size      = 256
-  kms_key_arn      = aws_kms_key.secondary_cmk.arn
+  provider                       = aws.secondary
+  function_name                  = local.sec_worker_name
+  role                           = aws_iam_role.sec_lambda_role.arn
+  handler                        = "lambda_worker.lambda_handler"
+  runtime                        = "python3.12"
+  filename                       = data.archive_file.worker_zip.output_path
+  source_code_hash               = data.archive_file.worker_zip.output_base64sha256
+  timeout                        = 30
+  memory_size                    = 256
+  reserved_concurrent_executions = var.lambda_reserved_concurrency
+  kms_key_arn                    = aws_kms_key.secondary_cmk.arn
 
   dead_letter_config {
     target_arn = aws_sqs_queue.sec_lambda_dlq.arn

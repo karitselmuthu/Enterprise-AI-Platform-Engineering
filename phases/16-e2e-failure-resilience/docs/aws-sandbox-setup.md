@@ -1,26 +1,25 @@
 # Phase 16 — Separate AWS Sandbox Verification (`ap-south-1` + `ap-southeast-1`)
 
-> **Scope:** Multi-region serverless resilience (`ap-south-1` primary + `ap-southeast-1` secondary), Route 53 Private Hosted Zone (`eaipe-p16.internal`) + VPC DNS probe Lambda, controlled AWS FIS (`aws:network:disrupt-vpc-endpoint` & `aws:network:disrupt-connectivity`), and live Claude vs. Ollama AI cascade checks against AWS Step Functions, backed by a `$15` USD Budget alert, `7`-day S3 lifecycle cleanup, and `365`-day KMS-encrypted CloudWatch logs.
+> **Scope:** Multi-region serverless resilience (`ap-south-1` primary + `ap-southeast-1` secondary), 5-state Route 53 Private Hosted Zone (`eaipe-p16.internal`) + VPC DNS probe Lambda, controlled AWS FIS data-plane disruptions (`aws:network:disrupt-vpc-endpoint` & `aws:network:disrupt-connectivity`), `PRR-03` Budget Action + isolated cleanup path, live Phase `04/05/08` AWS integration checks, and live Claude vs. Ollama SDLC cascade checks.
 
 ## 1. LocalStack vs. Real AWS Isolation
 
-- **LocalStack (`infrastructure/terraform/main.tf` & `infrastructure/localstack/docker-compose.yml`):** Targets `localhost:4566` (`us-east-1`, `apigateway,lambda,stepfunctions,dynamodb,s3,logs`) when `use_localstack = true`.
-- **AWS Sandbox (`infrastructure/aws-sandbox/` & `.env.aws.example`):** Contains zero `endpoints` overrides or `skip_*` flags, deploys across `ap-south-1` (`primary`) and `ap-southeast-1` (`secondary`), uses active `aws login` session credentials, and isolates all resources with `Project = "eaipe-p16-resilience"` and `FailureInjection = "test-config-only"`.
+- **LocalStack (`infrastructure/terraform/main.tf` & `infrastructure/localstack/docker-compose.yml`):** Targets `localhost:4566` (`us-east-1`) when `use_localstack = true`.
+- **AWS Sandbox (`infrastructure/aws-sandbox/` & `.env.aws.example`):** Contains zero `endpoints` overrides or `skip_*` flags, deploys across `ap-south-1` (`primary`) and `ap-southeast-1` (`secondary`), and tags every resource with `Project = "eaipe-p16-resilience"`.
 
-## 2. Multi-Region Deploy, Drills & Teardown Record
+## 2. Multi-Region Deploy, Route 53, FIS, PRR-03 & Adapter Verification Record
 
-- **Deploy & Teardown:** `terraform apply` provisioned **`93 added`** resources cleanly; immediately after the drills, `terraform destroy` removed all **`93 destroyed`** resources. Direct post-teardown inventory across `ap-south-1`, `ap-southeast-1`, and global Route 53/S3/FIS APIs returned `0` active resources (`KMS` CMKs remain in `PendingDeletion` waiting period as expected).
-- **Single-Region `ap-south-1` Baseline & 7 Scenarios:** Verified `POST /resilience/execute` (`202`), `GET /resilience/executions/{id}` (`200`), `POST /resilience/executions/{id}/resume` (`202`), duplicate replay (`side_effect_count=1`), transient retry (`attempts=2`), exhausted retries (`RETRIES_EXHAUSTED`), interrupted checkpoint + resume, S3 failure compensation (`FAILED`, `compensation_executed=true`) + `/resume` (`COMPLETED`, `exec-d9e140eac9`), and fail-closed `ACCESS_DENIED`.
-- **Multi-Region & Route 53 Private Hosted Zone (`eaipe-p16.internal`):**
-  - Executed healthy baseline in `ap-south-1` (`exec-3ba3a8f4cf`, SFN `SUCCEEDED`, S3 KMS manifest) and `ap-southeast-1` (`exec-717bbe5dfd`, SFN `SUCCEEDED`, S3 KMS manifest).
-  - Pre-alarm VPC probe (`eaipe-p16-resilience-dns-probe-sandbox`) resolved `api.eaipe-p16.internal` -> `["10.16.1.14"]` (`primary_private_ip`), `tcp_443_reachable=true`, `s3_gateway_reachable=true`. Route 53 `CLOUDWATCH_METRIC` health check reported `6` active checker observations.
-  - **Observed Propagation Limit:** Setting `eaipe-p16-resilience-primary-health-alarm-sandbox` to `ALARM` and polling for `61.26s` (`20 x 3s`) still resolved `10.16.1.14`; actual DNS record IP changeover to `10.17.1.155` requires longer than `61s` for Route 53 alarm evaluation + resolver TTL propagation and was not observed inside that window.
-- **Controlled AWS FIS Experiments (`ap-south-1`):**
-  - `EXPYuPBAjLjTmqnQMx` (`aws:network:disrupt-vpc-endpoint` on sandbox-tagged `primary_execute_api` VPCE) -> `running` -> breached `fis_stop_alarm` -> `stopped` (`"Experiment halted by stop condition."`).
-  - `EXPrqoMcjDNkwoq46N` (rerun as a new experiment after `EXPYuPBAjLjTmqnQMx` stopped) -> `running` -> `stopped`.
-  - `EXP25aPAMXCbSkVRTMt` (`aws:network:disrupt-connectivity`, `scope="s3"`, sandbox-tagged primary subnets) -> `running` -> `stopped`.
-  - `4` FIS log streams captured in `/aws/fis/eaipe-p16-resilience-sandbox`. Note: in the `4s` post-start probe window before triggering stop alarms, EC2 data-plane SG/NACL propagation had not yet dropped TCP 443 / S3 probe packets (`true`).
-- **Live AI Cascade + AWS Step Functions (`Claude` vs. `Ollama`):**
-  - All 4 enforced SDLC triage flows (`clear` + `vague` for Claude and Ollama) forwarded to `ap-south-1` Step Functions and completed (`http=202`, `sfn=SUCCEEDED`).
-  - `claude-cli-default` passed raw triage checks on `triage-prioritize-clear` (`provider_ready=true`), but had 1 raw `CYCLE_VIOLATION` on `triage-prioritize-vague` (`OPS-2`).
-  - `llama3.2-sdlc:8k` **failed raw triage checks on both cases** (`MISSING_ISSUE: SHOP-1` / `INVALID_RANKS` on `clear`; 6 violations on `vague`) -> **`provider_ready=false` (Ollama NOT ready without code enforcement)**.
+- **Deploy & Teardown:** `terraform apply` provisioned `106` resources cleanly and `terraform destroy` removed all `106` resources (`0` active VPCs, VPCEs, Lambdas, DDB tables, APIs, SFNs, SQS queues, Route 53 zones/health checks, or FIS templates; KMS CMKs remain in 7-day `PendingDeletion` waiting period).
+- **Route 53 Private Hosted Zone Failover (All 5 States Verified with Real Metrics):**
+  - *Primary Healthy:* `api.eaipe-p16.internal` -> `["10.16.1.115"]` (`tcp_443_reachable=true`, `s3_gateway_reachable=true`); `ap-south-1` `exec-db0b9f869b` `SUCCEEDED`.
+  - *Primary Unhealthy -> Failover:* Publishing `PrimaryEndpointUnhealthy = 1.0` CloudWatch metric datapoints triggered failover to **`["10.17.1.251"]`** (`active_region_target="secondary"`) in **`83.72s`**; `ap-southeast-1` `exec-c2d2e18983` `SUCCEEDED`.
+  - *Both Endpoints Unhealthy:* With both `ap-south-1` & `ap-southeast-1` alarms in `ALARM` (`6` health-check observations each), Route 53 returned the `PRIMARY` record (`["10.16.1.115"]`).
+  - *Recovery / Failback:* Restoring `0.0` / `OK` returned `api.eaipe-p16.internal` -> `["10.16.1.115"]` in **`0.32s`**.
+- **Controlled AWS FIS Data-Plane Drops & Recovery (`ap-south-1`):**
+  - `EXPro8YKgBdeRcxVvA` (`aws:network:disrupt-vpc-endpoint` on sandbox-tagged `primary_execute_api` VPCE): after `25s`, `probe_during_fis` captured real packet drop **`tcp_443_reachable=false`** (`"timed out"`); stop alarm halted experiment -> `stopped`; `probe_after_stop` recovered (`tcp_443_reachable=true`, `22.11ms`).
+  - `EXPGbXTmBbykopfZcv`: reran as a new experiment ID after `EXPro8YKgBdeRcxVvA` stopped -> `running` -> `stopped`.
+  - `EXPhik7UB5qFqFPB4W` (`aws:network:disrupt-connectivity`, `scope="s3"`): after `25s`, Lambda probe inside `primary_private` hit **`Sandbox.Timedout: Task timed out after 15.00 seconds`** blocking S3 API egress; stopped on alarm -> recovered (`s3_gateway_reachable=true`). `4` CloudWatch log streams recorded in `/aws/fis/eaipe-p16-resilience-sandbox`.
+- **`PRR-02` Lambda Concurrency Quota Finding:** Both `ap-south-1` and `ap-southeast-1` enforce a new-account cap of `10.0` on `L-B99A9384` (vs `1000.0` AWS default ceiling); `aws service-quotas request-service-quota-increase --desired-value 50` rejected with `IllegalArgumentException (> 1000.0)`, requiring an AWS Support ticket before applying `var.lambda_reserved_concurrency >= 2` (Terraform plan & Checkov validated cleanly with `-var="lambda_reserved_concurrency=2"`).
+- **`PRR-03` Budget Action & Protected Cleanup Path:** `aws_budgets_budget_action` (`fae8ea00-acb3-4101-8875-451d053fbc74`) verified: `sandbox_provisioner_role` receives `explicitDeny` on `lambda:CreateFunction`/`dynamodb:CreateTable` while `sandbox_cleanup_role` remains `allowed` for `DeleteFunction`, `DeleteTable`, `DeleteBucket`, and `DeleteVpc`.
+- **Phases `04`, `05`, `08` Live AWS Sandbox Integration:** `test_aws_dynamodb_sandbox_roundtrip` (`PASSED`, `0.41s`), `test_aws_sqs_sandbox_roundtrip` (`PASSED`, `0.32s`), and `test_aws_bedrock_sandbox_converse` (`PASSED`, `0.55s` using `apac.amazon.nova-micro-v1:0`) all passed live in `ap-south-1`.
+- **Live Claude vs. Ollama AI Cascade + Step Functions:** `claude` passed raw `clear` (`provider_ready=true`), hit 1 raw `OPS-2` cycle violation on `vague`; **live Ollama `llama3.2-sdlc:8k` failed raw Triage checks on both cases (`provider_ready=false`)** while code-owned deterministic ordering allowed enforced payloads to complete `ap-south-1` Step Functions (`SUCCEEDED`).

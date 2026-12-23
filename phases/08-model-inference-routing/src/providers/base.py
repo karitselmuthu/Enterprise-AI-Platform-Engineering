@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 from typing import Protocol
 
+from application.models import FaultMode
 from config.settings import ModelSpec
 
 
@@ -37,6 +38,10 @@ class ProviderRawResult:
 
 class ModelProvider(Protocol):
     """Abstract model provider contract satisfied by Mock and Bedrock adapters."""
+
+    def set_fault_mode(self, model_id: str, mode: FaultMode) -> None: ...
+
+    def get_fault_mode(self, model_id: str) -> FaultMode: ...
 
     def is_model_available(self, model_id: str) -> bool: ...
 

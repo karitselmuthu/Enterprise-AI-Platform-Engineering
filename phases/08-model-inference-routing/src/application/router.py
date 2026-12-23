@@ -3,7 +3,7 @@
 from config.settings import InferenceSettings
 from fastapi import APIRouter
 from fastapi.responses import JSONResponse
-from providers.mock_provider import MockModelProvider
+from providers.base import ModelProvider
 
 from application.inference_service import InferenceService, InferenceServiceError
 from application.models import (
@@ -18,7 +18,7 @@ from application.models import (
 
 def create_inference_router(
     settings: InferenceSettings,
-    provider: MockModelProvider,
+    provider: ModelProvider,
     inference_service: InferenceService,
 ) -> APIRouter:
     """Build APIRouter for inference completion, model catalog, fault toggles, and probes."""

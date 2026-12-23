@@ -4,6 +4,8 @@ from dataclasses import dataclass
 
 from config.settings import InferenceSettings, load_inference_settings
 from fastapi import FastAPI
+from providers.base import ModelProvider
+from providers.bedrock_adapter import BedrockProviderAdapter
 from providers.mock_provider import MockModelProvider
 
 from application.inference_service import InferenceService
@@ -16,15 +18,23 @@ class InferenceContainer:
     """Holds live Phase 08 provider, router, and service components for inspection."""
 
     settings: InferenceSettings
-    provider: MockModelProvider
+    provider: ModelProvider
     model_router: ModelRouter
     inference_service: InferenceService
 
 
-def create_inference_app(settings: InferenceSettings | None = None) -> FastAPI:
+def create_inference_app(
+    settings: InferenceSettings | None = None,
+    provider: ModelProvider | None = None,
+) -> FastAPI:
     """Initialize and wire the Phase 08 FastAPI Inference & Routing service."""
     cfg = settings or load_inference_settings()
-    provider = MockModelProvider(tuple(cfg.models.keys()))
+    if provider is None:
+        provider = (
+            BedrockProviderAdapter(cfg)
+            if cfg.provider_backend == "bedrock"
+            else MockModelProvider(tuple(cfg.models.keys()))
+        )
     model_router = ModelRouter(cfg, provider)
     inference_service = InferenceService(cfg, provider, model_router)
 

@@ -5,9 +5,10 @@ import sqlite3
 from datetime import UTC, datetime
 from pathlib import Path
 from threading import Lock
-from typing import Any
+from typing import Any, Protocol
 
 import boto3
+from botocore.exceptions import BotoCoreError, ClientError
 from config.settings import StateSettings
 
 
@@ -44,6 +45,55 @@ class RecordNotFoundError(StorageError):
 
     def __init__(self, message: str) -> None:
         super().__init__(404, "RECORD_NOT_FOUND", message)
+
+
+class StateBackend(Protocol):
+    """Common storage contract satisfied by SQLiteStateBackend and DynamoDBStateBackend."""
+
+    def close(self) -> None: ...
+
+    def is_ready(self) -> bool: ...
+
+    @property
+    def failover_active(self) -> bool: ...
+
+    def put_state(
+        self,
+        tenant_id: str,
+        state_key: str,
+        data: dict[str, Any],
+        expected_version: int | None,
+        expires_epoch: float | None,
+    ) -> dict[str, Any]: ...
+
+    def get_state(self, tenant_id: str, state_key: str) -> dict[str, Any] | None: ...
+
+    def delete_state(self, tenant_id: str, state_key: str) -> int: ...
+
+    def put_memory(
+        self,
+        tenant_id: str,
+        session_id: str,
+        memory_key: str,
+        memory_type: str,
+        content: dict[str, Any],
+        expires_epoch: float | None,
+    ) -> dict[str, Any]: ...
+
+    def list_memory(
+        self,
+        tenant_id: str,
+        session_id: str,
+        memory_type: str | None = None,
+    ) -> list[dict[str, Any]]: ...
+
+    def delete_memory_session(
+        self, tenant_id: str, session_id: str, memory_key: str | None = None
+    ) -> int: ...
+
+    def sweep_expired(self) -> tuple[int, int]: ...
+
+    def counts(self) -> tuple[int, int]: ...
 
 
 def redact_sensitive_fields(data: Any, redact_keys: tuple[str, ...]) -> Any:
@@ -495,3 +545,394 @@ class DynamoDBAdapter:
                 params["ExpressionAttributeValues"] = {":exp": {"N": str(expected_version)}}
         res: dict[str, Any] = self._ddb().put_item(**params)
         return res
+
+
+class DynamoDBStateBackend(DynamoDBAdapter):
+    """Full StateBackend implementation backed by DynamoDB single-table PK/SK schema."""
+
+    def __init__(self, settings: StateSettings, client: Any | None = None) -> None:
+        super().__init__(settings, client=client)
+        self._lock = Lock()
+        self._available = True
+
+    def close(self) -> None:
+        return None
+
+    def set_available(self, available: bool) -> None:
+        with self._lock:
+            self._available = available
+
+    def set_primary_available(self, available: bool) -> None:
+        self.set_available(available)
+
+    def is_ready(self) -> bool:
+        with self._lock:
+            return self._available
+
+    @property
+    def failover_active(self) -> bool:
+        return False
+
+    def _ensure_available(self) -> Any:
+        with self._lock:
+            if not self._available:
+                raise StorageUnavailableError("DynamoDB storage backend is unavailable")
+        return self._ddb()
+
+    @staticmethod
+    def _is_conditional_failure(exc: Exception) -> bool:
+        if isinstance(exc, ClientError):
+            code = exc.response.get("Error", {}).get("Code", "")
+            return code == "ConditionalCheckFailedException"
+        return type(exc).__name__ == "ConditionalCheckFailedException"
+
+    @staticmethod
+    def _parse_expiry(item: dict[str, Any]) -> float | None:
+        if "expires_epoch" in item and "N" in item["expires_epoch"]:
+            return float(item["expires_epoch"]["N"])
+        if "ttl_epoch" in item and "N" in item["ttl_epoch"]:
+            return float(item["ttl_epoch"]["N"])
+        return None
+
+    def _query_all(self, ddb: Any, pk: str) -> list[dict[str, Any]]:
+        items: list[dict[str, Any]] = []
+        kwargs: dict[str, Any] = {
+            "TableName": self._settings.table_name,
+            "KeyConditionExpression": "PK = :pk",
+            "ExpressionAttributeValues": {":pk": {"S": pk}},
+            "ConsistentRead": True,
+        }
+        while True:
+            resp = ddb.query(**kwargs)
+            items.extend(resp.get("Items", []))
+            last_key = resp.get("LastEvaluatedKey")
+            if not last_key:
+                break
+            kwargs["ExclusiveStartKey"] = last_key
+        return items
+
+    def _scan_all(self, ddb: Any) -> list[dict[str, Any]]:
+        items: list[dict[str, Any]] = []
+        kwargs: dict[str, Any] = {"TableName": self._settings.table_name}
+        while True:
+            resp = ddb.scan(**kwargs)
+            items.extend(resp.get("Items", []))
+            last_key = resp.get("LastEvaluatedKey")
+            if not last_key:
+                break
+            kwargs["ExclusiveStartKey"] = last_key
+        return items
+
+    def put_state(
+        self,
+        tenant_id: str,
+        state_key: str,
+        data: dict[str, Any],
+        expected_version: int | None,
+        expires_epoch: float | None,
+    ) -> dict[str, Any]:
+        ddb = self._ensure_available()
+        pk = f"STATE#{tenant_id}"
+        now_epoch = datetime.now(UTC).timestamp()
+
+        try:
+            existing_resp = ddb.get_item(
+                TableName=self._settings.table_name,
+                Key={"PK": {"S": pk}, "SK": {"S": state_key}},
+                ConsistentRead=True,
+            )
+        except (ClientError, BotoCoreError) as exc:
+            raise StorageUnavailableError(f"DynamoDB get_item failed: {exc}") from exc
+
+        existing = existing_resp.get("Item")
+        current_version = 0
+        expired_existing = False
+        if existing:
+            exp = self._parse_expiry(existing)
+            if exp is not None and exp <= now_epoch:
+                expired_existing = True
+            else:
+                current_version = int(existing["version"]["N"])
+
+        if expected_version is not None and expected_version != current_version:
+            raise VersionConflictError(state_key, expected_version, current_version)
+
+        next_version = current_version + 1
+        updated_at = datetime.now(UTC).isoformat()
+        item: dict[str, Any] = {
+            "PK": {"S": pk},
+            "SK": {"S": state_key},
+            "tenant_id": {"S": tenant_id},
+            "state_key": {"S": state_key},
+            "data": {"S": json.dumps(data)},
+            "version": {"N": str(next_version)},
+            "updated_at": {"S": updated_at},
+        }
+        if expires_epoch is not None:
+            item["expires_epoch"] = {"N": str(expires_epoch)}
+            item["ttl_epoch"] = {"N": str(int(expires_epoch))}
+
+        params: dict[str, Any] = {"TableName": self._settings.table_name, "Item": item}
+        if expected_version is not None:
+            if expected_version == 0:
+                if expired_existing:
+                    params["ConditionExpression"] = (
+                        "attribute_not_exists(version) OR expires_epoch <= :now"
+                    )
+                    params["ExpressionAttributeValues"] = {":now": {"N": str(now_epoch)}}
+                else:
+                    params["ConditionExpression"] = "attribute_not_exists(version)"
+            else:
+                params["ConditionExpression"] = "version = :exp"
+                params["ExpressionAttributeValues"] = {":exp": {"N": str(expected_version)}}
+
+        try:
+            ddb.put_item(**params)
+        except Exception as exc:
+            if self._is_conditional_failure(exc):
+                raise VersionConflictError(
+                    state_key, expected_version or 0, current_version
+                ) from exc
+            if isinstance(exc, (ClientError, BotoCoreError)):
+                raise StorageUnavailableError(f"DynamoDB put_item failed: {exc}") from exc
+            raise
+
+        return {
+            "tenant_id": tenant_id,
+            "state_key": state_key,
+            "data": data,
+            "version": next_version,
+            "expires_epoch": expires_epoch,
+            "updated_at": updated_at,
+        }
+
+    def get_state(self, tenant_id: str, state_key: str) -> dict[str, Any] | None:
+        ddb = self._ensure_available()
+        pk = f"STATE#{tenant_id}"
+        try:
+            resp = ddb.get_item(
+                TableName=self._settings.table_name,
+                Key={"PK": {"S": pk}, "SK": {"S": state_key}},
+                ConsistentRead=True,
+            )
+        except (ClientError, BotoCoreError) as exc:
+            raise StorageUnavailableError(f"DynamoDB get_item failed: {exc}") from exc
+
+        item = resp.get("Item")
+        if not item:
+            return None
+
+        exp = self._parse_expiry(item)
+        now_epoch = datetime.now(UTC).timestamp()
+        if exp is not None and exp <= now_epoch:
+            try:
+                ddb.delete_item(
+                    TableName=self._settings.table_name,
+                    Key={"PK": {"S": pk}, "SK": {"S": state_key}},
+                )
+            except (ClientError, BotoCoreError):
+                pass
+            return None
+
+        return {
+            "tenant_id": item.get("tenant_id", {}).get("S", tenant_id),
+            "state_key": item.get("state_key", {}).get("S", state_key),
+            "data": json.loads(item["data"]["S"]),
+            "version": int(item["version"]["N"]),
+            "expires_epoch": exp,
+            "updated_at": item.get("updated_at", {}).get("S") or datetime.now(UTC).isoformat(),
+        }
+
+    def delete_state(self, tenant_id: str, state_key: str) -> int:
+        ddb = self._ensure_available()
+        try:
+            resp = ddb.delete_item(
+                TableName=self._settings.table_name,
+                Key={"PK": {"S": f"STATE#{tenant_id}"}, "SK": {"S": state_key}},
+                ReturnValues="ALL_OLD",
+            )
+        except (ClientError, BotoCoreError) as exc:
+            raise StorageUnavailableError(f"DynamoDB delete_item failed: {exc}") from exc
+        return 1 if resp.get("Attributes") else 0
+
+    def put_memory(
+        self,
+        tenant_id: str,
+        session_id: str,
+        memory_key: str,
+        memory_type: str,
+        content: dict[str, Any],
+        expires_epoch: float | None,
+    ) -> dict[str, Any]:
+        ddb = self._ensure_available()
+        pk = f"MEM#{tenant_id}#{session_id}"
+        now_epoch = datetime.now(UTC).timestamp()
+
+        try:
+            existing = ddb.get_item(
+                TableName=self._settings.table_name,
+                Key={"PK": {"S": pk}, "SK": {"S": memory_key}},
+                ConsistentRead=True,
+            ).get("Item")
+            if existing is None:
+                session_items = self._query_all(ddb, pk)
+                active_count = sum(
+                    1
+                    for entry in session_items
+                    if (exp := self._parse_expiry(entry)) is None or exp > now_epoch
+                )
+                if active_count >= self._settings.max_records_per_session:
+                    raise StorageError(
+                        429,
+                        "SESSION_MEMORY_LIMIT",
+                        f"Session '{session_id}' reached max_records_per_session",
+                    )
+
+            sanitized = redact_sensitive_fields(content, self._settings.redact_keys)
+            updated_at = datetime.now(UTC).isoformat()
+            item: dict[str, Any] = {
+                "PK": {"S": pk},
+                "SK": {"S": memory_key},
+                "tenant_id": {"S": tenant_id},
+                "session_id": {"S": session_id},
+                "memory_key": {"S": memory_key},
+                "memory_type": {"S": memory_type},
+                "content": {"S": json.dumps(sanitized)},
+                "updated_at": {"S": updated_at},
+            }
+            if expires_epoch is not None:
+                item["expires_epoch"] = {"N": str(expires_epoch)}
+                item["ttl_epoch"] = {"N": str(int(expires_epoch))}
+            ddb.put_item(TableName=self._settings.table_name, Item=item)
+        except StorageError:
+            raise
+        except (ClientError, BotoCoreError) as exc:
+            raise StorageUnavailableError(f"DynamoDB put_memory failed: {exc}") from exc
+
+        return {
+            "tenant_id": tenant_id,
+            "session_id": session_id,
+            "memory_key": memory_key,
+            "memory_type": memory_type,
+            "content": sanitized,
+            "expires_epoch": expires_epoch,
+            "updated_at": updated_at,
+        }
+
+    def list_memory(
+        self,
+        tenant_id: str,
+        session_id: str,
+        memory_type: str | None = None,
+    ) -> list[dict[str, Any]]:
+        ddb = self._ensure_available()
+        pk = f"MEM#{tenant_id}#{session_id}"
+        now_epoch = datetime.now(UTC).timestamp()
+
+        try:
+            items = self._query_all(ddb, pk)
+        except (ClientError, BotoCoreError) as exc:
+            raise StorageUnavailableError(f"DynamoDB query failed: {exc}") from exc
+
+        entries: list[dict[str, Any]] = []
+        for item in items:
+            exp = self._parse_expiry(item)
+            if exp is not None and exp <= now_epoch:
+                try:
+                    ddb.delete_item(
+                        TableName=self._settings.table_name,
+                        Key={"PK": item["PK"], "SK": item["SK"]},
+                    )
+                except (ClientError, BotoCoreError):
+                    pass
+                continue
+            item_type = item.get("memory_type", {}).get("S", "episodic")
+            if memory_type and item_type != memory_type:
+                continue
+            mkey = item.get("memory_key", {}).get("S", item["SK"]["S"])
+            entries.append(
+                {
+                    "tenant_id": item.get("tenant_id", {}).get("S", tenant_id),
+                    "session_id": item.get("session_id", {}).get("S", session_id),
+                    "memory_key": mkey,
+                    "memory_type": item_type,
+                    "content": json.loads(item["content"]["S"]),
+                    "expires_epoch": exp,
+                    "updated_at": item.get("updated_at", {}).get("S")
+                    or datetime.now(UTC).isoformat(),
+                }
+            )
+        entries.sort(key=lambda r: r["memory_key"])
+        return entries
+
+    def delete_memory_session(
+        self, tenant_id: str, session_id: str, memory_key: str | None = None
+    ) -> int:
+        ddb = self._ensure_available()
+        pk = f"MEM#{tenant_id}#{session_id}"
+        try:
+            if memory_key:
+                resp = ddb.delete_item(
+                    TableName=self._settings.table_name,
+                    Key={"PK": {"S": pk}, "SK": {"S": memory_key}},
+                    ReturnValues="ALL_OLD",
+                )
+                return 1 if resp.get("Attributes") else 0
+
+            items = self._query_all(ddb, pk)
+            removed = 0
+            for item in items:
+                resp = ddb.delete_item(
+                    TableName=self._settings.table_name,
+                    Key={"PK": item["PK"], "SK": item["SK"]},
+                    ReturnValues="ALL_OLD",
+                )
+                if resp.get("Attributes", item):
+                    removed += 1
+            return removed
+        except (ClientError, BotoCoreError) as exc:
+            raise StorageUnavailableError(f"DynamoDB delete_memory_session failed: {exc}") from exc
+
+    def sweep_expired(self) -> tuple[int, int]:
+        ddb = self._ensure_available()
+        now_epoch = datetime.now(UTC).timestamp()
+        try:
+            items = self._scan_all(ddb)
+            state_removed = 0
+            mem_removed = 0
+            for item in items:
+                exp = self._parse_expiry(item)
+                if exp is not None and exp <= now_epoch:
+                    ddb.delete_item(
+                        TableName=self._settings.table_name,
+                        Key={"PK": item["PK"], "SK": item["SK"]},
+                    )
+                    pk_val = item["PK"]["S"]
+                    if pk_val.startswith("STATE#"):
+                        state_removed += 1
+                    elif pk_val.startswith("MEM#"):
+                        mem_removed += 1
+            return state_removed, mem_removed
+        except (ClientError, BotoCoreError) as exc:
+            raise StorageUnavailableError(f"DynamoDB sweep_expired failed: {exc}") from exc
+
+    def counts(self) -> tuple[int, int]:
+        ddb = self._ensure_available()
+        now_epoch = datetime.now(UTC).timestamp()
+        try:
+            items = self._scan_all(ddb)
+        except (ClientError, BotoCoreError) as exc:
+            raise StorageUnavailableError(f"DynamoDB counts failed: {exc}") from exc
+
+        state_cnt = 0
+        mem_cnt = 0
+        for item in items:
+            exp = self._parse_expiry(item)
+            if exp is not None and exp <= now_epoch:
+                continue
+            pk_val = item["PK"]["S"]
+            if pk_val.startswith("STATE#"):
+                state_cnt += 1
+            elif pk_val.startswith("MEM#"):
+                mem_cnt += 1
+        return state_cnt, mem_cnt

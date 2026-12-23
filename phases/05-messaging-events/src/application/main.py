@@ -7,7 +7,7 @@ from typing import Any
 from config.settings import MessagingSettings, load_messaging_settings
 from fastapi import FastAPI
 from handlers.idempotency import IdempotencyLedger
-from handlers.queue_broker import InMemorySQSBroker
+from handlers.queue_broker import InMemorySQSBroker, QueueBroker, SQSEventBroker
 
 from application.consumer import EventConsumer
 from application.models import EventEnvelope
@@ -20,7 +20,7 @@ class MessagingContainer:
     """Holds live Phase 05 broker, ledger, publisher, and consumer components."""
 
     settings: MessagingSettings
-    broker: InMemorySQSBroker
+    broker: QueueBroker
     ledger: IdempotencyLedger
     publisher: EventPublisher
     consumer: EventConsumer
@@ -29,10 +29,16 @@ class MessagingContainer:
 def create_messaging_app(
     settings: MessagingSettings | None = None,
     side_effect_callback: Callable[[EventEnvelope], dict[str, Any]] | None = None,
+    broker: QueueBroker | None = None,
 ) -> FastAPI:
     """Initialize and wire the Phase 05 FastAPI messaging service."""
     cfg = settings or load_messaging_settings()
-    broker = InMemorySQSBroker(cfg)
+    if broker is None:
+        broker = (
+            SQSEventBroker(cfg)
+            if cfg.backend == "sqs"
+            else InMemorySQSBroker(cfg)
+        )
     ledger = IdempotencyLedger(side_effect_callback=side_effect_callback)
     publisher = EventPublisher(cfg, broker)
     consumer = EventConsumer(cfg, broker, ledger)

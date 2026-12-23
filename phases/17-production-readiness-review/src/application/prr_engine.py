@@ -41,16 +41,16 @@ def _default_risks() -> list[RiskItem]:
         RiskItem(
             risk_id="PRR-01",
             title=(
-                "Route53 >61s DNS propagation, FIS >4s data-plane drop & raw Ollama triage open"
+                "Raw Ollama llama3.2-sdlc:8k triage checks fail (Route53 & FIS DR passed)"
             ),
             severity="CRITICAL",
             status="OPEN",
             category="reliability_dr",
             owner="platform-reliability-lead",
             mitigation=(
-                "Executed ap-south-1 + ap-southeast-1 stacks, Route53 PHZ, FIS stop-alarm"
-                " lifecycle, and live Claude/Ollama cascade in Phase 16; close >180s DNS"
-                " changeover, FIS data-plane drop proof, and raw llama3.2-sdlc:8k readiness."
+                "Route53 5-state failover (83.72s) and AWS FIS data-plane drops/alarm halts"
+                " passed live in Phase 16; keep prod BLOCKED until raw Ollama triage passes"
+                " without code-enforcement bypass or its scope is formally narrowed."
             ),
             blocks_production=True,
         ),
@@ -62,21 +62,22 @@ def _default_risks() -> list[RiskItem]:
             category="quota",
             owner="cloud-ops-lead",
             mitigation=(
-                "Request AWS Service Quotas increase (>=100 concurrent executions in ap-south-1) "
-                "and re-enable reserved_concurrent_executions (CKV_AWS_115)."
+                "Quota L-B99A9384 (10 vs 1000 default) rejects CLI increases <=1000; open AWS"
+                " Support ticket for >=17 concurrency before applying reserved concurrency."
             ),
             blocks_production=False,
         ),
         RiskItem(
             risk_id="PRR-03",
-            title="USD 15 AWS Budget alert is advisory-only and lags billing telemetry",
+            title="USD 15 AWS Budget alert + Budget Action deny policy with cleanup isolation",
             severity="MEDIUM",
-            status="OPEN",
+            status="MITIGATED",
             category="finops",
             owner="finops-lead",
             mitigation=(
-                "Maintain immediate terraform destroy discipline + 7d TTLs in sandbox; attach "
-                "AWS Budget Actions IAM deny threshold before hosting persistent workloads."
+                "Verified aws_budgets_budget_action (fae8ea00-acb3-4101-8875-451d053fbc74)"
+                " denying Create* on sandbox_provisioner_role while keeping"
+                " sandbox_cleanup_role allowed for teardown; KMS 7d PendingDeletion accepted."
             ),
             blocks_production=False,
         ),

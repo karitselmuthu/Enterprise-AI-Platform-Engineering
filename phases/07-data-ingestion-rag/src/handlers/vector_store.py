@@ -1,12 +1,17 @@
-"""S3 raw document adapter and in-memory cosine vector store with version eviction."""
+"""S3 raw document adapter, in-memory cosine vector store, and OpenSearch SigV4 adapter."""
 
+import hashlib
+import json
 from dataclasses import dataclass
 from datetime import datetime
 from threading import Lock
-from typing import Any
+from typing import Any, Protocol
 
 import boto3
+import httpx
 from application.models import ClassificationLevel
+from botocore.auth import SigV4Auth
+from botocore.awsrequest import AWSRequest
 from config.settings import RagSettings
 
 from handlers.embedder import cosine_similarity
@@ -155,3 +160,261 @@ class InMemoryVectorIndex:
     def count(self) -> int:
         with self._lock:
             return len(self._chunks)
+
+
+class VectorIndex(Protocol):
+    """Vector index contract satisfied by InMemoryVectorIndex and OpenSearchVectorIndex."""
+
+    def set_available(self, available: bool) -> None: ...
+
+    def is_available(self) -> bool: ...
+
+    def upsert_document_chunks(
+        self,
+        tenant_id: str,
+        doc_id: str,
+        chunks: list[IndexedChunk],
+    ) -> int: ...
+
+    def search(
+        self,
+        tenant_id: str,
+        query_vector: tuple[float, ...],
+        allowed_classifications: set[ClassificationLevel],
+        top_k: int,
+        min_similarity: float,
+    ) -> list[tuple[IndexedChunk, float]]: ...
+
+    def count(self) -> int: ...
+
+
+class OpenSearchVectorIndex:
+    """OpenSearch vector store adapter using SigV4-signed HTTPS _bulk and _search requests."""
+
+    def __init__(
+        self,
+        settings: RagSettings,
+        http_client: httpx.Client | None = None,
+        credentials: Any | None = None,
+        service_name: str | None = None,
+    ) -> None:
+        self._settings = settings
+        self._http_client = http_client
+        self._credentials = credentials
+        self._service_name = service_name
+        self._lock = Lock()
+        self._available = True
+        self._known_chunk_ids: dict[tuple[str, str], list[str]] = {}
+
+    def set_available(self, available: bool) -> None:
+        with self._lock:
+            self._available = available
+
+    def is_available(self) -> bool:
+        with self._lock:
+            return self._available
+
+    def _client(self) -> httpx.Client:
+        if self._http_client is None:
+            self._http_client = httpx.Client(timeout=10.0)
+        return self._http_client
+
+    def _resolve_service_name(self, endpoint: str) -> str:
+        if self._service_name:
+            return self._service_name
+        return "aoss" if ".aoss." in endpoint else "es"
+
+    def _signed_request(
+        self,
+        method: str,
+        path: str,
+        body: bytes | str | None = None,
+        content_type: str = "application/json",
+    ) -> dict[str, Any]:
+        if not self.is_available():
+            raise IndexUnavailableError("OpenSearch vector index backend unavailable")
+        endpoint = self._settings.opensearch_endpoint.rstrip("/")
+        if not endpoint:
+            raise IndexUnavailableError("RAG_OPENSEARCH_ENDPOINT is not configured")
+
+        creds = self._credentials
+        if creds is None:
+            creds = boto3.Session(region_name=self._settings.aws_region).get_credentials()
+        if creds is None:
+            raise IndexUnavailableError("AWS credentials unavailable for OpenSearch SigV4 signing")
+
+        frozen = (
+            creds.get_frozen_credentials()
+            if hasattr(creds, "get_frozen_credentials")
+            else creds
+        )
+        body_bytes = body.encode("utf-8") if isinstance(body, str) else (body or b"")
+        url = f"{endpoint}/{path.lstrip('/')}"
+        service = self._resolve_service_name(endpoint)
+
+        headers: dict[str, str] = {"Content-Type": content_type}
+        if service == "aoss":
+            headers["X-Amz-Content-Sha256"] = hashlib.sha256(body_bytes).hexdigest()
+
+        aws_req = AWSRequest(method=method, url=url, data=body_bytes, headers=headers)
+        SigV4Auth(frozen, service, self._settings.aws_region).add_auth(aws_req)
+        signed_headers = dict(aws_req.headers.items())
+
+        try:
+            resp = self._client().request(
+                method,
+                url,
+                content=body_bytes,
+                headers=signed_headers,
+            )
+        except Exception as exc:
+            raise IndexUnavailableError(f"OpenSearch transport error: {exc}") from exc
+
+        if resp.status_code >= 400:
+            raise IndexUnavailableError(
+                f"OpenSearch returned HTTP {resp.status_code}: {resp.text[:200]}"
+            )
+        try:
+            parsed: dict[str, Any] = resp.json()
+        except Exception as exc:
+            raise IndexUnavailableError(f"Invalid JSON from OpenSearch: {exc}") from exc
+        return parsed
+
+    def upsert_document_chunks(
+        self,
+        tenant_id: str,
+        doc_id: str,
+        chunks: list[IndexedChunk],
+    ) -> int:
+        if not self.is_available():
+            raise IndexUnavailableError("OpenSearch vector index backend unavailable")
+
+        key = (tenant_id, doc_id)
+        with self._lock:
+            prev_ids = list(self._known_chunk_ids.get(key, []))
+
+        new_ids = [c.chunk_id for c in chunks]
+        new_id_set = set(new_ids)
+        stale_ids = [cid for cid in prev_ids if cid not in new_id_set]
+
+        if not chunks and not stale_ids:
+            return 0
+
+        index_name = self._settings.opensearch_index
+        lines: list[str] = []
+        for old_cid in stale_ids:
+            lines.append(json.dumps({"delete": {"_index": index_name, "_id": old_cid}}))
+        for chunk in chunks:
+            lines.append(json.dumps({"index": {"_index": index_name, "_id": chunk.chunk_id}}))
+            lines.append(
+                json.dumps(
+                    {
+                        "chunk_id": chunk.chunk_id,
+                        "tenant_id": chunk.tenant_id,
+                        "doc_id": chunk.doc_id,
+                        "doc_version": chunk.doc_version,
+                        "chunk_index": chunk.chunk_index,
+                        "title": chunk.title,
+                        "text": chunk.text,
+                        "classification": chunk.classification,
+                        "source_uri": chunk.source_uri,
+                        "embedding": list(chunk.embedding),
+                    }
+                )
+            )
+        ndjson_body = "\n".join(lines) + "\n"
+
+        resp = self._signed_request(
+            "POST",
+            f"/{index_name}/_bulk?refresh=true",
+            body=ndjson_body,
+            content_type="application/x-ndjson",
+        )
+        if resp.get("errors"):
+            raise IndexUnavailableError("OpenSearch bulk indexing reported item errors")
+
+        with self._lock:
+            self._known_chunk_ids[key] = new_ids
+        return len(stale_ids)
+
+    def search(
+        self,
+        tenant_id: str,
+        query_vector: tuple[float, ...],
+        allowed_classifications: set[ClassificationLevel],
+        top_k: int,
+        min_similarity: float,
+    ) -> list[tuple[IndexedChunk, float]]:
+        if not self.is_available():
+            raise IndexUnavailableError("OpenSearch vector index backend unavailable")
+        if not allowed_classifications:
+            return []
+
+        index_name = self._settings.opensearch_index
+        query_body = {
+            "size": top_k,
+            "min_score": min_similarity,
+            "query": {
+                "bool": {
+                    "filter": [
+                        {"term": {"tenant_id": tenant_id}},
+                        {"terms": {"classification": sorted(allowed_classifications)}},
+                    ],
+                    "must": [
+                        {
+                            "knn": {
+                                "embedding": {
+                                    "vector": list(query_vector),
+                                    "k": top_k,
+                                }
+                            }
+                        }
+                    ],
+                }
+            },
+        }
+        resp = self._signed_request(
+            "POST",
+            f"/{index_name}/_search",
+            body=json.dumps(query_body),
+            content_type="application/json",
+        )
+
+        hits = resp.get("hits", {}).get("hits", [])
+        results: list[tuple[IndexedChunk, float]] = []
+        for hit in hits:
+            src = hit.get("_source", {})
+            score = float(hit.get("_score", 0.0))
+            if src.get("tenant_id") != tenant_id:
+                continue
+            classification = src.get("classification")
+            if classification not in allowed_classifications:
+                continue
+            if score < min_similarity:
+                continue
+            chunk = IndexedChunk(
+                chunk_id=str(src.get("chunk_id", hit.get("_id", ""))),
+                tenant_id=str(src["tenant_id"]),
+                doc_id=str(src["doc_id"]),
+                doc_version=int(src.get("doc_version", 1)),
+                chunk_index=int(src.get("chunk_index", 0)),
+                title=str(src.get("title", "")),
+                text=str(src.get("text", "")),
+                classification=classification,
+                source_uri=str(src.get("source_uri", "")),
+                embedding=tuple(float(x) for x in src.get("embedding", ())),
+            )
+            results.append((chunk, score))
+
+        results.sort(key=lambda pair: (-pair[1], pair[0].chunk_id))
+        return results[:top_k]
+
+    def count(self) -> int:
+        if self.is_available() and self._settings.opensearch_endpoint:
+            try:
+                resp = self._signed_request("GET", f"/{self._settings.opensearch_index}/_count")
+                return int(resp.get("count", 0))
+            except IndexUnavailableError:
+                pass
+        with self._lock:
+            return sum(len(ids) for ids in self._known_chunk_ids.values())

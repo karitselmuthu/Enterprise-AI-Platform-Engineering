@@ -7,7 +7,7 @@ from typing import Any
 from config.settings import StateSettings
 from handlers.storage_backend import (
     RecordNotFoundError,
-    SQLiteStateBackend,
+    StateBackend,
     StorageError,
 )
 from platform_shared.logging import get_logger
@@ -40,7 +40,7 @@ def _compute_expires_epoch(ttl_seconds: int | None, settings: StateSettings) -> 
 class StateService:
     """Manages versioned workflow checkpoints and short-lived operational state."""
 
-    def __init__(self, settings: StateSettings, backend: SQLiteStateBackend) -> None:
+    def __init__(self, settings: StateSettings, backend: StateBackend) -> None:
         self._settings = settings
         self._backend = backend
         self._logger = get_logger("04-state-agent-memory")

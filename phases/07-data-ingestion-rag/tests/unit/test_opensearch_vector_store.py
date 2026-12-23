@@ -1,0 +1,252 @@
+"""Deterministic contract tests for Phase 07 OpenSearchVectorIndex & SigV4 transport."""
+
+from __future__ import annotations
+
+import json
+from typing import Any
+from unittest.mock import MagicMock, patch
+
+import httpx
+import pytest
+from application.main import create_rag_app
+from botocore.credentials import Credentials
+from config.settings import RagConfigError, load_rag_settings
+from fastapi.testclient import TestClient
+from handlers.embedder import cosine_similarity
+from handlers.vector_store import (
+    IndexedChunk,
+    IndexUnavailableError,
+    InMemoryVectorIndex,
+    OpenSearchVectorIndex,
+)
+
+
+class _MockOpenSearchServer:
+    """In-memory OpenSearch _bulk / _search / _count HTTP simulator for MockTransport."""
+
+    def __init__(self) -> None:
+        self.docs: dict[str, dict[str, Any]] = {}
+        self.requests: list[httpx.Request] = []
+        self.force_status: int | None = None
+        self.force_bulk_errors: bool = False
+        self.raise_connect_error: bool = False
+
+    def handler(self, request: httpx.Request) -> httpx.Response:
+        self.requests.append(request)
+        if self.raise_connect_error:
+            raise httpx.ConnectError("simulated connection failure", request=request)
+        if self.force_status is not None:
+            return httpx.Response(self.force_status, json={"error": "forced"})
+
+        path = request.url.path
+        if path.endswith("/_bulk"):
+            lines = [line for line in request.content.decode("utf-8").splitlines() if line.strip()]
+            i = 0
+            while i < len(lines):
+                action = json.loads(lines[i])
+                if "delete" in action:
+                    self.docs.pop(action["delete"]["_id"], None)
+                    i += 1
+                elif "index" in action:
+                    doc_id = action["index"]["_id"]
+                    doc_body = json.loads(lines[i + 1])
+                    self.docs[doc_id] = doc_body
+                    i += 2
+                else:
+                    i += 1
+            return httpx.Response(200, json={"errors": self.force_bulk_errors, "items": []})
+
+        if path.endswith("/_search"):
+            body = json.loads(request.content.decode("utf-8"))
+            filters = body["query"]["bool"]["filter"]
+            tenant_id = next(f["term"]["tenant_id"] for f in filters if "term" in f)
+            allowed = set(next(f["terms"]["classification"] for f in filters if "terms" in f))
+            q_vec = tuple(body["query"]["bool"]["must"][0]["knn"]["embedding"]["vector"])
+            min_score = float(body.get("min_score", 0.0))
+            size = int(body.get("size", 10))
+
+            hits = []
+            for cid, doc in self.docs.items():
+                if doc["tenant_id"] != tenant_id or doc["classification"] not in allowed:
+                    continue
+                score = cosine_similarity(q_vec, tuple(doc["embedding"]))
+                if score >= min_score:
+                    hits.append({"_id": cid, "_score": score, "_source": doc})
+            hits.sort(key=lambda h: (-h["_score"], h["_id"]))
+            return httpx.Response(200, json={"hits": {"hits": hits[:size]}})
+
+        if path.endswith("/_count"):
+            return httpx.Response(200, json={"count": len(self.docs)})
+
+        return httpx.Response(404, json={"error": "not found"})
+
+
+def _sample_chunk(
+    chunk_id: str,
+    tenant_id: str = "acme-fin",
+    doc_id: str = "doc-1",
+    doc_version: int = 1,
+    classification: str = "internal",
+    vec: tuple[float, ...] = (1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0),
+) -> IndexedChunk:
+    return IndexedChunk(
+        chunk_id=chunk_id,
+        tenant_id=tenant_id,
+        doc_id=doc_id,
+        doc_version=doc_version,
+        chunk_index=0,
+        title="SLA Policy",
+        text="Gold SLA 200ms P95",
+        classification=classification,  # type: ignore[arg-type]
+        source_uri="s3://bucket/doc-1",
+        embedding=vec,
+    )
+
+
+@pytest.mark.unit
+def test_rag_settings_vector_backend_and_s3_mirror_flags() -> None:
+    default_cfg = load_rag_settings(env_overrides={})
+    assert default_cfg.vector_backend == "memory"
+    assert default_cfg.opensearch_index == "eaipe-phase07-chunks"
+    assert default_cfg.enable_s3_mirror is False
+
+    os_cfg = load_rag_settings(
+        env_overrides={
+            "RAG_VECTOR_BACKEND": "opensearch",
+            "RAG_OPENSEARCH_ENDPOINT": "https://search-eaipe.us-east-1.es.amazonaws.com/",
+            "RAG_OPENSEARCH_INDEX": "custom-chunks",
+            "RAG_ENABLE_S3_MIRROR": "true",
+        }
+    )
+    assert os_cfg.vector_backend == "opensearch"
+    assert os_cfg.opensearch_endpoint == "https://search-eaipe.us-east-1.es.amazonaws.com"
+    assert os_cfg.opensearch_index == "custom-chunks"
+    assert os_cfg.enable_s3_mirror is True
+
+    with pytest.raises(RagConfigError):
+        load_rag_settings(env_overrides={"RAG_VECTOR_BACKEND": "pinecone"})
+
+
+@pytest.mark.unit
+def test_opensearch_sigv4_bulk_search_tenant_acl_and_fail_closed() -> None:
+    cfg = load_rag_settings(
+        env_overrides={
+            "PLATFORM_ENV": "aws",
+            "RAG_VECTOR_BACKEND": "opensearch",
+            "RAG_OPENSEARCH_ENDPOINT": "https://search-eaipe.us-east-1.es.amazonaws.com",
+            "RAG_OPENSEARCH_INDEX": "eaipe-phase07-chunks",
+        }
+    )
+    server = _MockOpenSearchServer()
+    client = httpx.Client(transport=httpx.MockTransport(server.handler))
+    creds = Credentials("AKIAIOSFODNN7EXAMPLE", "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY")
+    index = OpenSearchVectorIndex(cfg, http_client=client, credentials=creds)
+
+    c_v1_a = _sample_chunk("acme-fin:doc-1:v1:c000", doc_version=1, classification="internal")
+    c_v1_b = _sample_chunk("acme-fin:doc-1:v1:c001", doc_version=1, classification="restricted")
+    c_other = _sample_chunk("other-co:doc-9:v1:c000", tenant_id="other-co", doc_id="doc-9")
+
+    assert index.upsert_document_chunks("acme-fin", "doc-1", [c_v1_a, c_v1_b]) == 0
+    assert index.upsert_document_chunks("other-co", "doc-9", [c_other]) == 0
+    assert index.count() == 3
+
+    # Verify SigV4 authorization headers were attached
+    bulk_req = server.requests[0]
+    assert bulk_req.url.path == "/eaipe-phase07-chunks/_bulk"
+    assert bulk_req.headers["Authorization"].startswith("AWS4-HMAC-SHA256 ")
+    assert "X-Amz-Date" in bulk_req.headers
+
+    # Search enforces tenant_id + allowed_classifications + min_similarity
+    q_vec = (1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
+    hits = index.search("acme-fin", q_vec, {"public", "internal"}, top_k=5, min_similarity=0.5)
+    assert [c.chunk_id for c, _ in hits] == ["acme-fin:doc-1:v1:c000"]
+
+    search_req = server.requests[-1]
+    assert search_req.url.path == "/eaipe-phase07-chunks/_search"
+    assert search_req.headers["Authorization"].startswith("AWS4-HMAC-SHA256 ")
+
+    # Version eviction: re-upsert doc-1 with v2 -> removes both v1 chunks
+    c_v2 = _sample_chunk("acme-fin:doc-1:v2:c000", doc_version=2, classification="internal")
+    stale_removed = index.upsert_document_chunks("acme-fin", "doc-1", [c_v2])
+    assert stale_removed == 2
+    assert index.count() == 2
+
+    # Fail closed on unavailable toggle
+    index.set_available(False)
+    assert index.is_available() is False
+    with pytest.raises(IndexUnavailableError):
+        index.search("acme-fin", q_vec, {"internal"}, top_k=3, min_similarity=0.1)
+    with pytest.raises(IndexUnavailableError):
+        index.upsert_document_chunks("acme-fin", "doc-1", [c_v2])
+    index.set_available(True)
+
+    # Fail closed on HTTP 503, bulk errors, and transport errors
+    server.force_status = 503
+    with pytest.raises(IndexUnavailableError):
+        index.search("acme-fin", q_vec, {"internal"}, top_k=3, min_similarity=0.1)
+    server.force_status = None
+
+    server.force_bulk_errors = True
+    with pytest.raises(IndexUnavailableError):
+        index.upsert_document_chunks("acme-fin", "doc-1", [c_v2])
+    server.force_bulk_errors = False
+
+    server.raise_connect_error = True
+    with pytest.raises(IndexUnavailableError):
+        index.search("acme-fin", q_vec, {"internal"}, top_k=3, min_similarity=0.1)
+
+
+@pytest.mark.unit
+def test_rag_main_wiring_memory_default_and_opensearch_selection() -> None:
+    default_app = create_rag_app(load_rag_settings(env_overrides={}))
+    assert isinstance(default_app.state.container.vector_index, InMemoryVectorIndex)
+
+    os_cfg = load_rag_settings(
+        env_overrides={
+            "PLATFORM_ENV": "aws",
+            "RAG_VECTOR_BACKEND": "opensearch",
+            "RAG_OPENSEARCH_ENDPOINT": "https://search-eaipe.us-east-1.es.amazonaws.com",
+            "RAG_ENABLE_S3_MIRROR": "true",
+        }
+    )
+    mock_s3 = MagicMock()
+    server = _MockOpenSearchServer()
+    http_client = httpx.Client(transport=httpx.MockTransport(server.handler))
+    creds = Credentials("AKIAIOSFODNN7EXAMPLE", "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY")
+
+    with patch("handlers.vector_store.boto3.client", return_value=mock_s3):
+        # First check create_rag_app selects OpenSearchVectorIndex when vector_index is None
+        auto_app = create_rag_app(os_cfg)
+        assert isinstance(auto_app.state.container.vector_index, OpenSearchVectorIndex)
+
+        # Then test full API roundtrip with mocked HTTP transport + S3 mirror
+        os_index = OpenSearchVectorIndex(os_cfg, http_client=http_client, credentials=creds)
+        wired_app = create_rag_app(os_cfg, vector_index=os_index)
+        client = TestClient(wired_app)
+
+        ing = client.post(
+            "/documents/ingest",
+            json={
+                "tenant_id": "acme-fin",
+                "doc_id": "sla-os-1",
+                "title": "Gold SLA",
+                "content_type": "text/markdown",
+                "content": "Gold SLA guarantees 200ms P95 latency and 365 day audit logs.",
+                "classification": "internal",
+            },
+        )
+        assert ing.status_code == 200
+        mock_s3.put_object.assert_called_once()
+
+        ret = client.post(
+            "/rag/retrieve",
+            json={
+                "tenant_id": "acme-fin",
+                "query": "Gold SLA 200ms P95 latency",
+                "top_k": 3,
+                "min_similarity": 0.15,
+            },
+        )
+        assert ret.status_code == 200
+        assert ret.json()["answered"] is True
+        assert ret.json()["citations"][0]["doc_id"] == "sla-os-1"

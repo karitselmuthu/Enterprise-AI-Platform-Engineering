@@ -26,8 +26,9 @@ provider "aws" {
 }
 
 resource "aws_cloudwatch_log_group" "gateway_logs" {
+  #checkov:skip=CKV_AWS_158:LocalStack-simulated dev resource; AWS Sandbox uses KMS CMK log encryption
   name              = "/aws/apigateway/${var.project_name}-${var.environment}"
-  retention_in_days = 7
+  retention_in_days = 365
 }
 
 resource "aws_iam_role" "gateway_lambda_role" {
@@ -47,6 +48,10 @@ resource "aws_iam_role" "gateway_lambda_role" {
 resource "aws_api_gateway_rest_api" "ingress" {
   name        = "${var.project_name}-ingress-${var.environment}"
   description = "Phase 01 API Gateway and Ingress boundary"
+
+  lifecycle {
+    create_before_destroy = true
+  }
 }
 
 resource "aws_api_gateway_resource" "requests" {
@@ -56,6 +61,7 @@ resource "aws_api_gateway_resource" "requests" {
 }
 
 resource "aws_api_gateway_method" "post_requests" {
+  #checkov:skip=CKV2_AWS_53:LocalStack-simulated dev resource; request payload validation is enforced by FastAPI/Pydantic ingress
   rest_api_id   = aws_api_gateway_rest_api.ingress.id
   resource_id   = aws_api_gateway_resource.requests.id
   http_method   = "POST"

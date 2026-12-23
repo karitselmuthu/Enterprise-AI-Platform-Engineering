@@ -32,6 +32,9 @@ Standalone instructions and **input parameter reference** for testing Phase 05 o
 | Variable | Default | Purpose | Fault Test Example |
 | :--- | :---: | :--- | :--- |
 | `MSG_PORT` | `8005` | Uvicorn listening port | `99999` -> `MessagingConfigError` |
+| `MSG_BACKEND` | `memory` | Broker backend (`memory` \| `sqs`) | `rabbitmq` -> `MessagingConfigError` |
+| `MSG_QUEUE_URL` | `""` | Primary SQS queue URL when `MSG_BACKEND=sqs` | Unset -> `503 BROKER_UNAVAILABLE` |
+| `MSG_DLQ_URL` | `""` | SQS dead-letter queue URL for `nack`/`replay_dlq`/`list_dlq` | Unset -> DLQ replay disabled |
 | `MSG_MAX_RECEIVE_COUNT` | `3` | Retry limit before DLQ redrive | `1` -> moves immediately to DLQ on fail |
 | `MSG_VISIBILITY_TIMEOUT_SECONDS` | `1.0` | In-flight lease window | `0.05` -> fast visibility expiry |
 | `MSG_MAX_QUEUE_DEPTH` | `500` | Queue saturation guard | `2` -> `503 QUEUE_CAPACITY_EXCEEDED` |
@@ -79,4 +82,19 @@ terraform -chdir=phases/05-messaging-events/infrastructure/terraform init
 terraform -chdir=phases/05-messaging-events/infrastructure/terraform plan
 PLATFORM_ENV=localstack ./phases/05-messaging-events/scripts/destroy.sh
 make colima-stop
+```
+
+## 5. SQS Backend & Opt-In AWS Sandbox Testing
+
+```bash
+# Run the service against LocalStack or AWS SQS
+MSG_BACKEND=sqs \
+  MSG_QUEUE_URL=https://sqs.us-east-1.amazonaws.com/123456789012/eaipe-phase05-events \
+  MSG_DLQ_URL=https://sqs.us-east-1.amazonaws.com/123456789012/eaipe-phase05-events-dlq \
+  ./phases/05-messaging-events/scripts/run-local.sh
+
+# Opt-in live AWS Sandbox contract test (skipped by default)
+RUN_AWS_SANDBOX_TESTS=1 MSG_QUEUE_URL=https://sqs.us-east-1.amazonaws.com/123456789012/eaipe-phase05-events \
+  PYTHONPATH=shared/src:reference-app/src:phases/05-messaging-events/src \
+  uv run pytest phases/05-messaging-events/tests/integration/test_aws_sqs_sandbox.py -v
 ```

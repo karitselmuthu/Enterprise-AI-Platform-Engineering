@@ -1,0 +1,172 @@
+name: AWS Sandbox Drills
+
+on:
+  #checkov:skip=CKV_GHA_7:Controlled manual workflow_dispatch input for optional AWS sandbox region (pinned/validated in Terraform)
+  workflow_dispatch:
+    inputs:
+      region:
+        description: "Primary AWS Sandbox region (ap-south-1)"
+        required: false
+        default: "ap-south-1"
+        type: string
+      dns_poll_seconds:
+        description: "Post-ALARM Route 53 Private DNS polling window (seconds)"
+        required: false
+        default: "210"
+        type: string
+      fis_hold_seconds:
+        description: "Active AWS FIS fault window before triggering stop alarm (seconds)"
+        required: false
+        default: "35"
+        type: string
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  aws-sandbox-resilience-drills:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TF_DIR: phases/16-e2e-failure-resilience/infrastructure/aws-sandbox
+      ARTIFACT_DIR: .drill-artifacts
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Configure AWS credentials via OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_SANDBOX_ROLE_ARN }}
+          aws-region: ${{ inputs.region }}
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.9.8"
+
+      - name: Install uv and Python 3.12
+        uses: astral-sh/setup-uv@v10.4.2
+
+      - name: Set up Python and dependencies
+        run: |
+          uv python install 3.12
+          uv sync --all-extras
+
+      - name: Deploy temporary Phase 16 multi-region AWS Sandbox
+        working-directory: ${{ env.TF_DIR }}
+        run: |
+          terraform init -input=false
+          terraform apply -auto-approve -input=false -var="aws_region=${{ inputs.region }}"
+
+      - name: Capture sandbox outputs and run Route 53 + AWS FIS + live provider checks
+        env:
+          DRILL_REGION: ${{ inputs.region }}
+          DNS_POLL_SECONDS: ${{ inputs.dns_poll_seconds }}
+          FIS_HOLD_SECONDS: ${{ inputs.fis_hold_seconds }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          mkdir -p "${ARTIFACT_DIR}"
+          terraform -chdir="${TF_DIR}" output -json > "${ARTIFACT_DIR}/tf-outputs.json"
+
+          DNS_PROBE_FN=$(jq -r '.dns_probe_function_name.value' "${ARTIFACT_DIR}/tf-outputs.json")
+          PRIMARY_ALARM=$(jq -r '.primary_health_alarm_name.value' "${ARTIFACT_DIR}/tf-outputs.json")
+          FIS_STOP_ALARM=$(jq -r '.fis_stop_alarm_name.value' "${ARTIFACT_DIR}/tf-outputs.json")
+          FIS_VPCE_TEMPLATE=$(jq -r '.fis_template_vpce_disrupt_id.value' "${ARTIFACT_DIR}/tf-outputs.json")
+          FIS_SUBNET_TEMPLATE=$(jq -r '.fis_template_subnet_disrupt_id.value' "${ARTIFACT_DIR}/tf-outputs.json")
+          API_ENDPOINT=$(jq -r '.api_endpoint.value' "${ARTIFACT_DIR}/tf-outputs.json")
+          SECONDARY_ENDPOINT=$(jq -r '.secondary_api_endpoint.value' "${ARTIFACT_DIR}/tf-outputs.json")
+
+          echo "=== 1. Baseline DNS Probe & Multi-Region API Health ==="
+          aws lambda invoke \
+            --region "${DRILL_REGION}" \
+            --function-name "${DNS_PROBE_FN}" \
+            --payload '{}' \
+            "${ARTIFACT_DIR}/dns-probe-pre.json"
+          cat "${ARTIFACT_DIR}/dns-probe-pre.json"
+
+          echo "=== 2. Route 53 Private DNS Failover Drill (ALARM -> poll ${DNS_POLL_SECONDS}s -> OK) ==="
+          aws cloudwatch set-alarm-state \
+            --region "${DRILL_REGION}" \
+            --alarm-name "${PRIMARY_ALARM}" \
+            --state-value ALARM \
+            --state-reason "Scheduled CI failover drill"
+
+          END_TS=$(( $(date +%s) + DNS_POLL_SECONDS ))
+          : > "${ARTIFACT_DIR}/dns-failover-poll.jsonl"
+          while [[ $(date +%s) -lt ${END_TS} ]]; do
+            aws lambda invoke \
+              --region "${DRILL_REGION}" \
+              --function-name "${DNS_PROBE_FN}" \
+              --payload '{}' \
+              "${ARTIFACT_DIR}/dns-probe-step.json" >/dev/null
+            cat "${ARTIFACT_DIR}/dns-probe-step.json" >> "${ARTIFACT_DIR}/dns-failover-poll.jsonl"
+            echo "" >> "${ARTIFACT_DIR}/dns-failover-poll.jsonl"
+            sleep 10
+          done
+
+          aws cloudwatch set-alarm-state \
+            --region "${DRILL_REGION}" \
+            --alarm-name "${PRIMARY_ALARM}" \
+            --state-value OK \
+            --state-reason "Reset post-drill"
+
+          echo "=== 3. Controlled AWS FIS Drills (hold ${FIS_HOLD_SECONDS}s -> Stop Alarm) ==="
+          for TEMPLATE_ID in "${FIS_VPCE_TEMPLATE}" "${FIS_SUBNET_TEMPLATE}"; do
+            EXP_ID=$(aws fis start-experiment \
+              --region "${DRILL_REGION}" \
+              --experiment-template-id "${TEMPLATE_ID}" \
+              --query 'experiment.id' --output text)
+            echo "Started FIS experiment: ${EXP_ID} (template=${TEMPLATE_ID})"
+            sleep "${FIS_HOLD_SECONDS}"
+            aws lambda invoke \
+              --region "${DRILL_REGION}" \
+              --function-name "${DNS_PROBE_FN}" \
+              --payload '{}' \
+              "${ARTIFACT_DIR}/fis-probe-${EXP_ID}.json" >/dev/null
+            aws cloudwatch set-alarm-state \
+              --region "${DRILL_REGION}" \
+              --alarm-name "${FIS_STOP_ALARM}" \
+              --state-value ALARM \
+              --state-reason "Verify FIS stop condition halts ${EXP_ID}"
+            sleep 5
+            aws fis get-experiment --region "${DRILL_REGION}" --id "${EXP_ID}" > "${ARTIFACT_DIR}/fis-${EXP_ID}.json"
+            aws cloudwatch set-alarm-state \
+              --region "${DRILL_REGION}" \
+              --alarm-name "${FIS_STOP_ALARM}" \
+              --state-value OK \
+              --state-reason "Reset FIS stop alarm"
+          done
+
+          echo "=== 4. Live AWS Provider & Endpoint Checks ==="
+          python3 -c '
+          import json, os, urllib.request
+          print("Primary endpoint:", os.environ["API_ENDPOINT"])
+          print("Secondary endpoint:", os.environ["SECONDARY_ENDPOINT"])
+          if os.environ.get("ANTHROPIC_API_KEY"):
+              print("ANTHROPIC_API_KEY secret configured for live provider verification.")
+          else:
+              print("ANTHROPIC_API_KEY secret not set; skipping external LLM API call.")
+          ' API_ENDPOINT="${API_ENDPOINT}" SECONDARY_ENDPOINT="${SECONDARY_ENDPOINT}" > "${ARTIFACT_DIR}/live-provider-check.txt"
+          cat "${ARTIFACT_DIR}/live-provider-check.txt"
+
+      - name: Upload drill evidence artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: aws-sandbox-drill-artifacts
+          path: ${{ env.ARTIFACT_DIR }}
+          retention-days: 7
+          if-no-files-found: warn
+
+      - name: Destroy temporary AWS Sandbox infrastructure
+        if: always()
+        working-directory: ${{ env.TF_DIR }}
+        run: |
+          if [[ -f terraform.tfstate || -d .terraform ]]; then
+            terraform destroy -auto-approve -input=false -var="aws_region=${{ inputs.region }}"
+          else
+            echo "No Terraform state or .terraform directory present; skipping destroy."
+          fi

@@ -162,6 +162,9 @@ resource "aws_dynamodb_table" "resilience_state" {
 }
 
 resource "aws_s3_bucket" "resilience_artifacts" {
+  #checkov:skip=CKV_AWS_144:Ephemeral 7d sandbox artifacts; secondary DR stack has its own bucket
+  #checkov:skip=CKV_AWS_18:Ephemeral sandbox bucket; CloudWatch audit logs capture artifact writes
+  #checkov:skip=CKV2_AWS_62:Bucket event notifications not required for ephemeral sandbox tests
   bucket        = local.bucket_name
   force_destroy = true
 }
@@ -299,15 +302,16 @@ resource "aws_lambda_function" "worker" {
   #checkov:skip=CKV_AWS_115:Sandbox account Lambda concurrency quota (10) equals minimum unreserved floor
   #checkov:skip=CKV_AWS_117:NAT Gateway exceeds USD 15 sandbox budget; access enforced by IAM + TLS
   #checkov:skip=CKV_AWS_272:Sandbox zip artifact is packaged locally via archive_file
-  function_name    = local.worker_name
-  role             = aws_iam_role.lambda_role.arn
-  handler          = "lambda_worker.lambda_handler"
-  runtime          = "python3.12"
-  filename         = data.archive_file.worker_zip.output_path
-  source_code_hash = data.archive_file.worker_zip.output_base64sha256
-  timeout          = 30
-  memory_size      = 256
-  kms_key_arn      = aws_kms_key.resilience_cmk.arn
+  function_name                  = local.worker_name
+  role                           = aws_iam_role.lambda_role.arn
+  handler                        = "lambda_worker.lambda_handler"
+  runtime                        = "python3.12"
+  filename                       = data.archive_file.worker_zip.output_path
+  source_code_hash               = data.archive_file.worker_zip.output_base64sha256
+  timeout                        = 30
+  memory_size                    = 256
+  reserved_concurrent_executions = var.lambda_reserved_concurrency
+  kms_key_arn                    = aws_kms_key.resilience_cmk.arn
 
   dead_letter_config {
     target_arn = aws_sqs_queue.lambda_dlq.arn

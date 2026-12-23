@@ -12,9 +12,9 @@ from handlers.parser import DocumentValidationError, parse_document
 from handlers.vector_store import (
     IndexedChunk,
     IndexUnavailableError,
-    InMemoryVectorIndex,
     RawS3Document,
     S3DocumentAdapter,
+    VectorIndex,
 )
 from platform_shared.logging import get_logger
 
@@ -43,7 +43,7 @@ class IngestionService:
         settings: RagSettings,
         s3_store: S3DocumentAdapter,
         embedder: DeterministicEmbedder,
-        vector_index: InMemoryVectorIndex,
+        vector_index: VectorIndex,
     ) -> None:
         self._settings = settings
         self._s3_store = s3_store

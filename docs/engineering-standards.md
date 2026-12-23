@@ -61,6 +61,11 @@ Tests follow [integration-boundaries.md](integration-boundaries.md) across three
 2. **Level 2 — At a Phase Boundary (`tests/boundary/`):** Verify real contracts and error propagation during each phase's completion whenever two built phases share an interface (12 candidate boundaries and Gates A–D in [integration-boundaries.md](integration-boundaries.md), run via `make test-boundary`), with contracts & outcomes tracked in `phases/14-platform-integration/`.
 3. **Level 3 — Full Platform & AI SDLC (`Phases 14–15`):** Run Gate E across the combined architecture in Phase 14 (`phases/14-platform-integration/tests/`), then Gate F integrating the AI SDLC application in Phase 15 (`phases/15-ai-sdlc-integration/`).
 
+### Mock vs. AWS-Wired Benchmark Standard
+
+- **Local Baselines Only:** Mock-only latency, cache-hit, and RAG groundedness benchmarks (in-memory stores, synthetic 64-dim embeddings, LocalStack endpoints, and mock model adapters) validate deterministic logic and regressions locally, **not** production SLAs.
+- **Pre-Production Re-Verification:** Before production sign-off, latency, tail behavior, and groundedness/evaluation metrics **must be re-verified against live AWS-wired paths** (**DynamoDB**, **SQS**, **Amazon Bedrock**, and **Amazon OpenSearch**).
+
 ## 3. Environment Strategy (8 GB RAM Mac)
 
 To keep memory usage predictable on an 8 GB RAM Mac:

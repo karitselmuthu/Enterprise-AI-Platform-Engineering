@@ -26,17 +26,23 @@ provider "aws" {
 }
 
 resource "aws_cloudwatch_log_group" "rag_logs" {
+  #checkov:skip=CKV_AWS_158:LocalStack-simulated dev resource; AWS Sandbox uses KMS CMK log encryption
   name              = "/aws/rag/${var.project_name}-${var.environment}"
   retention_in_days = 365
 }
 
 resource "aws_kms_key" "rag_s3" {
+  #checkov:skip=CKV2_AWS_64:LocalStack-simulated dev resource uses default KMS key policy; AWS Sandbox defines explicit least-privilege key policy
   description             = "CMK for Phase 07 raw RAG documents bucket"
   deletion_window_in_days = 7
   enable_key_rotation     = true
 }
 
 resource "aws_s3_bucket" "raw_documents" {
+  #checkov:skip=CKV2_AWS_62:LocalStack-simulated dev resource; bucket event notifications not needed for local ingestion tests
+  #checkov:skip=CKV_AWS_18:LocalStack-simulated dev resource; S3 server access logging not enabled in local dev
+  #checkov:skip=CKV2_AWS_61:LocalStack-simulated dev resource; lifecycle rules applied in AWS Sandbox
+  #checkov:skip=CKV_AWS_144:LocalStack-simulated dev resource; cross-region replication not required in single-region local dev
   bucket = "${var.project_name}-documents-${var.environment}"
 }
 
@@ -69,6 +75,8 @@ resource "aws_s3_bucket_public_access_block" "raw_documents" {
 # AWS Sandbox target: managed OpenSearch domain.
 # Gated locally because LocalStack OSS lacks Serverless vector search and JVM OpenSearch exceeds 8 GB Mac budgets.
 resource "aws_opensearch_domain" "rag_index" {
+  #checkov:skip=CKV2_AWS_52:Gated AWS Sandbox resource (count=0 locally); FGAC configured when OpenSearch sandbox is enabled
+  #checkov:skip=CKV2_AWS_59:Gated AWS Sandbox resource (count=0 locally); single-node t3.small.search sandbox omits dedicated master for cost control
   count          = var.enable_aws_opensearch ? 1 : 0
   domain_name    = "${var.project_name}-vectors-${var.environment}"
   engine_version = "OpenSearch_2.13"

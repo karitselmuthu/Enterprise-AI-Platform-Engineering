@@ -7,7 +7,7 @@ from typing import Any
 from config.settings import StateSettings
 from handlers.storage_backend import (
     RecordNotFoundError,
-    SQLiteStateBackend,
+    StateBackend,
     StorageError,
     redact_sensitive_fields,
 )
@@ -26,7 +26,7 @@ from application.state_service import enforce_tenant_isolation
 class MemoryService:
     """Manages tenant/session memory entries with redaction and GDPR-style erasure."""
 
-    def __init__(self, settings: StateSettings, backend: SQLiteStateBackend) -> None:
+    def __init__(self, settings: StateSettings, backend: StateBackend) -> None:
         self._settings = settings
         self._backend = backend
         self._logger = get_logger("04-state-agent-memory")

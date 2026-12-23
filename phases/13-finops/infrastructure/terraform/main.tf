@@ -24,6 +24,7 @@ provider "aws" {
 }
 
 resource "aws_kms_key" "finops_cmk" {
+  #checkov:skip=CKV2_AWS_64:LocalStack-simulated dev resource uses default KMS key policy; AWS Sandbox defines explicit least-privilege key policy
   description             = "Phase 13 FinOps Logs CMK"
   deletion_window_in_days = 7
   enable_key_rotation     = true

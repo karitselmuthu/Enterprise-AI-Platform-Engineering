@@ -4,7 +4,7 @@ import json
 
 from config.settings import MessagingSettings
 from handlers.idempotency import IdempotencyLedger
-from handlers.queue_broker import BrokerUnavailableError, InMemorySQSBroker, QueuedMessage
+from handlers.queue_broker import BrokerUnavailableError, QueueBroker, QueuedMessage
 from platform_shared.logging import get_logger
 
 from application.models import (
@@ -22,7 +22,7 @@ class EventConsumer:
     def __init__(
         self,
         settings: MessagingSettings,
-        broker: InMemorySQSBroker,
+        broker: QueueBroker,
         ledger: IdempotencyLedger,
     ) -> None:
         self._settings = settings

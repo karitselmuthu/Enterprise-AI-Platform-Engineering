@@ -24,6 +24,7 @@ class MessagingSettings:
     environment: str = "local"
     host: str = "127.0.0.1"
     port: int = 8005
+    backend: str = "memory"
     queue_name: str = "eaipe-phase05-events"
     dlq_name: str = "eaipe-phase05-events-dlq"
     max_receive_count: int = 3
@@ -36,6 +37,7 @@ class MessagingSettings:
     aws_region: str = "us-east-1"
     localstack_endpoint: str = "http://localhost:4566"
     queue_url: str = ""
+    dlq_url: str = ""
 
 
 PhaseSettings = MessagingSettings
@@ -67,6 +69,8 @@ def _parse_bool(raw: Any, field: str) -> bool:
 def _validate(settings: MessagingSettings) -> MessagingSettings:
     if not 1 <= settings.port <= 65535:
         raise MessagingConfigError(f"Invalid port: {settings.port}")
+    if settings.backend not in {"memory", "sqs"}:
+        raise MessagingConfigError(f"Unsupported backend: {settings.backend}")
     if settings.max_receive_count <= 0:
         raise MessagingConfigError("max_receive_count must be positive")
     if settings.visibility_timeout_seconds <= 0:
@@ -113,6 +117,7 @@ def load_messaging_settings(
         environment=env.get("PLATFORM_ENV", msg.get("environment", "local")),
         host=env.get("MSG_HOST", msg.get("host", "127.0.0.1")),
         port=port,
+        backend=str(env.get("MSG_BACKEND", msg.get("backend", "memory"))).lower(),
         queue_name=str(env.get("MSG_QUEUE_NAME", msg.get("queue_name", "eaipe-phase05-events"))),
         dlq_name=str(env.get("MSG_DLQ_NAME", msg.get("dlq_name", "eaipe-phase05-events-dlq"))),
         max_receive_count=max_recv,
@@ -124,6 +129,7 @@ def load_messaging_settings(
         memory_limit_mb=mem_mb,
         aws_region=env.get("AWS_DEFAULT_REGION", "us-east-1"),
         localstack_endpoint=env.get("LOCALSTACK_ENDPOINT", "http://localhost:4566"),
-        queue_url=env.get("MSG_QUEUE_URL", ""),
+        queue_url=str(env.get("MSG_QUEUE_URL", msg.get("queue_url", ""))),
+        dlq_url=str(env.get("MSG_DLQ_URL", msg.get("dlq_url", ""))),
     )
     return _validate(settings)

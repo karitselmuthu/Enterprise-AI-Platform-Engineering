@@ -26,12 +26,17 @@ provider "aws" {
 }
 
 resource "aws_kms_key" "dr_cmk" {
+  #checkov:skip=CKV2_AWS_64:LocalStack-simulated dev resource uses default KMS key policy; AWS Sandbox defines explicit least-privilege key policy
   description             = "Phase 12 DR S3/DynamoDB/Logs CMK"
   deletion_window_in_days = 7
   enable_key_rotation     = true
 }
 
 resource "aws_s3_bucket" "dr_backups" {
+  #checkov:skip=CKV2_AWS_62:LocalStack-simulated dev resource; bucket event notifications not required for DR snapshot storage
+  #checkov:skip=CKV_AWS_18:LocalStack-simulated dev resource; S3 server access logging not enabled in local dev
+  #checkov:skip=CKV2_AWS_61:LocalStack-simulated dev resource; lifecycle rules applied in AWS Sandbox
+  #checkov:skip=CKV_AWS_144:LocalStack-simulated dev resource; cross-region replication simulated at application layer locally
   bucket        = "${var.project_name}-backups-${var.environment}"
   force_destroy = true
 }

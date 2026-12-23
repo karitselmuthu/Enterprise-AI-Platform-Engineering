@@ -25,11 +25,13 @@ provider "aws" {
 }
 
 resource "aws_cloudwatch_log_group" "state_logs" {
+  #checkov:skip=CKV_AWS_158:LocalStack-simulated dev resource; AWS Sandbox uses KMS CMK log encryption
   name              = "/aws/state-memory/${var.project_name}-${var.environment}"
   retention_in_days = 365
 }
 
 resource "aws_dynamodb_table" "state_memory" {
+  #checkov:skip=CKV_AWS_119:LocalStack-simulated dev resource uses AWS-owned SSE; AWS Sandbox uses KMS CMK
   name         = "${var.project_name}-state-${var.environment}"
   billing_mode = "PAY_PER_REQUEST"
   hash_key     = "PK"

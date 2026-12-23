@@ -30,7 +30,11 @@ class RagSettings:
     chunk_overlap_chars: int = 64
     default_top_k: int = 3
     min_similarity: float = 0.15
+    vector_backend: str = "memory"
+    opensearch_endpoint: str = ""
+    opensearch_index: str = "eaipe-phase07-chunks"
     s3_bucket_name: str = "eaipe-phase07-documents-local"
+    enable_s3_mirror: bool = False
     fail_closed_on_index_error: bool = True
     ingest_p95_latency_ms: float = 100.0
     retrieve_p95_latency_ms: float = 50.0
@@ -80,6 +84,10 @@ def _validate(settings: RagSettings) -> RagSettings:
         raise RagConfigError("default_top_k must be positive")
     if not 0.0 <= settings.min_similarity <= 1.0:
         raise RagConfigError("min_similarity must be between 0.0 and 1.0")
+    if settings.vector_backend not in {"memory", "opensearch"}:
+        raise RagConfigError(f"Unsupported vector_backend: {settings.vector_backend}")
+    if not settings.opensearch_index.strip():
+        raise RagConfigError("opensearch_index must not be empty")
     if settings.memory_limit_mb <= 0:
         raise RagConfigError("memory_limit_mb must be positive")
     return settings
@@ -115,6 +123,10 @@ def load_rag_settings(
         env.get("RAG_FAIL_CLOSED", rag.get("fail_closed_on_index_error", True)),
         "RAG_FAIL_CLOSED",
     )
+    enable_s3_mirror = _parse_bool(
+        env.get("RAG_ENABLE_S3_MIRROR", rag.get("enable_s3_mirror", False)),
+        "RAG_ENABLE_S3_MIRROR",
+    )
 
     settings = RagSettings(
         environment=env.get("PLATFORM_ENV", rag.get("environment", "local")),
@@ -126,9 +138,19 @@ def load_rag_settings(
         chunk_overlap_chars=overlap,
         default_top_k=top_k,
         min_similarity=min_sim,
+        vector_backend=str(
+            env.get("RAG_VECTOR_BACKEND", rag.get("vector_backend", "memory"))
+        ).lower(),
+        opensearch_endpoint=str(
+            env.get("RAG_OPENSEARCH_ENDPOINT", rag.get("opensearch_endpoint", ""))
+        ).rstrip("/"),
+        opensearch_index=str(
+            env.get("RAG_OPENSEARCH_INDEX", rag.get("opensearch_index", "eaipe-phase07-chunks"))
+        ),
         s3_bucket_name=env.get(
             "RAG_S3_BUCKET", rag.get("s3_bucket_name", "eaipe-phase07-documents-local")
         ),
+        enable_s3_mirror=enable_s3_mirror,
         fail_closed_on_index_error=fail_closed,
         ingest_p95_latency_ms=ing_p95,
         retrieve_p95_latency_ms=ret_p95,
