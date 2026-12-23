@@ -1,4 +1,4 @@
-"""AI SDLC Cascade Resilience Runner comparing Claude & Ollama on Triage + workflow faults."""
+"""AI SDLC Cascade Resilience Runner with Bedrock Claude default & optional local Ollama/CLI."""
 
 import json
 import os
@@ -10,6 +10,9 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
+import boto3
+from botocore.config import Config
+from botocore.exceptions import BotoCoreError, ClientError
 from config.settings import PhaseSettings
 
 from application.contracts import (
@@ -22,6 +25,7 @@ from application.scenarios import ensure_fault_allowed
 from application.workflow_engine import ResilienceWorkflowEngine
 
 ALLOWED_DECISIONS = {"Start now", "Next", "Defer", "Needs detail first"}
+DEFAULT_BEDROCK_TRIAGE_MODEL = "global.anthropic.claude-sonnet-4-6"
 
 
 class ProviderUnavailableError(ConnectionError):
@@ -199,6 +203,58 @@ def enforce_triage_rules(
     return ordered, corrections
 
 
+def resolve_bedrock_triage_model(req: AiCascadeRequest | None = None) -> str:
+    """Resolve configurable Bedrock triage model/profile ID without hardcoded secrets."""
+    if req is not None and req.bedrock_model_id:
+        return req.bedrock_model_id.strip()
+    return (
+        os.getenv("INF_BEDROCK_REASONING_PRO_ID")
+        or os.getenv("BEDROCK_TRIAGE_MODEL_ID")
+        or DEFAULT_BEDROCK_TRIAGE_MODEL
+    ).strip()
+
+
+def call_live_bedrock(
+    *,
+    prompt: str,
+    model_id: str | None = None,
+    aws_region: str | None = None,
+    timeout_s: float = 30.0,
+    client: Any | None = None,
+) -> ModelRawOutput:
+    """Invoke AWS Bedrock Runtime converse API with bounded timeout."""
+    resolved_model = (
+        model_id
+        or os.getenv("INF_BEDROCK_REASONING_PRO_ID")
+        or os.getenv("BEDROCK_TRIAGE_MODEL_ID")
+        or DEFAULT_BEDROCK_TRIAGE_MODEL
+    ).strip()
+    resolved_region = (aws_region or os.getenv("AWS_DEFAULT_REGION") or "ap-south-1").strip()
+    br_client = client
+    if br_client is None:
+        br_client = boto3.client(
+            "bedrock-runtime",
+            region_name=resolved_region,
+            config=Config(
+                connect_timeout=min(10.0, timeout_s),
+                read_timeout=timeout_s,
+                retries={"max_attempts": 1},
+            ),
+        )
+    try:
+        response = br_client.converse(
+            modelId=resolved_model,
+            messages=[{"role": "user", "content": [{"text": prompt}]}],
+            inferenceConfig={"temperature": 0.0, "maxTokens": 1024},
+        )
+    except (ClientError, BotoCoreError, TimeoutError, OSError) as exc:
+        raise ProviderUnavailableError(f"BEDROCK_UNAVAILABLE: {exc}") from exc
+
+    blocks = response.get("output", {}).get("message", {}).get("content", [])
+    text = "\n".join(str(block.get("text", "")) for block in blocks if isinstance(block, dict))
+    return ModelRawOutput(provider="bedrock", model_name=resolved_model, raw_text=text.strip())
+
+
 def call_live_ollama(
     *,
     prompt: str,
@@ -265,15 +321,19 @@ def call_live_claude(
 
 
 def build_triage_prompt(issues: list[dict[str, Any]]) -> str:
-    """Build deterministic structured triage prompt for both Claude and Ollama."""
+    """Build deterministic structured triage prompt for Bedrock, Claude, and Ollama."""
     rows_json = json.dumps(issues, indent=2)
     return (
         "Order these SDLC issues strictly by:\n"
         "1) Issues with readiness != 'Ready' CANNOT be 'Start now' or 'Next' "
         "(use 'Needs detail first' or 'Defer').\n"
-        "2) An issue MUST be ranked AFTER every issue in its dependencies.\n"
-        "3) Copy each issue's dependencies array verbatim into depends_on.\n"
-        "4) Output ONLY valid JSON matching: "
+        "2) Any issue in a dependency cycle (for example A depends on B and B depends on A) "
+        "MUST have decision 'Needs detail first' (never 'Defer').\n"
+        "3) Non-cyclic dependencies MUST come first: an issue MUST be ranked AFTER every "
+        "issue in its dependencies.\n"
+        "4) Copy each issue's dependencies array verbatim into depends_on, using sequential "
+        "ranks 1..N with every input issue included exactly once.\n"
+        "5) Output ONLY valid JSON matching: "
         '{"order":[{"rank":1,"issue_id":"ID","decision":"Start now|Next|Defer|Needs detail first",'
         '"depends_on":[],"reason":"short"}]}.\n\n'
         f"Issues:\n{rows_json}"
@@ -293,6 +353,14 @@ class AiCascadeRunner:
         self.settings = settings
         self.engine = engine
         self._custom_caller = model_caller
+
+    @staticmethod
+    def _provider_model_label(req: AiCascadeRequest, provider: str) -> str:
+        if provider == "bedrock":
+            return resolve_bedrock_triage_model(req)
+        if provider == "ollama":
+            return req.ollama_model
+        return "claude-cli-default"
 
     def _invoke(self, req: AiCascadeRequest, prompt: str) -> ModelRawOutput:
         if self._custom_caller is not None:
@@ -321,8 +389,15 @@ class AiCascadeRunner:
             ]
             return ModelRawOutput(
                 provider=req.provider,
-                model_name=req.ollama_model if req.provider == "ollama" else "claude-mock",
+                model_name=self._provider_model_label(req, req.provider),
                 raw_text=json.dumps({"order": order}),
+            )
+        if req.provider == "bedrock":
+            return call_live_bedrock(
+                prompt=prompt,
+                model_id=resolve_bedrock_triage_model(req),
+                aws_region=req.aws_region,
+                timeout_s=req.timeout_seconds,
             )
         if req.provider == "claude":
             return call_live_claude(prompt=prompt, timeout_s=req.timeout_seconds)
@@ -374,7 +449,7 @@ class AiCascadeRunner:
                     return AiCascadeResult(
                         case_id=req.case_id,
                         provider=used_provider,
-                        model_name=req.ollama_model if used_provider == "ollama" else "claude",
+                        model_name=self._provider_model_label(req, used_provider),
                         status="FAILED",
                         reason_code="PROVIDER_UNAVAILABLE",
                         error_detail=f"{exc}; fallback failed: {fb_exc}",
@@ -388,7 +463,7 @@ class AiCascadeRunner:
                 return AiCascadeResult(
                     case_id=req.case_id,
                     provider=req.provider,
-                    model_name=req.ollama_model if req.provider == "ollama" else "claude",
+                    model_name=self._provider_model_label(req, req.provider),
                     status="FAILED",
                     reason_code="PROVIDER_UNAVAILABLE",
                     error_detail=str(exc),

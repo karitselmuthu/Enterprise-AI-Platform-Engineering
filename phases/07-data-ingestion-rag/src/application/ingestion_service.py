@@ -52,6 +52,7 @@ class IngestionService:
         self._logger = get_logger("07-data-ingestion-rag")
         self._lock = Lock()
         self._indexed_hashes: dict[tuple[str, str], str] = {}
+        self._indexed_classifications: dict[tuple[str, str], str] = {}
         self._indexed_chunk_counts: dict[tuple[str, str], int] = {}
         self._ingested_count = 0
         self._deduplicated_count = 0
@@ -82,7 +83,7 @@ class IngestionService:
             if (
                 existing is not None
                 and indexed_hash == parsed.content_sha256
-                and existing.classification == req.classification
+                and self._indexed_classifications.get(key) == req.classification
             ):
                 self._deduplicated_count += 1
                 elapsed = round((time.perf_counter() - start) * 1000.0, 3)
@@ -100,10 +101,22 @@ class IngestionService:
                     ingested_at=existing.ingested_at,
                 )
 
-        if existing is not None and existing.content_sha256 == parsed.content_sha256:
-            doc_version = existing.doc_version
+        # The index outlives this process, so it decides the next version after a restart.
+        try:
+            indexed_version = self._vector_index.latest_document_version(req.tenant_id, req.doc_id)
+        except IndexUnavailableError as exc:
+            with self._lock:
+                self._failed_ingestions += 1
+            raise RagServiceError(503, "INDEX_UNAVAILABLE", str(exc)) from exc
+        stored_version = existing.doc_version if existing is not None else 0
+        if (
+            existing is not None
+            and existing.content_sha256 == parsed.content_sha256
+            and stored_version >= indexed_version
+        ):
+            doc_version = stored_version
         else:
-            doc_version = (existing.doc_version + 1) if existing is not None else 1
+            doc_version = max(stored_version, indexed_version) + 1
 
         now = datetime.now(UTC)
         s3_key = f"{req.tenant_id}/{req.doc_id}/v{doc_version}/document"
@@ -215,6 +228,7 @@ class IngestionService:
         key = (doc.tenant_id, doc.doc_id)
         with self._lock:
             self._indexed_hashes[key] = doc.content_sha256
+            self._indexed_classifications[key] = doc.classification
             self._indexed_chunk_counts[key] = len(indexed_chunks)
             self._ingested_count += 1
         return stale_removed

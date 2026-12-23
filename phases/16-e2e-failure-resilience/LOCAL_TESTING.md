@@ -12,7 +12,7 @@
    - Re-sending an existing `idempotency_key` with a different payload returns `409 IDEMPOTENCY_CONFLICT`.
 5. `GET /resilience/executions/{execution_id}` — Inspects persisted state, `attempt_history`, `checkpoint`, `s3_uri`, and `step_transitions`.
 6. `POST /resilience/executions/{execution_id}/resume` — **(STATE-MUTATING RECOVERY)** Resumes an `INTERRUPTED` or `ARTIFACT_STORAGE_FAILURE` run from its DynamoDB checkpoint without re-running `ExecutePipelineTask`.
-7. `POST /resilience/ai-cascade` — Runs SDLC triage evaluation (`claude` or `ollama`, `mode="mock"` or `"live"`) through raw invariant checks + deterministic enforcement (`ordering.py` rules), optional fallback routing, and downstream resilience workflow execution.
+7. `POST /resilience/ai-cascade` — Runs SDLC triage evaluation (`bedrock` default via `INF_BEDROCK_REASONING_PRO_ID`, or optional `claude` / local `ollama`; `mode="mock"` or `"live"`) through raw invariant checks + deterministic enforcement (`enforce_triage_rules`), optional fallback routing, and downstream resilience workflow execution. (**Use synthetic data only** when `global.*` Bedrock profiles such as `global.anthropic.claude-sonnet-4-6` are active.)
 8. `POST /resilience/faults/toggle` — **(STATE-MUTATING FAULT INJECTION)** Toggles adapter faults (`"s3"`, `"dynamodb"`, `"task_transient"`, `"access_denied"`). Reset `fault_active: false` afterward.
 9. `GET /resilience/status` — Read-only active fault flags, execution/artifact counts, and redacted log events.
 
@@ -34,9 +34,10 @@
 | Field | Type | Constraints / Values |
 | :--- | :--- | :--- |
 | `case_id` | `string` (required) | e.g. `"triage-prioritize-clear"`, `"triage-prioritize-vague"` |
-| `provider`, `fallback_provider` | enum | `"claude" \| "ollama"` (`fallback_provider` optional) |
-| `mode` | enum | `"mock" \| "live"` (invokes `claude -p` or local Ollama endpoint) |
-| `ollama_model`, `ollama_endpoint` | `string` | Default `"llama3.2-sdlc:8k"`, `"http://127.0.0.1:11434"` |
+| `provider`, `fallback_provider` | enum | `"bedrock"` (default) \| `"claude"` \| `"ollama"` (`fallback_provider` optional; Ollama is local-only) |
+| `mode` | enum | `"mock" \| "live"` (invokes Bedrock Converse API, `claude -p`, or local Ollama endpoint) |
+| `bedrock_model_id`, `aws_region` | `string \| null` | Defaults to `INF_BEDROCK_REASONING_PRO_ID` (`global.anthropic.claude-sonnet-4-6`) and `AWS_DEFAULT_REGION` (`ap-south-1`); synthetic data only on `global.*` |
+| `ollama_model`, `ollama_endpoint` | `string` | Optional local fallback: `"llama3.2-sdlc:8k"`, `"http://127.0.0.1:11434"` |
 | `timeout_seconds` | `float` | `0.2..120.0` (fallback gets `max(timeout_seconds, 45.0)`) |
 | `simulate_provider_timeout`, `simulate_malformed_response` | `bool` | Test-config gated fault triggers |
 | `downstream_fault` | `FaultScenario` | Propagated to `ResilienceWorkflowEngine.execute` when triage enforcement succeeds |

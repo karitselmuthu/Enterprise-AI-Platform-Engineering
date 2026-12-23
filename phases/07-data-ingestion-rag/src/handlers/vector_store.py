@@ -131,6 +131,18 @@ class InMemoryVectorIndex:
                 self._chunks[chunk.chunk_id] = chunk
             return len(stale_keys)
 
+    def latest_document_version(self, tenant_id: str, doc_id: str) -> int:
+        """Return the highest indexed version of a document, or 0 when it is not indexed."""
+        with self._lock:
+            return max(
+                (
+                    chunk.doc_version
+                    for chunk in self._chunks.values()
+                    if chunk.tenant_id == tenant_id and chunk.doc_id == doc_id
+                ),
+                default=0,
+            )
+
     def search(
         self,
         tenant_id: str,
@@ -176,6 +188,8 @@ class VectorIndex(Protocol):
         doc_id: str,
         chunks: list[IndexedChunk],
     ) -> int: ...
+
+    def latest_document_version(self, tenant_id: str, doc_id: str) -> int: ...
 
     def search(
         self,
@@ -486,6 +500,12 @@ class OpenSearchVectorIndex:
             else:
                 self._known_chunk_ids.pop(key, None)
         return stale_deleted
+
+    def latest_document_version(self, tenant_id: str, doc_id: str) -> int:
+        """Return the highest indexed version of a document, or 0 when it is not indexed."""
+        self.ensure_index_mapping()
+        index_name = self._settings.opensearch_index
+        return self._latest_doc_versions(index_name, tenant_id, [doc_id]).get(doc_id, 0)
 
     def _latest_doc_versions(
         self, index_name: str, tenant_id: str, doc_ids: list[str]

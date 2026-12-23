@@ -175,15 +175,17 @@ class TriageProposalRow(BaseModel):
 
 
 class AiCascadeRequest(BaseModel):
-    """Request running an SDLC triage case through Claude or Ollama into Step Functions."""
+    """Request running an SDLC triage case through Bedrock Claude (or optional local Ollama/CLI)."""
 
     case_id: str = Field(default="triage-prioritize-clear", min_length=1, max_length=64)
-    provider: Literal["claude", "ollama"] = Field(default="ollama")
+    provider: Literal["bedrock", "claude", "ollama"] = Field(default="bedrock")
     mode: Literal["mock", "live"] = Field(default="mock")
+    bedrock_model_id: str | None = Field(default=None, min_length=1, max_length=128)
+    aws_region: str | None = Field(default=None, min_length=1, max_length=32)
     ollama_model: str = Field(default="llama3.2-sdlc:8k", min_length=1, max_length=64)
     ollama_endpoint: str = Field(default="http://127.0.0.1:11434")
     timeout_seconds: float = Field(default=30.0, gt=0.0, le=120.0)
-    fallback_provider: Literal["claude", "ollama"] | None = Field(default=None)
+    fallback_provider: Literal["bedrock", "claude", "ollama"] | None = Field(default=None)
     idempotency_key: str | None = Field(default=None, max_length=128)
     issues: list[dict[str, Any]] = Field(default_factory=list)
     simulate_provider_timeout: bool = Field(default=False)
@@ -194,7 +196,7 @@ class AiCascadeRequest(BaseModel):
         json_schema_extra={
             "example": {
                 "case_id": "triage-prioritize-clear",
-                "provider": "ollama",
+                "provider": "bedrock",
                 "mode": "mock",
                 "issues": [
                     {
@@ -211,7 +213,7 @@ class AiCascadeRequest(BaseModel):
 
 
 class AiCascadeResult(BaseModel):
-    """Evidence output for Claude/Ollama triage cascade & fault handling."""
+    """Evidence output for Bedrock/Claude/Ollama triage cascade & fault handling."""
 
     case_id: str
     provider: str

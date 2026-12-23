@@ -28,6 +28,6 @@
 
 | Risk ID | Severity | Status | Production Blocker | Mitigation / Required Before Multi-Region Prod |
 | :--- | :---: | :---: | :---: | :--- |
-| **PRR-01** | `CRITICAL` | `OPEN` | **Yes** | Route 53 5-state failover (`83.72s`) and AWS FIS data-plane drops/alarm halts **PASSED** in Phase 16; **`llama3.2-sdlc:8k` failed raw Triage checks** (`provider_ready=false`) and `claude` failed 1 raw cycle rule on `vague` — keeps multi-region prod **BLOCKED** |
+| **PRR-01** | `CRITICAL` | `OPEN` | **Yes** | Route 53 5-state failover (`83.72s`) and AWS FIS data-plane drops/alarm halts **PASSED** in Phase 16. Production triage uses Claude on Bedrock (`global.anthropic.claude-sonnet-4-6`, synthetic data only) with code-enforced ordering (`enforce_triage_rules`); Ollama is local development only. Live Bedrock currently returns `ResourceNotFoundException` (Anthropic use-case form not yet submitted on account), keeping multi-region prod **BLOCKED** |
 | **PRR-02** | `MEDIUM` | `OPEN` | No (Sandbox) | Quota `L-B99A9384` = `10.0` vs AWS default `1000.0` (CLI increase rejected `> 1000.0`); Terraform plan `-var="lambda_reserved_concurrency=2"` validated, awaiting AWS Support increase ticket before applying |
 | **PRR-03** | `MEDIUM` | `MITIGATED` | No (Sandbox) | Narrowly scoped `aws_budgets_budget_action` (`fae8ea00-acb3-4101-8875-451d053fbc74`) verified: `sandbox_provisioner_role` denied on `Create*` while `sandbox_cleanup_role` remains `allowed` for teardown; KMS 7d `PendingDeletion` accepted |

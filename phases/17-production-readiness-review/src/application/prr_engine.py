@@ -41,16 +41,18 @@ def _default_risks() -> list[RiskItem]:
         RiskItem(
             risk_id="PRR-01",
             title=(
-                "Raw Ollama llama3.2-sdlc:8k triage checks fail (Route53 & FIS DR passed)"
+                "Production triage uses Bedrock Claude with code-enforced ordering; live "
+                "Bedrock account use-case submission pending (Route53 & FIS DR passed)"
             ),
             severity="CRITICAL",
             status="OPEN",
             category="reliability_dr",
             owner="platform-reliability-lead",
             mitigation=(
-                "Route53 5-state failover (83.72s) and AWS FIS data-plane drops/alarm halts"
-                " passed live in Phase 16; keep prod BLOCKED until raw Ollama triage passes"
-                " without code-enforcement bypass or its scope is formally narrowed."
+                "Production triage uses Claude on Bedrock (global.anthropic.claude-sonnet-4-6, "
+                "synthetic data only) with code-enforced ordering; Ollama is local dev only. "
+                "Live Bedrock calls currently return ResourceNotFoundException until the "
+                "Anthropic use-case form is submitted on the AWS account."
             ),
             blocks_production=True,
         ),
@@ -243,7 +245,10 @@ class ProductionReadinessEngine:
 
         dr_ok = not req.require_multi_region_dr and inv.runbooks_present >= 16
         dr_gaps = (
-            ["PRR-01 deferred: multi-region DNS/FIS + live AI_SDLC_Setup/Ollama"]
+            [
+                "PRR-01 open: submit Anthropic Bedrock use-case form & verify Bedrock Claude "
+                "triage (Ollama is local development only)"
+            ]
             if req.require_multi_region_dr or req.target_environment == "production"
             else []
         )

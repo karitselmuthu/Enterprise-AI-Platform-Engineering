@@ -52,9 +52,12 @@ uv run pytest tests/boundary -v
 
 ## 3. Bedrock Backend & Opt-In AWS Sandbox Testing
 
+> **Data-residency warning:** Requests on `global.*` inference profiles (such as `global.anthropic.claude-sonnet-4-6`) may be processed outside India (`ap-south-1`). **Use only synthetic data** with them.
+
 ```bash
 # Run the router against AWS Bedrock Runtime (requires AWS credentials & model access)
 PLATFORM_ENV=aws INF_PROVIDER_BACKEND=bedrock \
+  INF_BEDROCK_REASONING_PRO_ID="global.anthropic.claude-sonnet-4-6" \
   ./phases/08-model-inference-routing/scripts/run-local.sh
 
 # Opt-in live AWS Bedrock contract test (skipped by default)

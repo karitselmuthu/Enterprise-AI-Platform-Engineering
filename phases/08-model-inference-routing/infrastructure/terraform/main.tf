@@ -36,7 +36,10 @@ locals {
   effective_inference_profile_ids = (
     length(var.bedrock_inference_profile_ids) > 0
     ? var.bedrock_inference_profile_ids
-    : [for mid in var.bedrock_foundation_model_ids : "${local.geo_profile_prefix}.${mid}"]
+    : concat(
+      [for mid in var.bedrock_foundation_model_ids : "${local.geo_profile_prefix}.${mid}"],
+      ["global.anthropic.claude-sonnet-4-6"],
+    )
   )
 }
 

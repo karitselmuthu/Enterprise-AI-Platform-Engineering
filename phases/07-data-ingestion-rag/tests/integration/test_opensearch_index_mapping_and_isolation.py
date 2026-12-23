@@ -8,6 +8,7 @@ from typing import Any
 import httpx
 import pytest
 from application.main import create_rag_app
+from application.models import IngestDocumentRequest
 from botocore.credentials import Credentials
 from config.settings import RagConfigError, load_rag_settings
 from fastapi.testclient import TestClient
@@ -421,3 +422,34 @@ def test_bedrock_embedder_invokes_titan_v2_and_normalizes_vector() -> None:
         "dimensions": 1024,
         "normalize": True,
     }
+
+
+@pytest.mark.integration
+def test_opensearch_document_version_continues_after_restart() -> None:
+    cfg = load_rag_settings(
+        env_overrides={
+            "PLATFORM_ENV": "aws",
+            "RAG_VECTOR_BACKEND": "opensearch",
+            "RAG_OPENSEARCH_ENDPOINT": "https://search-eaipe.ap-south-1.es.amazonaws.com",
+            "RAG_OPENSEARCH_INDEX": "version-idx",
+            "RAG_OPENSEARCH_VERSION": "2.13",
+        }
+    )
+    sim = _CleanOpenSearchIndexSimulator()
+    client = httpx.Client(transport=httpx.MockTransport(sim.handler))
+    creds = Credentials("AKIAIOSFODNN7EXAMPLE", "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY")
+
+    versions = []
+    for content in ("Policy text one", "Policy text two", "Policy text three"):
+        # Each pass is a new process: local state is empty, the index is shared.
+        index = OpenSearchVectorIndex(cfg, http_client=client, credentials=creds)
+        ingestion = create_rag_app(cfg, vector_index=index).state.container.ingestion
+        response = ingestion.ingest(
+            IngestDocumentRequest(
+                tenant_id="t1", doc_id="doc-1", title="Policy", content=content
+            )
+        )
+        versions.append(response.doc_version)
+
+    assert versions == [1, 2, 3]
+    assert {doc["doc_version"] for doc in sim.docs["version-idx"].values()} == {3}

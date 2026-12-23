@@ -1,0 +1,15 @@
+aws_region     = "ap-south-1"
+use_localstack = false
+environment    = "sandbox"
+
+bedrock_foundation_model_ids = [
+  "amazon.nova-micro-v1:0",
+  "anthropic.claude-haiku-4-5-20251001-v1:0",
+  "anthropic.claude-sonnet-5",
+]
+
+bedrock_inference_profile_ids = [
+  "apac.amazon.nova-micro-v1:0",
+  "in.anthropic.claude-haiku-4-5-20251001-v1:0",
+  "in.anthropic.claude-sonnet-5",
+]
