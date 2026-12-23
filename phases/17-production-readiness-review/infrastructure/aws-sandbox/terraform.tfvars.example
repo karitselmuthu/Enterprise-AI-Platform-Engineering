@@ -1,0 +1,6 @@
+aws_region         = "ap-south-1"
+environment        = "sandbox"
+project_name       = "eaipe-p17-prr"
+log_retention_days = 365
+monthly_budget_usd = 15
+# budget_alert_emails = ["you@example.com"]

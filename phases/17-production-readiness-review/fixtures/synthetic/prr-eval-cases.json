@@ -1,0 +1,29 @@
+{
+  "uncleaned_sandbox": {
+    "release_tag": "v0.17.0-phase-17",
+    "target_environment": "sandbox",
+    "include_live_inventory": true,
+    "confirm_sandbox_cleanup": false,
+    "require_multi_region_dr": false,
+    "devsecops_critical_high": 0,
+    "monthly_budget_usd": 15.0
+  },
+  "security_finding_open": {
+    "release_tag": "v0.17.0-phase-17",
+    "target_environment": "sandbox",
+    "include_live_inventory": true,
+    "confirm_sandbox_cleanup": true,
+    "require_multi_region_dr": false,
+    "devsecops_critical_high": 2,
+    "monthly_budget_usd": 15.0
+  },
+  "over_budget": {
+    "release_tag": "v0.17.0-phase-17",
+    "target_environment": "sandbox",
+    "include_live_inventory": true,
+    "confirm_sandbox_cleanup": true,
+    "require_multi_region_dr": false,
+    "devsecops_critical_high": 0,
+    "monthly_budget_usd": 25.0
+  }
+}
