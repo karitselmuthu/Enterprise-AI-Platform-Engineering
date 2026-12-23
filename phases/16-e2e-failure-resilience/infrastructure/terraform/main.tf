@@ -108,6 +108,9 @@ resource "aws_dynamodb_table" "resilience_state" {
 }
 
 resource "aws_s3_bucket" "resilience_artifacts" {
+  #checkov:skip=CKV_AWS_144:LocalStack-simulated dev bucket
+  #checkov:skip=CKV_AWS_18:LocalStack-simulated dev bucket; CloudWatch logs capture events
+  #checkov:skip=CKV2_AWS_62:LocalStack-simulated dev bucket event notifications out of scope
   bucket        = "${var.project_name}-artifacts-${var.environment}"
   force_destroy = true
 }
