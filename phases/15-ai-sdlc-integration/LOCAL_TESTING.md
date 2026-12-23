@@ -1,91 +1,74 @@
-# Local Testing Guide — Phase 15 (`15-ai-sdlc-integration` — Gate F)
+# Local Testing Guide — Phase 15 (`15-ai-sdlc-integration` — Platform Side & Gate F)
 
-## 1. Safe Swagger & Endpoint Execution Order (:8015)
+> **Validation label:** Mock / local platform validation. Live AI SDLC runtime and live Ollama evaluation are deferred and plug into `src/application/contracts.py`.
+
+## 1. Safe Swagger & Endpoint Execution Order (`:8015`)
 
 1. `GET /health` — Read-only liveness check (`{"status": "healthy", "phase": "15-ai-sdlc-integration"}`).
 2. `GET /ready` — Read-only readiness check verifying Phase `14` bridge mounted all `13` layers.
-3. `POST /sdlc/triage/run` — Runs deterministic Work Intake (`import` SHA-256 hash -> fixed `readiness` -> code-owned `ordering.py` -> `scope`).
-4. `POST /sdlc/pipeline/execute` — Runs complete closed-loop Gate F (`triage -> architect -> coder -> qa -> release -> sre`) across Phases `01`–`14`.
-5. `POST /sdlc/sre/incident-review` — Emits an SRE incident event (`05`) and proves follow-up items missing acceptance criteria stay blocked at `Needs detail first`.
-6. `GET /sdlc/status` — Read-only operational dashboard (eval toggle state, DR region, telemetry counters, FinOps summary).
-7. `POST /sdlc/faults/toggle` — **(STATE-MUTATING FAULT INJECTION)** Simulates outages in `"08" | "10" | "11" | "12" | "13"` or QA evaluation regression (`"eval"`). Always reset `"fault_active": false` afterward.
+3. `POST /sdlc/candidates/submit` — Receives synthetic candidate, builds (`CodeBuild`/mock), stores immutable SHA-256 manifest in `S3`/mock, runs `EvaluationGate`, and optionally promotes (`auto_promote=true`).
+4. `GET /sdlc/candidates/{candidate_id}` — Inspects run state (`submitted -> building -> evaluating -> approved/rejected -> promoted -> rolled_back | failed`), `manifest`, `evaluation_result`, and `evidence_links`.
+5. `POST /sdlc/candidates/promote` — Explicitly promotes an `approved` candidate; returns `409 INVALID_STATE_TRANSITION` if not approved.
+6. `POST /sdlc/candidates/rollback` — **(STATE-MUTATING RECOVERY)** Restores `active_version` to the prior known-good candidate (`422 ROLLBACK_FAILED` if impossible or faulted).
+7. `POST /sdlc/triage/run` / `POST /sdlc/pipeline/execute` / `POST /sdlc/sre/incident-review` — Runs closed-loop Work Intake (`ordering.py`) -> Architect -> Coder -> QA -> Release -> SRE feedback across Phases `01`–`14`.
+8. `GET /sdlc/status` — Read-only operational dashboard across mounted platform layers.
+9. `POST /sdlc/faults/toggle` — **(STATE-MUTATING FAULT INJECTION)** Simulates faults in `"08" | "10" | "11" | "12" | "13" | "eval" | "s3" | "codebuild" | "iam"`. Reset `"fault_active": false` afterward.
 
-## 2. Headers & Authentication Claims
+## 2. Headers & Authentication
 
-- `POST /sdlc/triage/run`, `POST /sdlc/pipeline/execute`, and `POST /sdlc/sre/incident-review` echo `X-Correlation-Id` on every response.
-- Internally, `SdlcOrchestrator` issues a Phase `01` JWT (`subject=actor_id`, `tenant_id`, `role`, `scopes=["requests:submit", "requests:validate"]`) and checks RBAC + untrusted backlog text via Phase `10` (`/policies/evaluate`).
-- Set `"simulate_invalid_jwt": true` on `/sdlc/pipeline/execute` to test ingress rejection (`status="DENIED"`, `reason_code="INGRESS_UNAUTHORIZED"`).
+- Candidate routes (`/sdlc/candidates/submit`) and orchestration routes (`/sdlc/*`) propagate `X-Correlation-Id` (auto-generated if omitted).
+- IAM/S3 access control can be faulted either via `"simulate_access_denied": true` or `POST /sdlc/faults/toggle` (`"target_phase": "iam"`).
 
-## 3. Request Parameters, Types, Bounds & Enums
+## 3. Request Parameters, Bounds & Enums
 
-### `IssueInput`
+### `CandidateSubmissionRequest` (`POST /sdlc/candidates/submit`)
 
-| Field | Type | Default / Bounds | Constraints |
+| Field | Type | Default / Bounds | Constraints / Simulation Flags |
 | :--- | :--- | :--- | :--- |
-| `id` | `string` (required) | Length `1..32` | Unique issue identifier (e.g. `"SHOP-1"`) |
-| `title` | `string` | `""` (`0..200`) | Issue summary |
-| `description` | `string` | `""` (`0..4000`) | Problem narrative (`>= 15` chars for readiness) |
-| `acceptance` | `string` | `""` (`0..2000`) | Testable criteria; vague words (`fast`, `robust`, `tbd`, etc.) fail readiness |
-| `scope` | `string` | `""` (`0..500`) | Bounded change surface |
-| `dependencies` | `list[string]` | `[]` | Prerequisite issue IDs |
-| `requester` | `string` | `""` (`0..128`) | Product owner / requester name |
-| `open_questions` | `list[string]` | `[]` | Non-empty open questions fail readiness |
+| `candidate_id` | `string` (required) | Length `1..64` | Unique per submission (`409` on duplicate) |
+| `prompt_version`, `model_version` | `string` (required) | Length `1..64` | Recorded in immutable `ArtifactManifest` |
+| `idempotency_key` | `string` (required) | Length `1..128` | Unique per request (`409` on duplicate) |
+| `artifact_payload` | `object` | `{}` | Empty payload fails with `MALFORMED_ARTIFACT` |
+| `evaluation_metrics` | `object \| null` | `null` | Needs `eval_score` (`0..1`), `groundedness` (`0..1`), `latency_ms` (`> 0`) |
+| `auto_promote` | `boolean` | `false` | If `true` and eval passes, promotes automatically |
+| `simulate_*` flags | `boolean` | `false` | `simulate_build_timeout`, `simulate_storage_unavailable`, `simulate_access_denied`, `simulate_malformed_artifact`, `simulate_promotion_failure` |
 
-### `SdlcExecuteRequest` (`POST /sdlc/pipeline/execute`)
+### `EvaluationGate` Thresholds (`src/application/evaluation.py`)
 
-| Field | Type | Default / Bounds | Allowed Values |
-| :--- | :--- | :--- | :--- |
-| `tenant_id`, `actor_id`, `role` | `string` | `"acme-fin"`, `"sdlc-lead-01"`, `"analyst"` | Length `1..64` / `1..32` |
-| `release_target` | `string` | `"service-request-v1.5.0"` | Length `1..64` |
-| `issues` | `list[IssueInput]` | Minimum `1` item | Validated backlog register |
-| `proposed_rows` | `list[list[string]]` | `[]` | Optional `[Rank, Issue, Decision, Why, DependsOn, Questions]` draft |
-| `sre_followups` | `list[dict]` | `[]` | Optional `--sre-review` incident follow-up actions |
-| `approve_release` | `boolean` | `true` | `false` pauses at `AWAITING_APPROVAL` |
-| `simulated_eval_score` | `float \| null` | `null` (`0.0..1.0`) | Optional override `< 0.70` triggers `QA_EVAL_REGRESSION_BLOCKED` |
-| `simulate_invalid_jwt` | `boolean` | `false` | `true` triggers `INGRESS_UNAUTHORIZED` |
-| `correlation_id` | `string \| null` | `null` (`<= 128`) | Auto-generated `corr-gate-f-<hex8>` if omitted |
-
-### `ToggleSdlcFaultRequest` (`POST /sdlc/faults/toggle`)
-
-| Field | Type | Enum | Side Effect |
-| :--- | :--- | :--- | :--- |
-| `target_phase` | `enum` | `"08" \| "10" \| "11" \| "12" \| "13" \| "eval"` | Composed layer or QA eval gate |
-| `fault_active` | `boolean` | `true \| false` | Injects or recovers fault |
-
-## 4. Fault Inputs & Environment Overrides (`SDLC_*`)
-
-| Variable | Default (`config/sdlc-targets.yaml`) | Constraint |
+| Metric | Pass Threshold | Failure Code |
 | :--- | :--- | :--- |
-| `SDLC_PORT` / `PLATFORM_PORT` | `8015` | Integer `1..65535` |
-| `SDLC_MIN_EVAL_SCORE` | `0.70` | Float `0.0..1.0` |
-| `SDLC_REQUIRE_RELEASE_APPROVAL` | `true` | `"true" \| "false"` |
-| `SDLC_E2E_P95_MS` | `350.0` | Positive float |
-| `SDLC_MEMORY_LIMIT_MB` / `SDLC_CPU_LIMIT` | `512` / `0.75` | Positive bounds |
+| `eval_score` | `>= 0.70` | `EVAL_THRESHOLD_FAILED` (`EVAL_MALFORMED_RESULT` if invalid/out of range) |
+| `groundedness` | `>= 0.75` | `EVAL_THRESHOLD_FAILED` (`EVAL_MISSING_METRIC` if omitted) |
+| `latency_ms` | `<= 350.0` | `EVAL_THRESHOLD_FAILED` |
 
-## 5. Exact Execution & Validation Commands
+## 4. Exact Execution, LocalStack & Verification Commands
 
 ```bash
 # Start local FastAPI server (Swagger UI: http://127.0.0.1:8015/docs)
 ./phases/15-ai-sdlc-integration/scripts/run-local.sh
 
-# Happy-path pipeline curl
-curl -sS -X POST http://127.0.0.1:8015/sdlc/pipeline/execute \
+# Submit synthetic candidate
+curl -sS -X POST http://127.0.0.1:8015/sdlc/candidates/submit \
   -H "Content-Type: application/json" \
-  -d @phases/15-ai-sdlc-integration/fixtures/valid/execute-pipeline.json | jq
+  -d @phases/15-ai-sdlc-integration/fixtures/synthetic/candidate.json | jq
 
-# Trigger SRE -> Triage closed loop (--sre-review)
-curl -sS -X POST http://127.0.0.1:8015/sdlc/sre/incident-review \
+# Promote approved candidate & simulate rollback
+curl -sS -X POST http://127.0.0.1:8015/sdlc/candidates/promote \
   -H "Content-Type: application/json" \
-  -d '{"tenant_id":"acme-fin","incident_id":"INC-2048","summary":"Latency spike","impacted_phase":"08-model-inference-routing","follow_up_title":"Add circuit breaker alert"}' | jq
+  -d '{"candidate_id":"cand-v1-5-0","approved_by":"qa-lead"}' | jq
 
-# Run smoke test, full Gate F suite, boundary regression, and DevSecOps scan
+curl -sS -X POST http://127.0.0.1:8015/sdlc/candidates/rollback \
+  -H "Content-Type: application/json" \
+  -d '{"reason":"Canary health alert"}' | jq
+
+# Run smoke test, full 29-test suite, boundary regression, and DevSecOps scan
 ./phases/15-ai-sdlc-integration/scripts/smoke-test.sh
 ./phases/15-ai-sdlc-integration/scripts/validate.sh
 uv run pytest tests/boundary -v
 ./scripts/devsecops-scan.sh --phase 15-ai-sdlc-integration
 
-# Optional LocalStack + Terraform setup and cleanup
-./phases/15-ai-sdlc-integration/scripts/setup.sh
+# Optional LocalStack (codebuild,s3,iam,logs) startup, Terraform apply, and cleanup
+PLATFORM_ENV=localstack ./phases/15-ai-sdlc-integration/scripts/setup.sh
 ./phases/15-ai-sdlc-integration/scripts/deploy.sh
 ./phases/15-ai-sdlc-integration/scripts/destroy.sh
 ```

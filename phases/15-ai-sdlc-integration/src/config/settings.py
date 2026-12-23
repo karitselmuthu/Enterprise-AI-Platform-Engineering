@@ -36,6 +36,7 @@ class AiSdlcSettings:
     cpu_limit: float = 0.75
     aws_region: str = "us-east-1"
     localstack_endpoint: str = "http://localhost:4566"
+    use_localstack: bool = False
 
 
 PhaseSettings = AiSdlcSettings
@@ -112,5 +113,7 @@ def load_sdlc_settings(
             cpu_limit=cpu_lim,
             aws_region=str(env.get("AWS_DEFAULT_REGION", "us-east-1")),
             localstack_endpoint=str(env.get("LOCALSTACK_ENDPOINT", "http://localhost:4566")),
+            use_localstack=str(env.get("USE_LOCALSTACK", "false")).strip().lower()
+            in ("1", "true", "yes"),
         )
     )

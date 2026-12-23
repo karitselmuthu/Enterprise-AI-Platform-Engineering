@@ -5,6 +5,7 @@ import uuid
 from typing import Any
 
 from config.settings import AiSdlcSettings
+from handlers.localstack_clients import LocalPlatformAdapter
 from handlers.platform_bridge import PlatformBridge
 
 from application.models import (
@@ -22,9 +23,15 @@ from application.triage_service import RegisterTamperedError, TriageService
 class SdlcOrchestrator:
     """Executes Work Intake, Architect, Coder, QA Gate, Release, and SRE feedback."""
 
-    def __init__(self, settings: AiSdlcSettings, bridge: PlatformBridge) -> None:
+    def __init__(
+        self,
+        settings: AiSdlcSettings,
+        bridge: PlatformBridge,
+        adapter: LocalPlatformAdapter | None = None,
+    ) -> None:
         self.settings = settings
         self.bridge = bridge
+        self.adapter = adapter
         self.triage = TriageService()
         self._state_version = 0
         self._eval_regression_forced = False
@@ -59,6 +66,14 @@ class SdlcOrchestrator:
         if target_phase == "eval":
             self._eval_regression_forced = fault_active
             return {"target": "eval", "fault_active": fault_active}
+        if target_phase in ("s3", "codebuild", "iam") and self.adapter is not None:
+            if target_phase == "s3":
+                self.adapter.fault_storage_unavailable = fault_active
+            elif target_phase == "codebuild":
+                self.adapter.fault_build_timeout = fault_active
+            else:
+                self.adapter.fault_access_denied = fault_active
+            return {"target": target_phase, "fault_active": fault_active}
         return self.bridge.toggle_fault(target_phase=target_phase, fault_active=fault_active)
 
     def _screen_and_auth(

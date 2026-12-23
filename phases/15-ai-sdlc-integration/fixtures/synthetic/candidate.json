@@ -1,0 +1,18 @@
+{
+  "candidate_id": "cand-v1-5-0",
+  "prompt_version": "prompt-v1.5",
+  "model_version": "balanced-std-v2",
+  "idempotency_key": "idem-cand-v1-5-0",
+  "artifact_payload": {
+    "entrypoint": "sdlc_agent.py",
+    "commit_sha": "abc1234",
+    "requirements_lock": "sha256:9f86d081884c7d659a2feaa0c55ad015"
+  },
+  "evaluation_metrics": {
+    "eval_score": 0.88,
+    "groundedness": 0.91,
+    "latency_ms": 140.0
+  },
+  "auto_promote": false,
+  "correlation_id": "corr-cand-fixture-001"
+}

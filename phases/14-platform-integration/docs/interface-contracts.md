@@ -65,8 +65,10 @@ Each completed phase registers its exposed request, response, error, and header 
 - **End-to-end Gate E contract:** Composes Phases `01`–`13` in-process via `PlatformRuntime`, preserving `X-Correlation-Id`, enforcing fail-closed ingress (`01`) and guardrails (`10`) before workflow/data (`03/02 -> 04/05/06`) and AI runtime (`07 -> 08 -> 09`), sanitizing egress, attributing FinOps spend (`13`), and recording DR snapshots (`12`) + redacted telemetry/evals (`11`).
 
 ### Phase 15 — `15-ai-sdlc-integration` (`Gate F`)
-- **AI SDLC endpoints (`:8015`):** `POST /sdlc/triage/run` (`SdlcTriageRequest`), `POST /sdlc/pipeline/execute` (`SdlcExecuteRequest`), `POST /sdlc/sre/incident-review` (`SdlcIncidentReviewRequest`), `GET /sdlc/status`, `POST /sdlc/faults/toggle`.
-- **Gate F closed-loop contract:** Connects deterministic Work Intake (`import` SHA-256 -> `readiness` -> code-owned `ordering.py` -> `scope`) through `architect` (`07/08`), `coder` (`09`), `qa` (`10/11/13` blocking on eval regression `< min_eval_score` or `EXCEEDED` FinOps budget), `release` (`AWAITING_APPROVAL` gate + `03/05/12`), and `sre` (`--sre-review` feeding follow-ups without acceptance criteria back to `Needs detail first`).
+- **AI SDLC & Candidate endpoints (`:8015`):**
+  - Candidate flow: `POST /sdlc/candidates/submit` (`CandidateSubmissionRequest`), `GET /sdlc/candidates/{candidate_id}`, `POST /sdlc/candidates/promote` (`PromoteCandidateRequest`), `POST /sdlc/candidates/rollback` (`RollbackRequest`).
+  - Closed-loop workflow: `POST /sdlc/triage/run`, `POST /sdlc/pipeline/execute`, `POST /sdlc/sre/incident-review`, `GET /sdlc/status`, `POST /sdlc/faults/toggle`.
+- **Gate F contract (Mock / Local Platform Validation):** Enforces strict run states (`submitted -> building -> evaluating -> approved/rejected -> promoted -> rolled_back | failed`), immutable SHA-256 artifact manifests (`S3`/mock), explicit threshold checks (`eval_score >= 0.70`, `groundedness >= 0.75`, `latency_ms <= 350.0`), automatic/manual rollback on promotion failures, plus deterministic `ordering.py` Work Intake -> `sre` loop across `01`–`14`. Live AI SDLC app and Ollama evaluation plug cleanly into `contracts.py` when ready.
 
 ## Active Integration Milestone
 Core layer contracts (**Phases 01–13**), Level-2 boundaries (**B-01..B-12**, **Gates A–D**), consolidated **Gate E** (`Phase 14`), and **AI SDLC Gate F** (`Phase 15`) are defined and verified; Phases `16`–`17` remain queued next.

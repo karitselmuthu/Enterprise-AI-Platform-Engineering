@@ -2,8 +2,15 @@
 
 from typing import Any
 
-from fastapi import APIRouter, Request, Response
+from fastapi import APIRouter, HTTPException, Request, Response
 
+from application.contracts import (
+    CandidateRunRecord,
+    CandidateSubmissionRequest,
+    PromoteCandidateRequest,
+    PromotionRecord,
+    RollbackRequest,
+)
 from application.models import (
     SdlcExecuteRequest,
     SdlcExecuteResponse,
@@ -14,6 +21,8 @@ from application.models import (
     SdlcTriageResponse,
     ToggleSdlcFaultRequest,
 )
+from application.rollback import RollbackFailedError
+from application.state import DuplicateCandidateError, InvalidStateTransitionError
 
 
 def build_sdlc_router() -> APIRouter:
@@ -94,5 +103,83 @@ def build_sdlc_router() -> APIRouter:
             target_phase=payload.target_phase,
             fault_active=payload.fault_active,
         )
+
+    @router.post(
+        "/sdlc/candidates/submit",
+        response_model=CandidateRunRecord,
+        summary="Submit synthetic candidate through build -> S3 artifact -> eval -> promote flow",
+        description=(
+            "Platform-side Gate F flow (mock/local validation): validates uniqueness, builds "
+            "candidate, stores immutable SHA-256 manifest in S3/mock, checks eval thresholds, "
+            "and optionally promotes or rolls back."
+        ),
+    )
+    async def submit_candidate(
+        payload: CandidateSubmissionRequest, request: Request, response: Response
+    ) -> CandidateRunRecord:
+        pipeline = request.app.state.container.pipeline
+        try:
+            rec = pipeline.submit_and_run(payload)
+        except DuplicateCandidateError as exc:
+            raise HTTPException(
+                status_code=409,
+                detail={"error_code": "DUPLICATE_CANDIDATE", "message": str(exc)},
+            ) from exc
+        response.headers["X-Correlation-Id"] = rec.correlation_id
+        return rec
+
+    @router.post(
+        "/sdlc/candidates/promote",
+        response_model=PromotionRecord,
+        summary="Promote an approved candidate with explicit approver decision",
+        description=(
+            "Requires candidate state == 'approved'. Simulating promotion failure triggers "
+            "automatic rollback to the previous known-good version."
+        ),
+    )
+    async def promote_candidate(
+        payload: PromoteCandidateRequest, request: Request
+    ) -> PromotionRecord:
+        pipeline = request.app.state.container.pipeline
+        try:
+            return pipeline.promote_candidate(payload)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except InvalidStateTransitionError as exc:
+            raise HTTPException(
+                status_code=409,
+                detail={"error_code": "INVALID_STATE_TRANSITION", "message": str(exc)},
+            ) from exc
+
+    @router.post(
+        "/sdlc/candidates/rollback",
+        response_model=PromotionRecord,
+        summary="Restore active candidate version to previous known-good release",
+        description=(
+            "STATE-MUTATING RECOVERY ENDPOINT: reverts active_version to the previous known-good "
+            "candidate in version_history."
+        ),
+    )
+    async def rollback_candidate(payload: RollbackRequest, request: Request) -> PromotionRecord:
+        pipeline = request.app.state.container.pipeline
+        try:
+            return pipeline.rollback_release(payload)
+        except RollbackFailedError as exc:
+            raise HTTPException(
+                status_code=422,
+                detail={"error_code": "ROLLBACK_FAILED", "message": str(exc)},
+            ) from exc
+
+    @router.get(
+        "/sdlc/candidates/{candidate_id}",
+        response_model=CandidateRunRecord,
+        summary="Inspect candidate run state, manifest, evaluation result, and evidence links",
+        description="Read-only lookup of a processed AI SDLC candidate run.",
+    )
+    async def get_candidate(candidate_id: str, request: Request) -> CandidateRunRecord:
+        try:
+            return request.app.state.container.pipeline.get_candidate(candidate_id)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
 
     return router

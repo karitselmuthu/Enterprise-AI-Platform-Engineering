@@ -1,27 +1,23 @@
 # Phase Assessment — `15-ai-sdlc-integration` (`Gate F`)
 
-> **Question answered:** Are we ready to proceed?
+> **Question answered:** Are Phase 15 exit checks satisfied for mock/local platform validation?
 
-## Verdict: **Local Validated (`PASSED` — Gate F Complete)**
+## Verdict: **Mock / Local Platform Validation (`PASSED` — Ready for Live App / Ollama Hookup)**
 
 - **Branch:** `phase/15-ai-sdlc-integration`
 - **Target Release Tag:** `v0.15.0-phase-15`
-- **Guiding Principle:** Connect deterministic Work Intake (`triage` + `ordering.py`), `architect`, `coder`, `qa`, `release`, and `sre` feedback cleanly across Phases `01`–`14`.
+- **Important Label:** All results represent **mock / local platform validation** with synthetic candidates, deterministic evaluation inputs, and LocalStack/mock AWS adapters — **not** proof that a live model provider (Ollama/Bedrock) or live AWS deployment has passed.
 
-## Phase Completion Criteria
+## Phase 15 Exit Checks
 
-- [x] Functional validation (`smoke-test.sh`: 6 AI SDLC stages + `ordering.py`; `test_gate_f_closed_loop_pipeline_and_sre_feedback` PASSED)
-- [x] Negative and boundary testing (`test_invalid_jwt_and_finops_budget_block_release` + `16/16` `tests/boundary` PASSED)
-- [x] Edge case simulation (`test_prompt_injection_and_vague_acceptance_blocked`, `300`-trial `ordering.py` property test, register tamper check PASSED)
-- [x] Controlled failure injection (`test_qa_eval_regression_and_layer_outages_block_safely` PASSED)
-- [x] Recovery validation (`test_gate_f_recovers_eval_models_and_primary_region` PASSED)
-- [x] Basic security controls (`test_jwt_and_pii_never_leak_in_sdlc_outputs_or_traces` + `checkov` `38/38`, `trivy config` `0/0/0`, `trivy fs` `0/0/0`, `gitleaks` `0` leaks)
-- [x] Logging and metrics (`100%` `correlation_id` continuity, redacted spans & eval scores recorded in Phase `11`)
-- [x] Cost considerations (`cost-analysis.md` + `ordering.py` zero-repair token savings + live FinOps attribution & budget blocking)
-- [x] Measurable acceptance criteria (`test_gate_f_end_to_end_p95_under_350ms` `< 350 ms`, `15/15` tests, `93%` coverage)
-- [x] Test execution results and learning documentation (`docs/` & `reports/` Steps `01`–`15` complete)
-- [x] Infrastructure automation and cleanup verified (KMS/S3/IAM/CloudWatch/CodeBuild Terraform passed Checkov `38/38`; cleanup scripts ready)
+- [x] **Synthetic candidate completes build & evaluation flow:** `cand-v1-5-0` transitions `submitted -> building -> evaluating -> approved -> promoted` (`test_candidate_lifecycle.py`, `test_pipeline.py`).
+- [x] **Passing candidate promoted; failing/incomplete candidate blocked:** Threshold passes (`0.70`/`0.75`/`350ms`) promote; `0.699`, missing metric, malformed evaluation, or FinOps/QA blocks stop promotion (`test_candidate_eval_and_duplicates.py`, `test_gate_f_denials.py`).
+- [x] **Duplicate submissions & invalid state transitions handled:** `409 DUPLICATE_CANDIDATE` and `409 INVALID_STATE_TRANSITION` enforced (`test_state.py`).
+- [x] **Failed promotion recovers to previous version locally:** Automatic & manual rollback restore prior known-good candidates cleanly (`test_candidate_failover.py`, `test_candidate_recovery.py`).
+- [x] **LocalStack flow & cleanup documented and wired:** `codebuild,s3,iam,logs` compose + Terraform (`checkov` `38/38`) + `boto3` S3 roundtrip + `setup.sh`/`deploy.sh`/`validate.sh`/`destroy.sh`.
+- [x] **Test evidence & deferred scope recorded:** `29/29` Phase 15 tests (`94%` coverage) + `16/16` boundary regression + `smoke-test.sh` + clean DevSecOps scans; live AI SDLC runtime & Ollama evaluation explicitly deferred.
 
-## Documented Exceptions
+## Deferred Work
 
-1. **AWS Sandbox Deferred Services:** Live AWS CodeBuild cloud build runners and external LLM inference providers (Amazon Bedrock `Converse`, Bedrock Guardrails) are executed locally via the deterministic Phase `14` `PlatformRuntime` adapters (`MockModelProvider`, `DeterministicEmbedder`, `RecoveryController`) on the 8 GB RAM Mac and reserved for AWS Sandbox validation.
+1. **Live AI SDLC Application & Ollama Integration:** Deferred externally; connects cleanly to `src/application/contracts.py` (`CandidateSubmissionRequest`, `EvaluationReport`, `PromotionRecord`).
+2. **Cloud CodeBuild / AWS Sandbox Execution:** Terraform hardened and ready; live AWS cloud runs reserved for AWS Sandbox validation.

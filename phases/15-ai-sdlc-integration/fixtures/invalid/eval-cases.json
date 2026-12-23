@@ -1,0 +1,21 @@
+{
+  "below_threshold": {
+    "eval_score": 0.699,
+    "groundedness": 0.90,
+    "latency_ms": 120.0
+  },
+  "missing_metric": {
+    "eval_score": 0.92,
+    "latency_ms": 100.0
+  },
+  "malformed_score_string": {
+    "eval_score": "not-a-number",
+    "groundedness": 0.90,
+    "latency_ms": 120.0
+  },
+  "malformed_out_of_range": {
+    "eval_score": 1.25,
+    "groundedness": 0.90,
+    "latency_ms": -5.0
+  }
+}
