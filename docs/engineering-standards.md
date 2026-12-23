@@ -57,7 +57,7 @@ Every phase integrates the repository's 4-pillar DevSecOps matrix documented in 
 
 Tests follow [integration-boundaries.md](integration-boundaries.md) across three intentional scopes rather than forcing consecutive phase-to-phase chains:
 
-1. **Level 1 — Inside a Phase (`phases/<phase>/tests/`):** Verify that components inside a single architecture layer work together across all 9 categories (`unit`, `integration`, `negative`, `edge_cases`, `failure_injection`, `failover`, `recovery`, `performance`, `security`).
+1. **Level 1 — Inside a Phase (`phases/<phase>/tests/`):** Verify that components inside a single architecture layer work together across all standardized test categories (`unit`, `integration`, `negative`, `edge_cases`, `failure_injection`, `failover`, `recovery`, `performance`, `security`, plus `evaluation` in Phase 11). Deterministic CI runs `pytest "$dir/tests" -m "not aws_sandbox"` and enforces non-empty category collection via `scripts/verify-ci-test-discovery.py`, reserving `@pytest.mark.aws_sandbox` live tests for manual `.github/workflows/aws-sandbox-drills.yml`.
 2. **Level 2 — At a Phase Boundary (`tests/boundary/`):** Verify real contracts and error propagation during each phase's completion whenever two built phases share an interface (12 candidate boundaries and Gates A–D in [integration-boundaries.md](integration-boundaries.md), run via `make test-boundary`), with contracts & outcomes tracked in `phases/14-platform-integration/`.
 3. **Level 3 — Full Platform & AI SDLC (`Phases 14–15`):** Run Gate E across the combined architecture in Phase 14 (`phases/14-platform-integration/tests/`), then Gate F integrating the AI SDLC application in Phase 15 (`phases/15-ai-sdlc-integration/`).
 

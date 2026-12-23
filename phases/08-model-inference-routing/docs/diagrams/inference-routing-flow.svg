@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg viewBox="0 0 960 480" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="inf-flow-title inf-flow-desc" id="inference-routing-flow-root">
         <title id="inf-flow-title">Phase 08 Model Inference Routing Flow</title>
-        <desc id="inf-flow-desc">Incoming inference requests pass tenant budget and RAG abstention guards before ModelRouter selects the primary model tier, executes with bounded timeouts, falls back on 429/502/503/504 faults, and normalizes token usage and USD cost.</desc>
+        <desc id="inf-flow-desc">Incoming inference requests pass tenant budget and RAG abstention guards before ModelRouter resolves configured Bedrock model IDs (rejecting unresolved placeholders with 422), executes with bounded timeouts, falls back on 429/502/503/504 faults, and normalizes token usage and USD cost.</desc>
         <defs>
       <style>@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500;600&amp;family=Noto+Serif:ital@0;1&amp;family=Noto+Sans+KR:wght@400;500;600&amp;family=Noto+Serif+KR:wght@400&amp;family=Noto+Sans+TC:wght@400;500;600&amp;family=Noto+Serif+TC:wght@400&amp;display=swap');
       #inference-routing-flow-root { --color-paper:#f5f5f5; --color-ink:#2d3142; --color-muted:#4f5d75; --color-accent:#bf4520; --font-sans:'Geist',system-ui,sans-serif; --font-serif:'Instrument Serif',serif; --font-mono:'Geist Mono',ui-monospace,monospace; }
@@ -48,11 +48,11 @@
 
         <rect x="280" y="72" width="164" height="88" rx="6" fill="#bf4520" stroke="#bf4520" stroke-width="1.2" fill-opacity="0.08"/>
         <text x="362" y="110" fill="#bf4520" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">ModelRouter</text>
-        <text x="362" y="128" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">task_class policy</text>
+        <text x="362" y="128" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">task_class · alias map</text>
 
         <rect x="500" y="72" width="164" height="88" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
         <text x="582" y="110" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Primary Tier</text>
-        <text x="582" y="128" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">lite / std / pro</text>
+        <text x="582" y="128" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">resolved ID · mock / br</text>
 
         <rect x="720" y="72" width="176" height="88" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
         <text x="808" y="110" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Normalized Usage</text>

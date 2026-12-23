@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Enterprise AI Platform Architecture (Phases 01-13 &amp; Deferred 14-17)</title>
+  <title>Enterprise AI Platform Architecture (Phases 01–17)</title>
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif:ital@0;1&family=Noto+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@400&family=Noto+Sans+TC:wght@400;500;600&family=Noto+Serif+TC:wght@400&display=swap" rel="stylesheet">
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -61,12 +61,12 @@
 <body>
   <div class="frame">
     <p class="eyebrow">Architecture · Enterprise AI Platform</p>
-    <h1>13-Layer Platform Architecture &amp; Deferred Integration Scope</h1>
+    <h1>17-Phase Enterprise AI Platform Architecture</h1>
 
     <div class="diagram-container">
       <svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="platform-architecture-layers-title platform-architecture-layers-desc">
-        <title id="platform-architecture-layers-title">13-Layer Platform Architecture and Deferred Integration Scope</title>
-        <desc id="platform-architecture-layers-desc">Active build scope spanning Phases 01 to 13 across ingress, governance, compute, state and memory, caching, RAG, model routing, agents, observability, DR, and FinOps, with Phases 14 to 17 marked as deferred.</desc>
+        <title id="platform-architecture-layers-title">17-Phase Enterprise AI Platform Architecture</title>
+        <desc id="platform-architecture-layers-desc">End-to-end architecture spanning Phases 01 to 13 across ingress, governance, compute, state and memory, durable messaging, caching, RAG, model routing, agents, observability, DR, and FinOps, connected to Phases 14 to 17 for Gate E/F integration, resilience chaos drills, and PRR sign-off.</desc>
         <defs>
           <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
             <polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/>
@@ -93,7 +93,7 @@
 
         <rect x="952" y="40" width="288" height="552" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
         <rect x="968" y="44" width="156" height="12" rx="2" fill="#f5f5f5"/>
-        <text x="1046" y="53" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">OPS, DR &amp; DEFERRED</text>
+        <text x="1046" y="53" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">OPS, DR &amp; INTEGRATION</text>
 
         <!-- Connectors (drawn before nodes) -->
         <!-- 1. Client -> 01 API Gateway -->
@@ -136,12 +136,12 @@
         <rect x="876" y="196" width="48" height="14" rx="2" fill="#f5f5f5"/>
         <text x="900" y="206" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">EVENTS</text>
 
-        <!-- 9. 08-09 Agent & Model Router -> 14-17 Deferred Scope -->
+        <!-- 9. 08-09 Agent & Model Router -> 14-17 Integration & PRR -->
         <path d="M 524,352 V 420 Q 524,428 532,428 H 984" fill="none" stroke="#4f5d75" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
         <rect x="748" y="404" width="64" height="14" rx="2" fill="#f5f5f5"/>
         <text x="780" y="414" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">INTEGRATE</text>
 
-        <!-- 10. 11-13 Ops, DR & FinOps -> 14-17 Deferred Scope -->
+        <!-- 10. 11-13 Ops, DR & FinOps -> 14-17 Integration & PRR -->
         <line x1="1096" y1="272" x2="1096" y2="384" stroke="#4f5d75" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
         <rect x="1104" y="320" width="56" height="14" rx="2" fill="#f5f5f5"/>
         <text x="1132" y="330" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">READINESS</text>
@@ -211,13 +211,13 @@
         <text x="1096" y="228" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">11-13 Ops, DR &amp; FinOps</text>
         <text x="1096" y="246" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">evals, failover, cost</text>
 
-        <!-- Node 9: 14-17 Deferred Scope (optional dashed) -->
+        <!-- Node 9: 14-17 E2E, AI SDLC & PRR -->
         <rect x="984" y="384" width="224" height="88" rx="6" fill="#f5f5f5"/>
         <rect x="984" y="384" width="224" height="88" rx="6" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.25)" stroke-width="1" stroke-dasharray="4,3"/>
         <rect x="992" y="390" width="44" height="12" rx="2" fill="none" stroke="rgba(79,93,117,0.40)" stroke-width="0.8"/>
         <text x="1014" y="399" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">P14-17</text>
-        <text x="1096" y="428" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">14-17 Deferred Scope</text>
-        <text x="1096" y="446" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">e2e, sdlc, chaos, review</text>
+        <text x="1096" y="428" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">14-17 E2E, SDLC &amp; PRR</text>
+        <text x="1096" y="446" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">gate e/f · chaos · signoff</text>
 
         <!-- Legend strip -->
         <line x1="40" y1="648" x2="1240" y2="648" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
@@ -227,7 +227,7 @@
         <text x="144" y="668" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">Focal core</text>
 
         <rect x="240" y="658" width="16" height="12" rx="2" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
-        <text x="264" y="668" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">Active runtime (01-13)</text>
+        <text x="264" y="668" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">Core layers (01-13)</text>
 
         <rect x="416" y="658" width="16" height="12" rx="2" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
         <text x="440" y="668" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">State / RAG store</text>
@@ -236,7 +236,7 @@
         <text x="596" y="668" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">Guardrails</text>
 
         <rect x="692" y="658" width="16" height="12" rx="2" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.25)" stroke-width="1" stroke-dasharray="4,3"/>
-        <text x="716" y="668" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">Deferred (14-17)</text>
+        <text x="716" y="668" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">Integration &amp; PRR (14-17)</text>
 
         <line x1="844" y1="664" x2="868" y2="664" stroke="#2e5aa8" stroke-width="1.2"/>
         <text x="876" y="668" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">API / Retrieval</text>

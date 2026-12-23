@@ -7,7 +7,7 @@ A phase-wise modular monorepo for designing, building, testing, breaking, recove
 
 ## Platform Architecture
 
-![13-Layer Platform Architecture and Deferred Integration Scope](docs/diagrams/platform-architecture-layers.svg)
+![17-Phase Enterprise AI Platform Architecture](docs/diagrams/platform-architecture-layers.svg)
 
 *Source: [platform-architecture-layers.html](docs/diagrams/platform-architecture-layers.html) · [ARCHITECTURE.md](ARCHITECTURE.md)*
 

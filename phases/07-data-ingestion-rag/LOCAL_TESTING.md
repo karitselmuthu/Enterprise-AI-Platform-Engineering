@@ -44,6 +44,8 @@ Standalone instructions and **input parameter reference** for testing Phase 07 o
 | `RAG_VECTOR_BACKEND` | `memory` | Vector store backend (`memory` \| `opensearch`) | `faiss` -> `RagConfigError` |
 | `RAG_OPENSEARCH_ENDPOINT` | `""` | OpenSearch HTTPS endpoint for SigV4 `_bulk`/`_search` | Unset with `opensearch` -> `503 INDEX_UNAVAILABLE` |
 | `RAG_OPENSEARCH_INDEX` | `eaipe-phase07-chunks` | Target OpenSearch index name | `""` -> `RagConfigError` |
+| `RAG_EMBEDDING_MODEL_ID` | `deterministic-hash-64` | Selects model dimension (`amazon.titan-embed-text-v2:0` = `1024`) | Conflicting `RAG_EMBEDDING_DIM` -> `RagConfigError` |
+| `RAG_OPENSEARCH_VERSION` | `2.17` | Derives k-NN engine (`2.x` -> `faiss`, `1.x` -> `nmslib`) | Mismatched existing index -> `503 INDEX_UNAVAILABLE` |
 | `RAG_ENABLE_S3_MIRROR` | `false` | Auto-create `boto3` S3 client for raw doc mirroring | `true` without S3 -> client error |
 | `RAG_MAX_FILE_BYTES` | `262144` | Max upload size | `32` -> tests `413 PAYLOAD_TOO_LARGE` |
 | `RAG_CHUNK_SIZE_CHARS` | `320` | Chunk window width | `120` |

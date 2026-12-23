@@ -33,6 +33,8 @@ Standalone instructions and **input parameter reference** for testing Phase 08 o
 | :--- | :---: | :--- | :--- |
 | `INF_PORT` | `8008` | Listening port | `99999` -> `InferenceConfigError` |
 | `INF_PROVIDER_BACKEND` | `mock` | Inference backend (`mock` \| `bedrock`) | `vertex` -> `InferenceConfigError` |
+| `INF_BEDROCK_MODEL_MAP` | `{}` | JSON alias map (`{"fast-lite":"apac.amazon.nova-micro-v1:0"}`) | Unresolved placeholder alias -> `422 UNRESOLVED_BEDROCK_MODEL_ID` |
+| `INF_BEDROCK_FAST_LITE_ID` / `_BALANCED_STD_ID` / `_REASONING_PRO_ID` | `""` | Per-tier Bedrock model/profile ID overrides | `"fast-lite@2026-01"` -> rejected before `converse()` |
 | `INF_TENANT_BUDGET_USD` | `0.25` | Cumulative USD cap per tenant | `0.0001` -> tests `402 BUDGET_EXHAUSTED` |
 | `INF_ALLOW_FALLBACK` | `true` | Global fallback toggle | `false` -> surfaces primary `429`/`503`/`504` |
 

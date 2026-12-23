@@ -1,6 +1,6 @@
 # Platform Roadmap
 
-**Immediate Scope:** Phases **01–13**, focusing exclusively on independent layer construction, practical learning, and validation.
+**Build Sequence:** Phases **01–13** establish independent architecture layers; Phases **14–17** consolidate Gate E integration, Gate F AI SDLC integration, multi-region chaos/resilience drills, and Enterprise PRR sign-off. All **17 phases** are implemented and tagged (`v0.1.0-phase-01` .. `v0.17.0-phase-17`).
 
 **Common Guiding Principle for Every Phase:**  
 `Understand → Design → Build → Test → Break → Recover → Validate → Document`
@@ -23,13 +23,13 @@
 | `12` | `12-reliability-disaster-recovery` | Reliability, Failover and Disaster Recovery | Build recovery mechanisms and demonstrate resilience against controlled failures. | Local Validated | `v0.12.0-phase-12` |
 | `13` | `13-finops` | FinOps and Cost Optimization | Measure, attribute, control and optimize infrastructure and AI consumption costs. | Local Validated | `v0.13.0-phase-13` |
 
-## Deferred Phases (Phases 14–17)
+## Integration, AI SDLC, Resilience & PRR Phases (Phases 14–17)
 
 | Phase | Folder | Activity | Status |
 | :--- | :--- | :--- | :--- |
 | `14` | `14-platform-integration` | Cross-layer platform integration (`Gate E`) | Local Validated (`v0.14.0-phase-14`) |
 | `15` | `15-ai-sdlc-integration` | AI SDLC platform integration (`Gate F` — mock/local; live app/Ollama deferred) | Local Validated (`v0.15.0-phase-15`) |
-| `16` | `16-e2e-failure-resilience` | End-to-end failure and resilience validation | Validated (Local `16/16` + AWS `ap-south-1`/`ap-southeast-1` `106 destroyed`, Route 53 5-state + FIS drops + `PRR-03` passed -> `v0.16.0-phase-16`; Ollama raw triage & P07 OpenSearch open) |
+| `16` | `16-e2e-failure-resilience` | End-to-end failure and resilience validation | Validated (Local `16/16` + AWS `ap-south-1`/`ap-southeast-1`: Run 1 `93` destroyed -> Runs 2/3 & DNS drill `106` destroyed, Route 53 metric-driven failover/failback + FIS drops + `PRR-03` passed -> `v0.16.0-phase-16`; Ollama raw triage & P07 OpenSearch open) |
 | `17` | `17-production-readiness-review` | Enterprise architecture and production-readiness review | Validated (`CONDITIONAL_APPROVAL` sandbox -> `v0.17.0-phase-17`; `PRR-01..03` tracked) |
 
 ## Phase Execution Rules
