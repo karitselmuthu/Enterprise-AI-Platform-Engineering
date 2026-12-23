@@ -1,0 +1,10 @@
+{
+  "release_tag": "v0.17.0-phase-17-prod",
+  "target_environment": "production",
+  "include_live_inventory": true,
+  "confirm_sandbox_cleanup": true,
+  "require_multi_region_dr": true,
+  "devsecops_critical_high": 0,
+  "monthly_budget_usd": 15.0,
+  "correlation_id": "corr-p17-prod-blocked-001"
+}

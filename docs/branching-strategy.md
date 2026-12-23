@@ -19,7 +19,7 @@
 | `phase/14-platform-integration` | Phase 14 Gate E integration (`Merged` -> `v0.14.0-phase-14`) |
 | `phase/15-ai-sdlc-integration` | Phase 15 Gate F AI SDLC integration (`Merged` -> `v0.15.0-phase-15`) |
 | `phase/16-e2e-failure-resilience` | Phase 16 E2E Failure & Resilience Validation (`Merged` -> `v0.16.0-phase-16`) |
-| `phase/<XX>-<layer-name>` | Subsequent deferred phase (`17`) |
+| `phase/17-production-readiness-review` | Phase 17 Enterprise Architecture & Production-Readiness Review (`Merged` -> `v0.17.0-phase-17`) |
 
 ## Workflow
 
