@@ -19,5 +19,5 @@ Immediate scope covers **Phases 01–13**. Phases **14–17** are deferred until
 | `13-finops` | Active | Complete | Ready | Complete | Passed (11/11, 96% cov) | Assessed (Local) | Local Validated (`v0.13.0-phase-13`) |
 | `14-platform-integration` | Gate E | Complete | Ready | Complete | Passed (11/11, 95% cov; 16/16 boundary) | Assessed (Local) | Local Validated (`Gate E` -> `v0.14.0-phase-14`) |
 | `15-ai-sdlc-integration` | Gate F (Mock/Local) | Complete | Ready | Complete | Passed (29/29, 94% cov; 16/16 boundary) | Assessed (Local) | Mock / Local Validated (`Gate F` -> `v0.15.0-phase-15`; live app/Ollama deferred) |
-| `16-e2e-failure-resilience` | Deferred | Template | Template | Deferred | Deferred | Deferred | Deferred |
+| `16-e2e-failure-resilience` | E2E Resilience | Complete | Ready | Complete | Passed (13/13, 89% cov; AWS `ap-south-1` verified) | Assessed + Cleaned (`28 destroyed`) | Validated (Local + AWS Sandbox `ap-south-1` -> `v0.16.0-phase-16`; multi-region/FIS DR deferred) |
 | `17-production-readiness-review` | Deferred | Template | Template | Deferred | Deferred | Deferred | Deferred |

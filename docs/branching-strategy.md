@@ -18,7 +18,8 @@
 | `phase/13-finops` | Phase 13 development (`Merged` -> `v0.13.0-phase-13`) |
 | `phase/14-platform-integration` | Phase 14 Gate E integration (`Merged` -> `v0.14.0-phase-14`) |
 | `phase/15-ai-sdlc-integration` | Phase 15 Gate F AI SDLC integration (`Merged` -> `v0.15.0-phase-15`) |
-| `phase/<XX>-<layer-name>` | Subsequent deferred phase development (`16`–`17`) |
+| `phase/16-e2e-failure-resilience` | Phase 16 E2E Failure & Resilience Validation (`Merged` -> `v0.16.0-phase-16`) |
+| `phase/<XX>-<layer-name>` | Subsequent deferred phase (`17`) |
 
 ## Workflow
 

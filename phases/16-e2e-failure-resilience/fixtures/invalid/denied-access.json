@@ -1,0 +1,19 @@
+{
+  "candidate_id": "cand-p16-denied-v1",
+  "prompt_version": "prompt-v1.6",
+  "model_version": "balanced-std-v2",
+  "idempotency_key": "idem-p16-denied-001",
+  "artifact_payload": {
+    "entrypoint": "sdlc_agent.py",
+    "commit_sha": "8a886e2"
+  },
+  "caller_role": "unauthorized-caller",
+  "correlation_id": "corr-p16-denied-001",
+  "fault_scenario": "denied_access",
+  "fault_config": {
+    "scenario": "denied_access",
+    "fail_attempts": 1,
+    "fault_source": "synthetic-fixture",
+    "target_step": "ValidateAndReserve"
+  }
+}

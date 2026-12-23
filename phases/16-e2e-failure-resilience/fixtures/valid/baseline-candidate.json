@@ -1,0 +1,20 @@
+{
+  "candidate_id": "cand-p16-baseline-v1",
+  "prompt_version": "prompt-v1.6",
+  "model_version": "balanced-std-v2",
+  "idempotency_key": "idem-p16-baseline-001",
+  "artifact_payload": {
+    "entrypoint": "sdlc_agent.py",
+    "commit_sha": "8a886e2",
+    "gate": "Gate-E2E-Resilience"
+  },
+  "evaluation_metrics": {
+    "eval_score": 0.90,
+    "groundedness": 0.92,
+    "latency_ms": 135.0
+  },
+  "auto_promote": true,
+  "caller_role": "release-operator",
+  "correlation_id": "corr-p16-baseline-001",
+  "fault_scenario": "none"
+}

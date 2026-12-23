@@ -1,0 +1,63 @@
+{
+  "transient_task_error": {
+    "candidate_id": "cand-p16-transient-v1",
+    "prompt_version": "prompt-v1.6",
+    "model_version": "balanced-std-v2",
+    "idempotency_key": "req_transient_1",
+    "artifact_payload": {"entrypoint": "sdlc_agent.py", "case": "transient"},
+    "evaluation_metrics": {"eval_score": 0.89, "groundedness": 0.90, "latency_ms": 140.0},
+    "caller_role": "release-operator",
+    "fault_scenario": "transient_task_error",
+    "fault_config": {
+      "scenario": "transient_task_error",
+      "fail_attempts": 1,
+      "fault_source": "synthetic-fixture",
+      "target_step": "ExecutePipelineTask"
+    }
+  },
+  "exhausted_retries": {
+    "candidate_id": "cand-p16-exhausted-v1",
+    "prompt_version": "prompt-v1.6",
+    "model_version": "balanced-std-v2",
+    "idempotency_key": "req_exhausted_1",
+    "artifact_payload": {"entrypoint": "sdlc_agent.py", "case": "exhausted"},
+    "caller_role": "release-operator",
+    "fault_scenario": "exhausted_retries",
+    "fault_config": {
+      "scenario": "exhausted_retries",
+      "fail_attempts": 5,
+      "fault_source": "synthetic-fixture",
+      "target_step": "ExecutePipelineTask"
+    }
+  },
+  "interrupted_execution": {
+    "candidate_id": "cand-p16-interrupted-v1",
+    "prompt_version": "prompt-v1.6",
+    "model_version": "balanced-std-v2",
+    "idempotency_key": "req_interrupted_1",
+    "artifact_payload": {"entrypoint": "sdlc_agent.py", "case": "interrupted"},
+    "caller_role": "release-operator",
+    "fault_scenario": "interrupted_execution",
+    "fault_config": {
+      "scenario": "interrupted_execution",
+      "fail_attempts": 0,
+      "fault_source": "synthetic-fixture",
+      "target_step": "ExecutePipelineTask"
+    }
+  },
+  "artifact_storage_failure": {
+    "candidate_id": "cand-p16-storage-fail-v1",
+    "prompt_version": "prompt-v1.6",
+    "model_version": "balanced-std-v2",
+    "idempotency_key": "req_storage_1",
+    "artifact_payload": {"entrypoint": "sdlc_agent.py", "case": "storage_fail"},
+    "caller_role": "release-operator",
+    "fault_scenario": "artifact_storage_failure",
+    "fault_config": {
+      "scenario": "artifact_storage_failure",
+      "fail_attempts": 1,
+      "fault_source": "synthetic-fixture",
+      "target_step": "PersistArtifactToS3"
+    }
+  }
+}
