@@ -79,7 +79,11 @@ class IngestionService:
         with self._lock:
             indexed_hash = self._indexed_hashes.get(key)
             indexed_chunks = self._indexed_chunk_counts.get(key, 0)
-            if existing is not None and indexed_hash == parsed.content_sha256:
+            if (
+                existing is not None
+                and indexed_hash == parsed.content_sha256
+                and existing.classification == req.classification
+            ):
                 self._deduplicated_count += 1
                 elapsed = round((time.perf_counter() - start) * 1000.0, 3)
                 return IngestDocumentResponse(
