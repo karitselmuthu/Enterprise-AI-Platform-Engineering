@@ -38,6 +38,11 @@ class MessagingSettings:
     localstack_endpoint: str = "http://localhost:4566"
     queue_url: str = ""
     dlq_url: str = ""
+    idempotency_backend: str = "sqlite"
+    idempotency_db_path: str = ""
+    idempotency_table_name: str = "eaipe-phase05-idempotency"
+    idempotency_lease_seconds: float = 30.0
+    idempotency_retention_seconds: int = 86400
 
 
 PhaseSettings = MessagingSettings
@@ -79,6 +84,18 @@ def _validate(settings: MessagingSettings) -> MessagingSettings:
         raise MessagingConfigError("max_queue_depth must be positive")
     if settings.memory_limit_mb <= 0:
         raise MessagingConfigError("memory_limit_mb must be positive")
+    if settings.idempotency_backend not in {"sqlite", "dynamodb"}:
+        raise MessagingConfigError(
+            f"Unsupported idempotency_backend: {settings.idempotency_backend}"
+        )
+    if settings.idempotency_backend == "dynamodb" and not settings.idempotency_table_name.strip():
+        raise MessagingConfigError(
+            "idempotency_table_name is required when idempotency_backend='dynamodb'"
+        )
+    if settings.idempotency_lease_seconds <= 0:
+        raise MessagingConfigError("idempotency_lease_seconds must be positive")
+    if settings.idempotency_retention_seconds <= 0:
+        raise MessagingConfigError("idempotency_retention_seconds must be positive")
     return settings
 
 
@@ -103,6 +120,18 @@ def load_messaging_settings(
             env.get("MSG_P95_PUBLISH_CONSUME_MS", targets.get("p95_publish_consume_ms", 50.0))
         )
         mem_mb = int(env.get("MSG_MEMORY_LIMIT_MB", targets.get("memory_limit_mb", 256)))
+        lease_s = float(
+            env.get(
+                "MSG_IDEMPOTENCY_LEASE_SECONDS",
+                msg.get("idempotency_lease_seconds", 30.0),
+            )
+        )
+        retention_s = int(
+            env.get(
+                "MSG_IDEMPOTENCY_RETENTION_SECONDS",
+                msg.get("idempotency_retention_seconds", 86400),
+            )
+        )
     except (TypeError, ValueError) as exc:
         raise MessagingConfigError(f"Invalid numeric messaging override: {exc}") from exc
 
@@ -131,5 +160,22 @@ def load_messaging_settings(
         localstack_endpoint=env.get("LOCALSTACK_ENDPOINT", "http://localhost:4566"),
         queue_url=str(env.get("MSG_QUEUE_URL", msg.get("queue_url", ""))),
         dlq_url=str(env.get("MSG_DLQ_URL", msg.get("dlq_url", ""))),
+        idempotency_backend=str(
+            env.get(
+                "MSG_IDEMPOTENCY_BACKEND",
+                msg.get("idempotency_backend", "sqlite"),
+            )
+        ).lower(),
+        idempotency_db_path=str(
+            env.get("MSG_IDEMPOTENCY_DB_PATH", msg.get("idempotency_db_path", ""))
+        ),
+        idempotency_table_name=str(
+            env.get(
+                "MSG_IDEMPOTENCY_TABLE_NAME",
+                msg.get("idempotency_table_name", "eaipe-phase05-idempotency"),
+            )
+        ),
+        idempotency_lease_seconds=lease_s,
+        idempotency_retention_seconds=retention_s,
     )
     return _validate(settings)

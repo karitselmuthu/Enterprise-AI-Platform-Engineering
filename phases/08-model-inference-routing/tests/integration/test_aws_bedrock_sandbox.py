@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
+import json
 import os
-from dataclasses import replace
 
 import pytest
 from config.settings import load_inference_settings
@@ -12,20 +12,22 @@ from providers.bedrock_adapter import BedrockProviderAdapter
 
 
 @pytest.mark.integration
+@pytest.mark.aws_sandbox
 @pytest.mark.skipif(
     os.getenv("RUN_AWS_SANDBOX_TESTS") != "1",
     reason="Set RUN_AWS_SANDBOX_TESTS=1 with valid AWS credentials and Bedrock model access.",
 )
 def test_aws_bedrock_sandbox_converse() -> None:
+    model_id = os.getenv("BEDROCK_MODEL_ID", "apac.amazon.nova-micro-v1:0")
     cfg = load_inference_settings(
         env_overrides={
             "PLATFORM_ENV": "aws",
             "AWS_DEFAULT_REGION": os.getenv("AWS_DEFAULT_REGION", "ap-south-1"),
             "INF_PROVIDER_BACKEND": "bedrock",
+            "INF_BEDROCK_MODEL_MAP": json.dumps({"fast-lite": model_id}),
         }
     )
-    model_id = os.getenv("BEDROCK_MODEL_ID", "apac.amazon.nova-micro-v1:0")
-    spec = replace(cfg.models["fast-lite"], version=model_id)
+    spec = cfg.models["fast-lite"]
     adapter = BedrockProviderAdapter(cfg)
 
     res = adapter.invoke(

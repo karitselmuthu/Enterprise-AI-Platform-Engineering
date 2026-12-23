@@ -1,5 +1,6 @@
 """Fail-fast YAML and environment configuration for Phase 08 Model Inference & Routing."""
 
+import json
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -30,6 +31,7 @@ class ModelSpec:
     input_cost_per_1k_usd: float
     output_cost_per_1k_usd: float
     enabled: bool = True
+    bedrock_model_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -59,6 +61,7 @@ class InferenceSettings:
     memory_limit_mb: int = 256
     aws_region: str = "us-east-1"
     localstack_endpoint: str = "http://localhost:4566"
+    bedrock_model_map: dict[str, str] = field(default_factory=dict)
     models: dict[str, ModelSpec] = field(default_factory=dict)
     routes: dict[str, RouteRule] = field(default_factory=dict)
 
@@ -112,6 +115,7 @@ def _load_routing_policy(path: Path) -> tuple[dict[str, ModelSpec], dict[str, Ro
             input_cost_per_1k_usd=float(m["input_cost_per_1k_usd"]),
             output_cost_per_1k_usd=float(m["output_cost_per_1k_usd"]),
             enabled=bool(m.get("enabled", True)),
+            bedrock_model_id=str(m["bedrock_model_id"]) if m.get("bedrock_model_id") else None,
         )
 
     routes: dict[str, RouteRule] = {}
@@ -179,6 +183,25 @@ def load_inference_settings(
         "INF_REDACT_PROMPT_LOGS",
     )
 
+    bedrock_model_map: dict[str, str] = {}
+    raw_map = env.get("INF_BEDROCK_MODEL_MAP", "").strip()
+    if raw_map:
+        try:
+            loaded_map = json.loads(raw_map)
+        except json.JSONDecodeError as exc:
+            raise InferenceConfigError(f"Invalid JSON in INF_BEDROCK_MODEL_MAP: {exc}") from exc
+        if not isinstance(loaded_map, dict):
+            raise InferenceConfigError("INF_BEDROCK_MODEL_MAP must decode to a JSON object")
+        bedrock_model_map.update({str(k): str(v) for k, v in loaded_map.items() if str(v).strip()})
+    for env_key, logical_id in (
+        ("INF_BEDROCK_FAST_LITE_ID", "fast-lite"),
+        ("INF_BEDROCK_BALANCED_STD_ID", "balanced-std"),
+        ("INF_BEDROCK_REASONING_PRO_ID", "reasoning-pro"),
+    ):
+        val = env.get(env_key, "").strip()
+        if val:
+            bedrock_model_map[logical_id] = val
+
     settings = InferenceSettings(
         environment=env.get("PLATFORM_ENV", inf.get("environment", "local")),
         host=env.get("INF_HOST", inf.get("host", "127.0.0.1")),
@@ -195,6 +218,7 @@ def load_inference_settings(
         memory_limit_mb=mem_mb,
         aws_region=env.get("AWS_DEFAULT_REGION", "us-east-1"),
         localstack_endpoint=env.get("LOCALSTACK_ENDPOINT", "http://localhost:4566"),
+        bedrock_model_map=bedrock_model_map,
         models=models,
         routes=routes,
     )

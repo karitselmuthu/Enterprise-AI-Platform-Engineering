@@ -42,6 +42,7 @@ markers = [
     "recovery: restoration and runbook verification tests",
     "performance: latency, throughput, and resource tests",
     "security: auth, validation, and hardening tests",
+    "aws_sandbox: live AWS sandbox tests requiring real AWS credentials and resources",
 ]
 
 [tool.ruff]

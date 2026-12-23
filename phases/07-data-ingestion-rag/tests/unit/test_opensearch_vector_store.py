@@ -25,6 +25,7 @@ class _MockOpenSearchServer:
     """In-memory OpenSearch _bulk / _search / _count HTTP simulator for MockTransport."""
 
     def __init__(self) -> None:
+        self.indices: dict[str, dict[str, Any]] = {}
         self.docs: dict[str, dict[str, Any]] = {}
         self.requests: list[httpx.Request] = []
         self.force_status: int | None = None
@@ -39,6 +40,26 @@ class _MockOpenSearchServer:
             return httpx.Response(self.force_status, json={"error": "forced"})
 
         path = request.url.path
+        parts = [p for p in path.split("/") if p]
+        index_name = parts[0] if parts else ""
+
+        if len(parts) == 1 and request.method == "GET":
+            if index_name not in self.indices:
+                return httpx.Response(404, json={"error": {"type": "index_not_found_exception"}})
+            return httpx.Response(200, json={index_name: self.indices[index_name]})
+
+        if len(parts) == 1 and request.method == "PUT":
+            payload = json.loads(request.content.decode("utf-8"))
+            self.indices[index_name] = payload
+            return httpx.Response(200, json={"acknowledged": True, "index": index_name})
+
+        if path.endswith("/_mapping") and request.method == "PUT":
+            payload = json.loads(request.content.decode("utf-8"))
+            idx = self.indices.setdefault(index_name, {})
+            props = idx.setdefault("mappings", {}).setdefault("properties", {})
+            props.update(payload.get("properties", {}))
+            return httpx.Response(200, json={"acknowledged": True})
+
         if path.endswith("/_bulk"):
             lines = [line for line in request.content.decode("utf-8").splitlines() if line.strip()]
             i = 0
@@ -150,8 +171,21 @@ def test_opensearch_sigv4_bulk_search_tenant_acl_and_fail_closed() -> None:
     assert index.upsert_document_chunks("other-co", "doc-9", [c_other]) == 0
     assert index.count() == 3
 
-    # Verify SigV4 authorization headers were attached
-    bulk_req = server.requests[0]
+    # Verify idempotent index creation and SigV4 authorization headers
+    index_puts = [
+        r
+        for r in server.requests
+        if r.method == "PUT" and r.url.path == "/eaipe-phase07-chunks"
+    ]
+    assert len(index_puts) == 1
+    mapping_body = json.loads(index_puts[0].content.decode("utf-8"))
+    emb_mapping = mapping_body["mappings"]["properties"]["embedding"]
+    assert emb_mapping["type"] == "knn_vector"
+    assert emb_mapping["dimension"] == cfg.embedding_dim
+    assert mapping_body["mappings"]["properties"]["tenant_id"] == {"type": "keyword"}
+    assert mapping_body["mappings"]["properties"]["classification"] == {"type": "keyword"}
+
+    bulk_req = [r for r in server.requests if r.url.path.endswith("/_bulk")][0]
     assert bulk_req.url.path == "/eaipe-phase07-chunks/_bulk"
     assert bulk_req.headers["Authorization"].startswith("AWS4-HMAC-SHA256 ")
     assert "X-Amz-Date" in bulk_req.headers

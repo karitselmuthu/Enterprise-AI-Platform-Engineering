@@ -89,6 +89,31 @@ class BedrockProviderAdapter:
             f"Bedrock unavailable for '{model_id}' ({code or http_status}): {message}",
         )
 
+    @staticmethod
+    def _is_placeholder_alias(candidate: str) -> bool:
+        val = candidate.strip()
+        if not val or "@" in val:
+            return True
+        lowered = val.lower()
+        return lowered.startswith(("mock-", "fast-lite", "balanced-std", "reasoning-pro"))
+
+    def resolve_bedrock_model_id(self, model_id: str, spec: ModelSpec) -> str:
+        """Resolve logical model aliases to a configured AWS Bedrock model/profile ID."""
+        candidate = (
+            self._settings.bedrock_model_map.get(model_id)
+            or self._settings.bedrock_model_map.get(spec.version)
+            or spec.bedrock_model_id
+            or spec.version
+        )
+        if self._is_placeholder_alias(candidate):
+            raise ProviderError(
+                422,
+                "UNRESOLVED_BEDROCK_MODEL_ID",
+                f"Logical alias '{model_id}' ('{candidate}') is a placeholder; configure "
+                "INF_BEDROCK_MODEL_MAP or ModelSpec.bedrock_model_id with a valid Bedrock ID.",
+            )
+        return candidate
+
     def invoke(
         self, model_id: str, payload: ProviderInvokeInput, spec: ModelSpec
     ) -> ProviderRawResult:
@@ -110,8 +135,9 @@ class BedrockProviderAdapter:
                 f"Model '{model_id}' returned unparseable completion JSON",
             )
 
+        resolved_model_id = self.resolve_bedrock_model_id(model_id, spec)
         converse_kwargs: dict[str, Any] = {
-            "modelId": spec.version,
+            "modelId": resolved_model_id,
             "messages": [{"role": "user", "content": [{"text": payload.prompt}]}],
             "inferenceConfig": {"maxTokens": payload.max_tokens},
         }

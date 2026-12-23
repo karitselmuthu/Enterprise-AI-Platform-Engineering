@@ -12,6 +12,7 @@ from handlers.queue_broker import SQSEventBroker
 
 
 @pytest.mark.integration
+@pytest.mark.aws_sandbox
 @pytest.mark.skipif(
     os.getenv("RUN_AWS_SANDBOX_TESTS") != "1",
     reason="Set RUN_AWS_SANDBOX_TESTS=1 with valid AWS credentials and MSG_QUEUE_URL to run.",

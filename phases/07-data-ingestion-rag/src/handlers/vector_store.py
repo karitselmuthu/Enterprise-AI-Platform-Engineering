@@ -12,7 +12,7 @@ import httpx
 from application.models import ClassificationLevel
 from botocore.auth import SigV4Auth
 from botocore.awsrequest import AWSRequest
-from config.settings import RagSettings
+from config.settings import EMBEDDING_MODEL_DIMENSIONS, RagSettings
 
 from handlers.embedder import cosine_similarity
 
@@ -204,6 +204,7 @@ class OpenSearchVectorIndex:
         self._service_name = service_name
         self._lock = Lock()
         self._available = True
+        self._mapping_ensured = False
         self._known_chunk_ids: dict[tuple[str, str], list[str]] = {}
 
     def set_available(self, available: bool) -> None:
@@ -224,13 +225,15 @@ class OpenSearchVectorIndex:
             return self._service_name
         return "aoss" if ".aoss." in endpoint else "es"
 
-    def _signed_request(
+    def _raw_request(
         self,
         method: str,
         path: str,
         body: bytes | str | None = None,
         content_type: str = "application/json",
-    ) -> dict[str, Any]:
+        *,
+        allow_404: bool = False,
+    ) -> tuple[int, dict[str, Any]]:
         if not self.is_available():
             raise IndexUnavailableError("OpenSearch vector index backend unavailable")
         endpoint = self._settings.opensearch_endpoint.rstrip("/")
@@ -270,6 +273,9 @@ class OpenSearchVectorIndex:
         except Exception as exc:
             raise IndexUnavailableError(f"OpenSearch transport error: {exc}") from exc
 
+        if resp.status_code == 404 and allow_404:
+            return 404, {}
+
         if resp.status_code >= 400:
             raise IndexUnavailableError(
                 f"OpenSearch returned HTTP {resp.status_code}: {resp.text[:200]}"
@@ -278,7 +284,96 @@ class OpenSearchVectorIndex:
             parsed: dict[str, Any] = resp.json()
         except Exception as exc:
             raise IndexUnavailableError(f"Invalid JSON from OpenSearch: {exc}") from exc
+        return resp.status_code, parsed
+
+    def _signed_request(
+        self,
+        method: str,
+        path: str,
+        body: bytes | str | None = None,
+        content_type: str = "application/json",
+    ) -> dict[str, Any]:
+        _, parsed = self._raw_request(method, path, body=body, content_type=content_type)
         return parsed
+
+    def build_index_definition(self) -> dict[str, Any]:
+        """Derive knn_vector dimension/engine/method & exact keyword mappings from config."""
+        dim = EMBEDDING_MODEL_DIMENSIONS.get(
+            self._settings.embedding_model_id, self._settings.embedding_dim
+        )
+        ver_str = self._settings.opensearch_version.strip().lower()
+        # Derive kNN engine from OpenSearch version/service: faiss for AOSS or >= 2.17, else nmslib
+        major_minor = (0, 0)
+        if ver_str != "serverless":
+            parts = [int(p) for p in ver_str.split(".")[:2] if p.isdigit()]
+            if len(parts) == 2:
+                major_minor = (parts[0], parts[1])
+        engine = "faiss" if ver_str == "serverless" or major_minor >= (2, 17) else "nmslib"
+        return {
+            "settings": {"index": {"knn": True}},
+            "mappings": {
+                "properties": {
+                    "chunk_id": {"type": "keyword"},
+                    "tenant_id": {"type": "keyword"},
+                    "doc_id": {"type": "keyword"},
+                    "doc_version": {"type": "integer"},
+                    "chunk_index": {"type": "integer"},
+                    "title": {"type": "text"},
+                    "text": {"type": "text"},
+                    "classification": {"type": "keyword"},
+                    "source_uri": {"type": "keyword"},
+                    "embedding": {
+                        "type": "knn_vector",
+                        "dimension": dim,
+                        "method": {
+                            "name": "hnsw",
+                            "space_type": "cosinesimil",
+                            "engine": engine,
+                        },
+                    },
+                }
+            },
+        }
+
+    def ensure_index_mapping(self) -> None:
+        """Idempotently create or validate OpenSearch index mapping before writes/reads."""
+        with self._lock:
+            if self._mapping_ensured:
+                return
+
+        index_name = self._settings.opensearch_index
+        desired = self.build_index_definition()
+        desired_props = desired["mappings"]["properties"]
+        desired_dim = desired_props["embedding"]["dimension"]
+
+        status, existing = self._raw_request("GET", f"/{index_name}", allow_404=True)
+        if status == 404:
+            self._signed_request("PUT", f"/{index_name}", body=json.dumps(desired))
+        else:
+            idx_meta = existing.get(index_name, existing)
+            props = idx_meta.get("mappings", {}).get("properties", {})
+            emb_map = props.get("embedding", {})
+            if emb_map and (
+                emb_map.get("type") != "knn_vector" or emb_map.get("dimension") != desired_dim
+            ):
+                raise IndexUnavailableError(
+                    f"OpenSearch index '{index_name}' mapping mismatch for 'embedding': {emb_map}"
+                )
+            for kw_field in ("tenant_id", "classification", "doc_id"):
+                if kw_field in props and props[kw_field].get("type") != "keyword":
+                    raise IndexUnavailableError(
+                        f"OpenSearch index '{index_name}' field '{kw_field}' must be keyword"
+                    )
+            missing_props = {k: v for k, v in desired_props.items() if k not in props}
+            if missing_props:
+                self._signed_request(
+                    "PUT",
+                    f"/{index_name}/_mapping",
+                    body=json.dumps({"properties": missing_props}),
+                )
+
+        with self._lock:
+            self._mapping_ensured = True
 
     def upsert_document_chunks(
         self,
@@ -288,6 +383,7 @@ class OpenSearchVectorIndex:
     ) -> int:
         if not self.is_available():
             raise IndexUnavailableError("OpenSearch vector index backend unavailable")
+        self.ensure_index_mapping()
 
         key = (tenant_id, doc_id)
         with self._lock:
@@ -349,6 +445,7 @@ class OpenSearchVectorIndex:
             raise IndexUnavailableError("OpenSearch vector index backend unavailable")
         if not allowed_classifications:
             return []
+        self.ensure_index_mapping()
 
         index_name = self._settings.opensearch_index
         query_body = {

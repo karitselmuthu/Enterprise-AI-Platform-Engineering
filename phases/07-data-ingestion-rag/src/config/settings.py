@@ -15,6 +15,13 @@ class RagConfigError(ValueError):
 PHASE_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_RAG_CONFIG = PHASE_ROOT / "config" / "rag-targets.yaml"
 
+EMBEDDING_MODEL_DIMENSIONS: dict[str, int] = {
+    "deterministic-hash-64": 64,
+    "amazon.titan-embed-text-v2:0": 1024,
+    "amazon.titan-embed-text-v1": 1536,
+    "cohere.embed-english-v3": 1024,
+}
+
 
 @dataclass(frozen=True)
 class RagSettings:
@@ -24,6 +31,7 @@ class RagSettings:
     environment: str = "local"
     host: str = "127.0.0.1"
     port: int = 8007
+    embedding_model_id: str = "deterministic-hash-64"
     embedding_dim: int = 64
     max_file_bytes: int = 262144
     chunk_size_chars: int = 320
@@ -33,6 +41,7 @@ class RagSettings:
     vector_backend: str = "memory"
     opensearch_endpoint: str = ""
     opensearch_index: str = "eaipe-phase07-chunks"
+    opensearch_version: str = "2.17"
     s3_bucket_name: str = "eaipe-phase07-documents-local"
     enable_s3_mirror: bool = False
     fail_closed_on_index_error: bool = True
@@ -88,6 +97,12 @@ def _validate(settings: RagSettings) -> RagSettings:
         raise RagConfigError(f"Unsupported vector_backend: {settings.vector_backend}")
     if not settings.opensearch_index.strip():
         raise RagConfigError("opensearch_index must not be empty")
+    expected_dim = EMBEDDING_MODEL_DIMENSIONS.get(settings.embedding_model_id)
+    if expected_dim is not None and settings.embedding_dim != expected_dim:
+        raise RagConfigError(
+            f"embedding_dim ({settings.embedding_dim}) conflicts with embedding_model_id "
+            f"'{settings.embedding_model_id}' ({expected_dim})"
+        )
     if settings.memory_limit_mb <= 0:
         raise RagConfigError("memory_limit_mb must be positive")
     return settings
@@ -105,7 +120,19 @@ def load_rag_settings(
 
     try:
         port = int(env.get("RAG_PORT", rag.get("port", 8007)))
-        emb_dim = int(env.get("RAG_EMBEDDING_DIM", rag.get("embedding_dim", 64)))
+        emb_model = str(
+            env.get(
+                "RAG_EMBEDDING_MODEL_ID",
+                rag.get("embedding_model_id", "deterministic-hash-64"),
+            )
+        ).strip()
+        derived_dim = EMBEDDING_MODEL_DIMENSIONS.get(emb_model, 64)
+        if "RAG_EMBEDDING_DIM" in env:
+            emb_dim = int(env["RAG_EMBEDDING_DIM"])
+        elif emb_model in EMBEDDING_MODEL_DIMENSIONS:
+            emb_dim = derived_dim
+        else:
+            emb_dim = int(rag.get("embedding_dim", derived_dim))
         max_bytes = int(env.get("RAG_MAX_FILE_BYTES", rag.get("max_file_bytes", 262144)))
         chunk_size = int(env.get("RAG_CHUNK_SIZE_CHARS", rag.get("chunk_size_chars", 320)))
         overlap = int(env.get("RAG_CHUNK_OVERLAP_CHARS", rag.get("chunk_overlap_chars", 64)))
@@ -132,6 +159,7 @@ def load_rag_settings(
         environment=env.get("PLATFORM_ENV", rag.get("environment", "local")),
         host=env.get("RAG_HOST", rag.get("host", "127.0.0.1")),
         port=port,
+        embedding_model_id=emb_model,
         embedding_dim=emb_dim,
         max_file_bytes=max_bytes,
         chunk_size_chars=chunk_size,
@@ -147,6 +175,9 @@ def load_rag_settings(
         opensearch_index=str(
             env.get("RAG_OPENSEARCH_INDEX", rag.get("opensearch_index", "eaipe-phase07-chunks"))
         ),
+        opensearch_version=str(
+            env.get("RAG_OPENSEARCH_VERSION", rag.get("opensearch_version", "2.17"))
+        ).strip(),
         s3_bucket_name=env.get(
             "RAG_S3_BUCKET", rag.get("s3_bucket_name", "eaipe-phase07-documents-local")
         ),

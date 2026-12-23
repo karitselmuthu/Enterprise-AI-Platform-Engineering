@@ -36,7 +36,12 @@ def test_cost_calculation_and_ssm_override_adapter() -> None:
 
 
 def test_bedrock_adapter_normalizes_mock_converse_response() -> None:
-    cfg = load_inference_settings(env_overrides={"PLATFORM_ENV": "aws"})
+    cfg = load_inference_settings(
+        env_overrides={
+            "PLATFORM_ENV": "aws",
+            "INF_BEDROCK_BALANCED_STD_ID": "apac.amazon.nova-micro-v1:0",
+        }
+    )
     mock_br = MagicMock()
     mock_br.converse.return_value = {
         "output": {"message": {"content": [{"text": "Grounded answer [doc@v1]"}]}},
@@ -52,3 +57,4 @@ def test_bedrock_adapter_normalizes_mock_converse_response() -> None:
     assert res.output_text == "Grounded answer [doc@v1]"
     assert res.prompt_tokens == 42
     assert res.completion_tokens == 12
+    assert mock_br.converse.call_args.kwargs["modelId"] == "apac.amazon.nova-micro-v1:0"

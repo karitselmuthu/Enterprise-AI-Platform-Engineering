@@ -36,12 +36,12 @@ A phase-wise modular monorepo for designing, building, testing, breaking, recove
 - **Integration, Resilience & Production Readiness (Phases 14–17 — Validated & Tagged, `v0.14.0-phase-14` .. `v0.17.0-phase-17`):**
   - `14-platform-integration` — Cross-layer platform integration (`Gate E`, `v0.14.0-phase-14`)
   - `15-ai-sdlc-integration` — AI SDLC platform integration (`Gate F` mock/local, `v0.15.0-phase-15`; AWS Sandbox verified)
-  - `16-e2e-failure-resilience` — End-to-end failure and resilience validation (`v0.16.0-phase-16`; Local `16/16` + AWS `ap-south-1`/`ap-southeast-1`, `93 destroyed`)
+  - `16-e2e-failure-resilience` — End-to-end failure and resilience validation (`v0.16.0-phase-16`; Local `16/16` + AWS `ap-south-1`/`ap-southeast-1`, `93` destroyed in initial Run 1 -> `106` destroyed in Runs 2/3 after adding `budget_adapter_sandbox.tf`)
   - `17-production-readiness-review` — Enterprise architecture and production-readiness review (`v0.17.0-phase-17`; **`CONDITIONAL_APPROVAL`** sandbox / **`BLOCKED`** multi-region prod; `9 destroyed`)
-- **Tracked Open Risk Register (`PRR-01..03`):**
-  - **`PRR-01` (`CRITICAL`, Prod Blocker):** Capture `>180s` Route 53 Private DNS IP switchover proof, `>30s` AWS FIS data-plane packet-drop proof (automatable via `.github/workflows/aws-sandbox-drills.yml`), and raw `llama3.2-sdlc:8k` Triage compliance (currently `provider_ready=false`).
-  - **`PRR-02` (`MEDIUM`):** Request AWS Service Quotas Lambda concurrency increase (`10 -> 100`) and re-enable `reserved_concurrent_executions` (`CKV_AWS_115`).
-  - **`PRR-03` (`MEDIUM`):** Attach automated AWS Budget Actions IAM deny threshold above `100%` before hosting long-lived workloads.
+- **Tracked Risk Register (`PRR-01..03`):**
+  - **`PRR-01` (`CRITICAL`, `OPEN`, Prod Blocker):** Route 53 5-state Private DNS failover (`83.72s` failover, `0.32s` failback) and AWS FIS data-plane drops (`EXPro8YKgBdeRcxVvA`, `EXPGbXTmBbykopfZcv`, `EXPhik7UB5qFqFPB4W`) **PASSED** in Phase 16 AWS runs (and `.github/workflows/aws-sandbox-drills.yml` runs metric-driven DNS drills + FIS); raw `llama3.2-sdlc:8k` Triage non-compliance (`provider_ready=false`) and 1 `claude` raw cycle rule on `vague` keep Multi-Region Production **BLOCKED**.
+  - **`PRR-02` (`MEDIUM`, `OPEN`):** Request AWS Service Quotas Lambda concurrency increase (`10 -> >= 100`, `L-B99A9384`) and re-enable `reserved_concurrent_executions` (`CKV_AWS_115`).
+  - **`PRR-03` (`MEDIUM`, `MITIGATED`):** Scoped `aws_budgets_budget_action` (`fae8ea00-acb3-4101-8875-451d053fbc74`) verified: `sandbox_provisioner_role` receives `explicitDeny` on `Create*` while `sandbox_cleanup_role` retains teardown permissions (`Delete*`).
 
 See [ROADMAP.md](ROADMAP.md), [docs/architecture-summary.md](docs/architecture-summary.md), and [reports/platform-maturity-matrix.md](reports/platform-maturity-matrix.md) for verified counts, release tags, and benchmark scope.
 
@@ -56,7 +56,7 @@ Enterprise-AI-Platform-Engineering/
 ├── pyproject.toml
 ├── .env.example
 ├── .gitignore
-├── phases/          # 13 active architecture layers (01-13) + 4 deferred phases (14-17)
+├── phases/          # 13 core architecture layers (01-13) + integration/AI SDLC/resilience/PRR (14-17)
 ├── reference-app/   # Simple enterprise service request application
 ├── shared/          # Reusable utilities, contracts, and common libraries
 ├── datasets/        # Common synthetic datasets
@@ -116,4 +116,4 @@ Every completed phase (`v0.1.0-phase-01` .. `v0.17.0-phase-17`) independently in
 - [x] Measurable acceptance criteria
 - [x] Test execution results and learning documentation
 - [x] Infrastructure automation and cleanup verified (`terraform destroy` verified on AWS Sandbox `15`–`17`)
-- [ ] Multi-region production sign-off cleared (**`BLOCKED`** pending `PRR-01` DNS/FIS windows + raw Ollama compliance, and `PRR-02`/`PRR-03` before long-lived production)
+- [ ] Multi-region production sign-off cleared (**`BLOCKED`** pending `PRR-01` raw Ollama/Claude triage compliance, `PRR-02` Lambda concurrency quota increase, and Phase 07 live OpenSearch cluster validation outside `$15` sandbox cap; `PRR-03` Budget Action mitigated)

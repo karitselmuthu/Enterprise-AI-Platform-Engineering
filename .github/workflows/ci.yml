@@ -34,18 +34,16 @@ jobs:
       - name: Lint code
         run: uv run ruff check shared reference-app phases tests
 
+      - name: Verify deterministic test discovery and category coverage
+        run: uv run python scripts/verify-ci-test-discovery.py
+
       - name: Run full deterministic phase & platform test suites
         run: |
           uv run pytest shared/tests reference-app/tests -v
           for dir in phases/*; do
             PYTHONPATH="$(pwd)/shared/src:$(pwd)/reference-app/src:$(pwd)/${dir}/src" uv run pytest \
-              "$dir/tests/unit" \
-              "$dir/tests/negative" \
-              "$dir/tests/edge_cases" \
-              "$dir/tests/security" \
-              "$dir/tests/failure_injection" \
-              "$dir/tests/recovery" \
-              "$dir/tests/integration" \
+              "$dir/tests" \
+              -m "not aws_sandbox" \
               -v
           done
 

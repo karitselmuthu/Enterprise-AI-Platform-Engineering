@@ -39,6 +39,13 @@ Standalone instructions and **input parameter reference** for testing Phase 05 o
 | `MSG_VISIBILITY_TIMEOUT_SECONDS` | `1.0` | In-flight lease window | `0.05` -> fast visibility expiry |
 | `MSG_MAX_QUEUE_DEPTH` | `500` | Queue saturation guard | `2` -> `503 QUEUE_CAPACITY_EXCEEDED` |
 | `MSG_FAILOVER_ENABLED` | `true` | Standby consumer fallback switch | `false` -> primary worker down fails |
+| `MSG_IDEMPOTENCY_BACKEND` | `sqlite` | Durable store (`sqlite` \| `dynamodb`) | `redis` -> `MessagingConfigError` |
+| `MSG_IDEMPOTENCY_DB_PATH` | `""` (temp) | SQLite WAL file path shared across restarts/replicas | Point 2 workers to same file |
+| `MSG_IDEMPOTENCY_TABLE_NAME` | `eaipe-phase05-idempotency` | DynamoDB conditional-claim table (`dynamodb`) | `""` -> `MessagingConfigError` |
+| `MSG_IDEMPOTENCY_LEASE_SECONDS` | `30.0` | In-progress lease expiry window before reclaim | `0.0` -> `MessagingConfigError` |
+| `MSG_IDEMPOTENCY_RETENTION_SECONDS` | `86400` | Post-completion retention TTL (omitted while `IN_PROGRESS`) | `0` -> `MessagingConfigError` |
+
+> **Delivery vs. Side-Effect Guarantee:** Amazon SQS Standard provides **at-least-once** delivery (duplicates and out-of-order redeliveries can occur). When backed by a shared persistent `SQLiteIdempotencyStore` (local/single-host) or `DynamoDBIdempotencyStore` (`MSG_IDEMPOTENCY_BACKEND=dynamodb` with conditional writes), `IdempotencyLedger` provides **at-most-once / effectively-once side-effect execution** across restarts and concurrent replicas.
 
 ---
 

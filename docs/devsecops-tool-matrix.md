@@ -23,7 +23,7 @@ This project integrates four primary DevSecOps security pillars across every pha
 | **Step 10 (Execution)** | When running containers via Colima (`make colima-start`), run `make container-scan PHASE=<phase>` to scan the built image with `trivy image`. |
 | **Step 12 (Testing)** | Run `./scripts/devsecops-scan.sh` (or `make security-scan`) alongside `./phases/<phase>/scripts/validate.sh`, plus phase `tests/security/` tests. |
 | **CI/CD (`.github/workflows/ci.yml`)** | Automated `devsecops-matrix` job executes SAST (`semgrep`), SCA (`trivy fs`), IaC/Dockerfile/GHA misconfiguration (`checkov` without `--soft-fail`), and Phase 01–17 Docker image scans (`trivy image`) on pushes to `main`/`phase/*` and PRs. |
-| **AWS Sandbox Drills (`.github/workflows/aws-sandbox-drills.yml`)** | Manual `workflow_dispatch` OIDC pipeline deploys temporary Phase 16 multi-region sandbox, runs Route 53 (`>180s`) + AWS FIS (`>30s`) + live provider checks, uploads artifacts, and enforces `if: always()` `terraform destroy`. |
+| **AWS Sandbox Drills (`.github/workflows/aws-sandbox-drills.yml`)** | Manual `workflow_dispatch` OIDC pipeline deploys temporary Phase 16 multi-region sandbox, drives Route 53 failover & failback via CloudWatch `put-metric-data` + polls resolved IPs, runs AWS FIS + live provider checks, uploads artifacts, and verifies `if: always()` `terraform destroy` (`0` remaining resources). |
 | **AWS Sandbox & Phase 10** | Enable Amazon ECR `scan_on_push` / Enhanced Scanning and **GuardDuty Runtime Monitoring + Inspector** (CWPP) during controlled AWS sandbox verification before `destroy.sh`. |
 
 ---

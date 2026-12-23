@@ -3,7 +3,7 @@
 import json
 
 from config.settings import MessagingSettings
-from handlers.idempotency import IdempotencyLedger
+from handlers.idempotency import IdempotencyInProgressError, IdempotencyLedger
 from handlers.queue_broker import BrokerUnavailableError, QueueBroker, QueuedMessage
 from platform_shared.logging import get_logger
 
@@ -101,9 +101,43 @@ class EventConsumer:
                 detail=exc.message,
             )
 
-        _outcome, duplicate_skipped = self._ledger.execute_idempotent(
-            env, worker_used=worker_used
-        )
+        try:
+            _outcome, duplicate_skipped = self._ledger.execute_idempotent(
+                env, worker_used=worker_used
+            )
+        except IdempotencyInProgressError as exc:
+            moved = self._broker.nack(handle, reason="IDEMPOTENCY_IN_PROGRESS")
+            self._log_event(
+                "message_lease_conflict",
+                message_id=env.message_id,
+                idempotency_key=env.idempotency_key,
+            )
+            return ConsumeItemResult(
+                message_id=env.message_id,
+                idempotency_key=env.idempotency_key,
+                receive_count=item.receive_count,
+                outcome="MOVED_TO_DLQ" if moved else "RETRY_REQUEUED",
+                worker_used=worker_used,
+                failover_used=failover_used,
+                detail=str(exc),
+            )
+        except Exception as exc:
+            moved = self._broker.nack(handle, reason="SIDE_EFFECT_FAILED")
+            self._log_event(
+                "message_execution_failed",
+                message_id=env.message_id,
+                idempotency_key=env.idempotency_key,
+                error=str(exc),
+            )
+            return ConsumeItemResult(
+                message_id=env.message_id,
+                idempotency_key=env.idempotency_key,
+                receive_count=item.receive_count,
+                outcome="MOVED_TO_DLQ" if moved else "RETRY_REQUEUED",
+                worker_used=worker_used,
+                failover_used=failover_used,
+                detail=f"Retryable side-effect failure: {exc}",
+            )
 
         # Simulate consumer crash AFTER business side effect / state write BEFORE ACK
         if item.crash_before_ack and not duplicate_skipped:

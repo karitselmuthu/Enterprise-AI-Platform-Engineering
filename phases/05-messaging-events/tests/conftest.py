@@ -22,12 +22,13 @@ def fixtures_dir() -> Path:
 
 
 @pytest.fixture
-def messaging_settings() -> MessagingSettings:
+def messaging_settings(tmp_path: Path) -> MessagingSettings:
     return load_messaging_settings(
         env_overrides={
             "MSG_VISIBILITY_TIMEOUT_SECONDS": "0.05",
             "MSG_MAX_RECEIVE_COUNT": "3",
             "MSG_MAX_QUEUE_DEPTH": "100",
+            "MSG_IDEMPOTENCY_DB_PATH": str(tmp_path / "phase05-idempotency.db"),
         }
     )
 

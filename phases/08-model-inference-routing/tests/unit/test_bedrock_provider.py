@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from dataclasses import replace
 from typing import Any
 from unittest.mock import MagicMock, patch
@@ -39,9 +40,39 @@ def test_inference_settings_provider_backend_validation() -> None:
 
 
 @pytest.mark.unit
-def test_bedrock_adapter_fault_modes_and_error_mapping() -> None:
+def test_bedrock_adapter_rejects_unresolved_placeholder_aliases() -> None:
     cfg = load_inference_settings(
         env_overrides={"PLATFORM_ENV": "aws", "INF_PROVIDER_BACKEND": "bedrock"}
+    )
+    mock_br = MagicMock()
+    adapter = BedrockProviderAdapter(cfg, client=mock_br)
+
+    for alias in ("fast-lite", "balanced-std", "reasoning-pro"):
+        with pytest.raises(ProviderError) as err:
+            adapter.invoke(
+                alias,
+                ProviderInvokeInput("hello", 64, (), 250.0),
+                cfg.models[alias],
+            )
+        assert err.value.status_code == 422
+        assert err.value.error_code == "UNRESOLVED_BEDROCK_MODEL_ID"
+
+    mock_br.converse.assert_not_called()
+
+
+@pytest.mark.unit
+def test_bedrock_adapter_fault_modes_and_error_mapping() -> None:
+    cfg = load_inference_settings(
+        env_overrides={
+            "PLATFORM_ENV": "aws",
+            "INF_PROVIDER_BACKEND": "bedrock",
+            "INF_BEDROCK_MODEL_MAP": json.dumps(
+                {
+                    "fast-lite": "apac.amazon.nova-micro-v1:0",
+                    "balanced-std": "anthropic.claude-haiku-4-5-20251001-v1:0",
+                }
+            ),
+        }
     )
     spec = cfg.models["balanced-std"]
     mock_br = MagicMock()
@@ -72,8 +103,18 @@ def test_bedrock_adapter_fault_modes_and_error_mapping() -> None:
     assert res.prompt_tokens == 30
     assert res.completion_tokens == 10
     call_kwargs = mock_br.converse.call_args.kwargs
+    assert call_kwargs["modelId"] == "anthropic.claude-haiku-4-5-20251001-v1:0"
     assert call_kwargs["inferenceConfig"]["maxTokens"] == 128
     assert "chunk-1" in call_kwargs["system"][0]["text"]
+
+    # Real Nova Micro alias resolves cleanly via configured model map
+    fast_res = adapter.invoke(
+        "fast-lite",
+        ProviderInvokeInput("Ping", 32, (), 150.0),
+        cfg.models["fast-lite"],
+    )
+    assert fast_res.output_text == "Grounded answer"
+    assert mock_br.converse.call_args.kwargs["modelId"] == "apac.amazon.nova-micro-v1:0"
 
     # ClientError -> retryable ProviderError(429/503/504)
     for exc, expected_status in [
@@ -104,16 +145,20 @@ def test_bedrock_wiring_in_main_with_router_fallback_and_telemetry() -> None:
     cfg = load_inference_settings(
         env_overrides={"PLATFORM_ENV": "aws", "INF_PROVIDER_BACKEND": "bedrock"}
     )
-    # Give primary reasoning-pro and fallback balanced-std distinct modelId versions
+    # Give primary reasoning-pro and fallback balanced-std distinct valid Bedrock IDs
     models = dict(cfg.models)
-    models["reasoning-pro"] = replace(models["reasoning-pro"], version="bedrock-sonnet")
-    models["balanced-std"] = replace(models["balanced-std"], version="bedrock-haiku")
+    models["reasoning-pro"] = replace(
+        models["reasoning-pro"], bedrock_model_id="anthropic.claude-sonnet-4-20250514-v1:0"
+    )
+    models["balanced-std"] = replace(
+        models["balanced-std"], bedrock_model_id="apac.amazon.nova-micro-v1:0"
+    )
     cfg = replace(cfg, models=models)
 
     mock_br = MagicMock()
 
     def _converse(**kwargs: Any) -> dict[str, Any]:
-        if kwargs["modelId"] == "bedrock-sonnet":
+        if kwargs["modelId"] == "anthropic.claude-sonnet-4-20250514-v1:0":
             raise _client_error("ThrottlingException", 429, "rate limit")
         return {
             "output": {"message": {"content": [{"text": "Fallback Bedrock answer"}]}},

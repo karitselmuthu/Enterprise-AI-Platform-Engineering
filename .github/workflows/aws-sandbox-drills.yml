@@ -73,6 +73,11 @@ jobs:
 
           DNS_PROBE_FN=$(jq -r '.dns_probe_function_name.value' "${ARTIFACT_DIR}/tf-outputs.json")
           PRIMARY_ALARM=$(jq -r '.primary_health_alarm_name.value' "${ARTIFACT_DIR}/tf-outputs.json")
+          PRIMARY_HC_ID=$(jq -r '.route53_health_check_id.value' "${ARTIFACT_DIR}/tf-outputs.json")
+          SECONDARY_HC_ID=$(jq -r '.route53_secondary_health_check_id.value' "${ARTIFACT_DIR}/tf-outputs.json")
+          PRIMARY_IP=$(jq -r '.primary_private_ip.value' "${ARTIFACT_DIR}/tf-outputs.json")
+          SECONDARY_IP=$(jq -r '.secondary_private_ip.value' "${ARTIFACT_DIR}/tf-outputs.json")
+          PRIVATE_FQDN=$(jq -r '.private_fqdn.value' "${ARTIFACT_DIR}/tf-outputs.json")
           FIS_STOP_ALARM=$(jq -r '.fis_stop_alarm_name.value' "${ARTIFACT_DIR}/tf-outputs.json")
           FIS_VPCE_TEMPLATE=$(jq -r '.fis_template_vpce_disrupt_id.value' "${ARTIFACT_DIR}/tf-outputs.json")
           FIS_SUBNET_TEMPLATE=$(jq -r '.fis_template_subnet_disrupt_id.value' "${ARTIFACT_DIR}/tf-outputs.json")
@@ -80,38 +85,142 @@ jobs:
           SECONDARY_ENDPOINT=$(jq -r '.secondary_api_endpoint.value' "${ARTIFACT_DIR}/tf-outputs.json")
 
           echo "=== 1. Baseline DNS Probe & Multi-Region API Health ==="
+          BASELINE_TS=$(date -u +%Y-%m-%dT%H:%M:%SZ)
           aws lambda invoke \
             --region "${DRILL_REGION}" \
             --function-name "${DNS_PROBE_FN}" \
             --payload '{}' \
-            "${ARTIFACT_DIR}/dns-probe-pre.json"
+            "${ARTIFACT_DIR}/dns-probe-pre.json" >/dev/null
           cat "${ARTIFACT_DIR}/dns-probe-pre.json"
+          INITIAL_IP=$(jq -r '.resolved_ips[0] // ""' "${ARTIFACT_DIR}/dns-probe-pre.json")
+          echo "Baseline (${BASELINE_TS}): resolved=${INITIAL_IP}, expected_primary=${PRIMARY_IP}, expected_secondary=${SECONDARY_IP}"
+          if [[ "${INITIAL_IP}" != "${PRIMARY_IP}" ]]; then
+            echo "ERROR: Baseline DNS resolution (${INITIAL_IP}) does not match expected PRIMARY_IP (${PRIMARY_IP})" >&2
+            exit 1
+          fi
 
-          echo "=== 2. Route 53 Private DNS Failover Drill (ALARM -> poll ${DNS_POLL_SECONDS}s -> OK) ==="
-          aws cloudwatch set-alarm-state \
+          echo "=== 2. Metric-Driven Route 53 Private DNS Failover & Failback Drill (timeout=${DNS_POLL_SECONDS}s/phase) ==="
+          FAILOVER_TRIGGER_TS=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          aws cloudwatch put-metric-data \
             --region "${DRILL_REGION}" \
-            --alarm-name "${PRIMARY_ALARM}" \
-            --state-value ALARM \
-            --state-reason "Scheduled CI failover drill"
+            --namespace "EAIPE/P16" \
+            --metric-name "PrimaryEndpointUnhealthy" \
+            --value 1
 
           END_TS=$(( $(date +%s) + DNS_POLL_SECONDS ))
           : > "${ARTIFACT_DIR}/dns-failover-poll.jsonl"
+          FAILOVER_OBSERVED="false"
+          OBSERVED_FAILOVER_IP=""
+          FAILOVER_OBSERVED_TS=""
           while [[ $(date +%s) -lt ${END_TS} ]]; do
+            NOW_TS=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+            ALARM_STATE=$(aws cloudwatch describe-alarms \
+              --region "${DRILL_REGION}" \
+              --alarm-names "${PRIMARY_ALARM}" \
+              --query 'MetricAlarms[0].StateValue' --output text)
+            HC_STATUS=$(aws route53 get-health-check-status \
+              --health-check-id "${PRIMARY_HC_ID}" \
+              --query 'HealthCheckObservations[0].StatusReport.Status' --output text 2>/dev/null || echo "UNKNOWN")
             aws lambda invoke \
               --region "${DRILL_REGION}" \
               --function-name "${DNS_PROBE_FN}" \
               --payload '{}' \
               "${ARTIFACT_DIR}/dns-probe-step.json" >/dev/null
-            cat "${ARTIFACT_DIR}/dns-probe-step.json" >> "${ARTIFACT_DIR}/dns-failover-poll.jsonl"
-            echo "" >> "${ARTIFACT_DIR}/dns-failover-poll.jsonl"
+            PROBE_JSON=$(cat "${ARTIFACT_DIR}/dns-probe-step.json")
+            CUR_IP=$(jq -r '.resolved_ips[0] // ""' "${ARTIFACT_DIR}/dns-probe-step.json")
+            printf '{"ts":"%s","phase":"failover","alarm":"%s","hc_status":"%s","probe":%s}\n' \
+              "${NOW_TS}" "${ALARM_STATE}" "${HC_STATUS}" "${PROBE_JSON}" >> "${ARTIFACT_DIR}/dns-failover-poll.jsonl"
+            if [[ "${CUR_IP}" == "${SECONDARY_IP}" ]]; then
+              FAILOVER_OBSERVED="true"
+              OBSERVED_FAILOVER_IP="${CUR_IP}"
+              FAILOVER_OBSERVED_TS="${NOW_TS}"
+              echo "Observed failover to secondary IP ${OBSERVED_FAILOVER_IP} at ${FAILOVER_OBSERVED_TS} (alarm=${ALARM_STATE}, hc=${HC_STATUS})"
+              break
+            fi
             sleep 10
           done
 
-          aws cloudwatch set-alarm-state \
-            --region "${DRILL_REGION}" \
-            --alarm-name "${PRIMARY_ALARM}" \
-            --state-value OK \
-            --state-reason "Reset post-drill"
+          if [[ "${FAILOVER_OBSERVED}" != "true" ]]; then
+            echo "ERROR: Route 53 failover to ${SECONDARY_IP} was not observed within ${DNS_POLL_SECONDS}s" >&2
+            exit 1
+          fi
+
+          # Allow current 60s Maximum metric window to turn cleanly before emitting healthy recovery datapoints
+          sleep 65
+          FAILBACK_TRIGGER_TS=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          END_FB_TS=$(( $(date +%s) + DNS_POLL_SECONDS ))
+          FAILBACK_OBSERVED="false"
+          OBSERVED_FAILBACK_IP=""
+          FAILBACK_OBSERVED_TS=""
+          while [[ $(date +%s) -lt ${END_FB_TS} ]]; do
+            aws cloudwatch put-metric-data \
+              --region "${DRILL_REGION}" \
+              --namespace "EAIPE/P16" \
+              --metric-name "PrimaryEndpointUnhealthy" \
+              --value 0
+            NOW_TS=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+            ALARM_STATE=$(aws cloudwatch describe-alarms \
+              --region "${DRILL_REGION}" \
+              --alarm-names "${PRIMARY_ALARM}" \
+              --query 'MetricAlarms[0].StateValue' --output text)
+            HC_STATUS=$(aws route53 get-health-check-status \
+              --health-check-id "${PRIMARY_HC_ID}" \
+              --query 'HealthCheckObservations[0].StatusReport.Status' --output text 2>/dev/null || echo "UNKNOWN")
+            aws lambda invoke \
+              --region "${DRILL_REGION}" \
+              --function-name "${DNS_PROBE_FN}" \
+              --payload '{}' \
+              "${ARTIFACT_DIR}/dns-probe-step.json" >/dev/null
+            PROBE_JSON=$(cat "${ARTIFACT_DIR}/dns-probe-step.json")
+            CUR_IP=$(jq -r '.resolved_ips[0] // ""' "${ARTIFACT_DIR}/dns-probe-step.json")
+            printf '{"ts":"%s","phase":"failback","alarm":"%s","hc_status":"%s","probe":%s}\n' \
+              "${NOW_TS}" "${ALARM_STATE}" "${HC_STATUS}" "${PROBE_JSON}" >> "${ARTIFACT_DIR}/dns-failover-poll.jsonl"
+            if [[ "${CUR_IP}" == "${PRIMARY_IP}" ]]; then
+              FAILBACK_OBSERVED="true"
+              OBSERVED_FAILBACK_IP="${CUR_IP}"
+              FAILBACK_OBSERVED_TS="${NOW_TS}"
+              echo "Observed failback to primary IP ${OBSERVED_FAILBACK_IP} at ${FAILBACK_OBSERVED_TS} (alarm=${ALARM_STATE}, hc=${HC_STATUS})"
+              break
+            fi
+            sleep 15
+          done
+
+          if [[ "${FAILBACK_OBSERVED}" != "true" ]]; then
+            echo "ERROR: Route 53 failback to ${PRIMARY_IP} was not observed within ${DNS_POLL_SECONDS}s" >&2
+            exit 1
+          fi
+
+          jq -n \
+            --arg fqdn "${PRIVATE_FQDN}" \
+            --arg primary_hc "${PRIMARY_HC_ID}" \
+            --arg secondary_hc "${SECONDARY_HC_ID}" \
+            --arg baseline_ts "${BASELINE_TS}" \
+            --arg initial_ip "${INITIAL_IP}" \
+            --arg expected_failover_ip "${SECONDARY_IP}" \
+            --arg observed_failover_ip "${OBSERVED_FAILOVER_IP}" \
+            --arg failover_trigger_ts "${FAILOVER_TRIGGER_TS}" \
+            --arg failover_observed_ts "${FAILOVER_OBSERVED_TS}" \
+            --arg expected_failback_ip "${PRIMARY_IP}" \
+            --arg observed_failback_ip "${OBSERVED_FAILBACK_IP}" \
+            --arg failback_trigger_ts "${FAILBACK_TRIGGER_TS}" \
+            --arg failback_observed_ts "${FAILBACK_OBSERVED_TS}" \
+            '{
+              fqdn: $fqdn,
+              primary_health_check_id: $primary_hc,
+              secondary_health_check_id: $secondary_hc,
+              baseline_ts: $baseline_ts,
+              initial_ip: $initial_ip,
+              expected_failover_ip: $expected_failover_ip,
+              observed_failover_ip: $observed_failover_ip,
+              failover_trigger_ts: $failover_trigger_ts,
+              failover_observed_ts: $failover_observed_ts,
+              expected_failback_ip: $expected_failback_ip,
+              observed_failback_ip: $observed_failback_ip,
+              failback_trigger_ts: $failback_trigger_ts,
+              failback_observed_ts: $failback_observed_ts,
+              status: "PASSED"
+            }' > "${ARTIFACT_DIR}/dns-drill-summary.json"
+          cat "${ARTIFACT_DIR}/dns-drill-summary.json"
 
           echo "=== 3. Controlled AWS FIS Drills (hold ${FIS_HOLD_SECONDS}s -> Stop Alarm) ==="
           for TEMPLATE_ID in "${FIS_VPCE_TEMPLATE}" "${FIS_SUBNET_TEMPLATE}"; do
@@ -141,16 +250,31 @@ jobs:
           done
 
           echo "=== 4. Live AWS Provider & Endpoint Checks ==="
-          python3 -c '
-          import json, os, urllib.request
+          API_ENDPOINT="${API_ENDPOINT}" SECONDARY_ENDPOINT="${SECONDARY_ENDPOINT}" python3 -c '
+          import os
           print("Primary endpoint:", os.environ["API_ENDPOINT"])
           print("Secondary endpoint:", os.environ["SECONDARY_ENDPOINT"])
           if os.environ.get("ANTHROPIC_API_KEY"):
               print("ANTHROPIC_API_KEY secret configured for live provider verification.")
           else:
               print("ANTHROPIC_API_KEY secret not set; skipping external LLM API call.")
-          ' API_ENDPOINT="${API_ENDPOINT}" SECONDARY_ENDPOINT="${SECONDARY_ENDPOINT}" > "${ARTIFACT_DIR}/live-provider-check.txt"
+          ' > "${ARTIFACT_DIR}/live-provider-check.txt"
           cat "${ARTIFACT_DIR}/live-provider-check.txt"
+
+      - name: Destroy temporary AWS Sandbox infrastructure
+        if: always()
+        working-directory: ${{ env.TF_DIR }}
+        run: |
+          mkdir -p "../../../../${ARTIFACT_DIR}"
+          if [[ -f terraform.tfstate || -d .terraform ]]; then
+            terraform destroy -auto-approve -input=false -var="aws_region=${{ inputs.region }}"
+            REMAINING=$(terraform state list | wc -l | tr -d ' ')
+            echo "remaining_tfstate_resources=${REMAINING}" > "../../../../${ARTIFACT_DIR}/cleanup-verification.txt"
+            cat "../../../../${ARTIFACT_DIR}/cleanup-verification.txt"
+            test "${REMAINING}" -eq 0
+          else
+            echo "remaining_tfstate_resources=0 (no state)" > "../../../../${ARTIFACT_DIR}/cleanup-verification.txt"
+          fi
 
       - name: Upload drill evidence artifacts
         if: always()
@@ -160,13 +284,3 @@ jobs:
           path: ${{ env.ARTIFACT_DIR }}
           retention-days: 7
           if-no-files-found: warn
-
-      - name: Destroy temporary AWS Sandbox infrastructure
-        if: always()
-        working-directory: ${{ env.TF_DIR }}
-        run: |
-          if [[ -f terraform.tfstate || -d .terraform ]]; then
-            terraform destroy -auto-approve -input=false -var="aws_region=${{ inputs.region }}"
-          else
-            echo "No Terraform state or .terraform directory present; skipping destroy."
-          fi

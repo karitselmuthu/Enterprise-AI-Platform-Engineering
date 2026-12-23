@@ -1,6 +1,6 @@
 # Phase 16: End-to-End Failure and Resilience Validation
 
-> **Scope:** Validated locally (`16/16` pytest + AI cascade) and in multi-region AWS Sandbox (`ap-south-1` + `ap-southeast-1`, Route 53 PHZ, AWS FIS control lifecycle, & live Claude/Ollama -> Step Functions cascade); Route 53 >61s DNS propagation changeover, FIS >4s data-plane packet drop, and raw Ollama triage readiness (`llama3.2-sdlc:8k`) remain open (`PRR-01`).  
+> **Scope:** Validated locally (`16/16` pytest + AI cascade) and in multi-region AWS Sandbox (`ap-south-1` + `ap-southeast-1`, 5-state Route 53 PHZ failover `83.72s`/`0.32s`, AWS FIS data-plane drops & alarm halts, `PRR-03` Budget Action, & live Claude/Ollama -> Step Functions cascade); raw `llama3.2-sdlc:8k` Triage non-compliance and 1 `claude` raw cycle violation on `vague` remain open (`PRR-01`).  
 > **Guiding principle:** Execute controlled end-to-end resilience drills across API Gateway, Lambda, Step Functions, DynamoDB, S3, CloudWatch Logs, Route 53, and AWS FIS without affecting shared/production resources.  
 > **Workflow:** Understand → Design → Build → Test → Break → Recover → Validate → Document
 
@@ -9,7 +9,7 @@
 - **Branch:** `phase/16-e2e-failure-resilience`
 - **LocalStack Services:** `apigateway,lambda,stepfunctions,dynamodb,s3,logs`
 - **Local Port:** `8016` (see [LOCAL_TESTING.md](LOCAL_TESTING.md))
-- **AWS Sandbox (`ap-south-1` + `ap-southeast-1`):** Verified live in `infrastructure/aws-sandbox/` (`93 added` -> multi-region SFN/Route53 PHZ/FIS/AI cascade drills -> `93 destroyed`, `0` active resources; see [docs/aws-sandbox-setup.md](docs/aws-sandbox-setup.md))
+- **AWS Sandbox (`ap-south-1` + `ap-southeast-1`):** Verified live in `infrastructure/aws-sandbox/` (`93` destroyed in initial Run 1 -> `106 added` / `106 destroyed` in Runs 2/3 with `budget_adapter_sandbox.tf`, `0` active resources, KMS 7d `PendingDeletion` only; see [docs/aws-sandbox-setup.md](docs/aws-sandbox-setup.md))
 - **Run full validation:** `make phase-validate PHASE=16-e2e-failure-resilience`
 - **Run DevSecOps scan:** `./scripts/devsecops-scan.sh --phase 16-e2e-failure-resilience`
 - **Cleanup:** `make phase-destroy PHASE=16-e2e-failure-resilience`
