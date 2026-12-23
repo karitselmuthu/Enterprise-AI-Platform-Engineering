@@ -60,6 +60,22 @@ class _MockOpenSearchServer:
             props.update(payload.get("properties", {}))
             return httpx.Response(200, json={"acknowledged": True})
 
+        if path.endswith("/_delete_by_query") and request.method == "POST":
+            body = json.loads(request.content.decode("utf-8"))
+            filters = body["query"]["bool"]["filter"]
+            tenant_id = next(
+                f["term"]["tenant_id"] for f in filters if "tenant_id" in f.get("term", {})
+            )
+            doc_id = next(f["term"]["doc_id"] for f in filters if "doc_id" in f.get("term", {}))
+            to_delete = [
+                cid
+                for cid, doc in self.docs.items()
+                if doc.get("tenant_id") == tenant_id and doc.get("doc_id") == doc_id
+            ]
+            for cid in to_delete:
+                self.docs.pop(cid, None)
+            return httpx.Response(200, json={"deleted": len(to_delete)})
+
         if path.endswith("/_bulk"):
             lines = [line for line in request.content.decode("utf-8").splitlines() if line.strip()]
             i = 0
@@ -79,12 +95,13 @@ class _MockOpenSearchServer:
 
         if path.endswith("/_search"):
             body = json.loads(request.content.decode("utf-8"))
-            filters = body["query"]["bool"]["filter"]
+            knn_emb = body["query"]["knn"]["embedding"]
+            filters = knn_emb["filter"]["bool"]["filter"]
             tenant_id = next(f["term"]["tenant_id"] for f in filters if "term" in f)
             allowed = set(next(f["terms"]["classification"] for f in filters if "terms" in f))
-            q_vec = tuple(body["query"]["bool"]["must"][0]["knn"]["embedding"]["vector"])
+            q_vec = tuple(knn_emb["vector"])
             min_score = float(body.get("min_score", 0.0))
-            size = int(body.get("size", 10))
+            size = int(knn_emb.get("k", body.get("size", 10)))
 
             hits = []
             for cid, doc in self.docs.items():

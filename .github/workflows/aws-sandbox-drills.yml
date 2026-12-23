@@ -69,20 +69,22 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
           mkdir -p "${ARTIFACT_DIR}"
-          terraform -chdir="${TF_DIR}" output -json > "${ARTIFACT_DIR}/tf-outputs.json"
+          TF_OUT_TMP=$(mktemp /tmp/eaipe-p16-tf-outputs.XXXXXX.json)
+          terraform -chdir="${TF_DIR}" output -json > "${TF_OUT_TMP}"
 
-          DNS_PROBE_FN=$(jq -r '.dns_probe_function_name.value' "${ARTIFACT_DIR}/tf-outputs.json")
-          PRIMARY_ALARM=$(jq -r '.primary_health_alarm_name.value' "${ARTIFACT_DIR}/tf-outputs.json")
-          PRIMARY_HC_ID=$(jq -r '.route53_health_check_id.value' "${ARTIFACT_DIR}/tf-outputs.json")
-          SECONDARY_HC_ID=$(jq -r '.route53_secondary_health_check_id.value' "${ARTIFACT_DIR}/tf-outputs.json")
-          PRIMARY_IP=$(jq -r '.primary_private_ip.value' "${ARTIFACT_DIR}/tf-outputs.json")
-          SECONDARY_IP=$(jq -r '.secondary_private_ip.value' "${ARTIFACT_DIR}/tf-outputs.json")
-          PRIVATE_FQDN=$(jq -r '.private_fqdn.value' "${ARTIFACT_DIR}/tf-outputs.json")
-          FIS_STOP_ALARM=$(jq -r '.fis_stop_alarm_name.value' "${ARTIFACT_DIR}/tf-outputs.json")
-          FIS_VPCE_TEMPLATE=$(jq -r '.fis_template_vpce_disrupt_id.value' "${ARTIFACT_DIR}/tf-outputs.json")
-          FIS_SUBNET_TEMPLATE=$(jq -r '.fis_template_subnet_disrupt_id.value' "${ARTIFACT_DIR}/tf-outputs.json")
-          API_ENDPOINT=$(jq -r '.api_endpoint.value' "${ARTIFACT_DIR}/tf-outputs.json")
-          SECONDARY_ENDPOINT=$(jq -r '.secondary_api_endpoint.value' "${ARTIFACT_DIR}/tf-outputs.json")
+          DNS_PROBE_FN=$(jq -r '.dns_probe_function_name.value' "${TF_OUT_TMP}")
+          PRIMARY_ALARM=$(jq -r '.primary_health_alarm_name.value' "${TF_OUT_TMP}")
+          PRIMARY_HC_ID=$(jq -r '.route53_health_check_id.value' "${TF_OUT_TMP}")
+          SECONDARY_HC_ID=$(jq -r '.route53_secondary_health_check_id.value' "${TF_OUT_TMP}")
+          PRIMARY_IP=$(jq -r '.primary_private_ip.value' "${TF_OUT_TMP}")
+          SECONDARY_IP=$(jq -r '.secondary_private_ip.value' "${TF_OUT_TMP}")
+          PRIVATE_FQDN=$(jq -r '.private_fqdn.value' "${TF_OUT_TMP}")
+          FIS_STOP_ALARM=$(jq -r '.fis_stop_alarm_name.value' "${TF_OUT_TMP}")
+          FIS_VPCE_TEMPLATE=$(jq -r '.fis_template_vpce_disrupt_id.value' "${TF_OUT_TMP}")
+          FIS_SUBNET_TEMPLATE=$(jq -r '.fis_template_subnet_disrupt_id.value' "${TF_OUT_TMP}")
+          API_ENDPOINT=$(jq -r '.api_endpoint.value' "${TF_OUT_TMP}")
+          SECONDARY_ENDPOINT=$(jq -r '.secondary_api_endpoint.value' "${TF_OUT_TMP}")
+          rm -f "${TF_OUT_TMP}"
 
           echo "=== 1. Baseline DNS Probe & Multi-Region API Health ==="
           BASELINE_TS=$(date -u +%Y-%m-%dT%H:%M:%SZ)
@@ -224,32 +226,98 @@ jobs:
             }' > "${ARTIFACT_DIR}/dns-drill-summary.json"
           cat "${ARTIFACT_DIR}/dns-drill-summary.json"
 
-          echo "=== 3. Controlled AWS FIS Drills (hold ${FIS_HOLD_SECONDS}s -> Stop Alarm) ==="
-          for TEMPLATE_ID in "${FIS_VPCE_TEMPLATE}" "${FIS_SUBNET_TEMPLATE}"; do
+          echo "=== 3. Controlled AWS FIS Drills (hold ${FIS_HOLD_SECONDS}s -> Assert Drop -> Stop Alarm -> Assert Stopped & Recovered) ==="
+          for DRILL_KIND in vpce subnet_s3; do
+            if [[ "${DRILL_KIND}" == "vpce" ]]; then
+              TEMPLATE_ID="${FIS_VPCE_TEMPLATE}"
+              PROBE_PAYLOAD='{}'
+            else
+              TEMPLATE_ID="${FIS_SUBNET_TEMPLATE}"
+              PROBE_PAYLOAD='{"probe_s3":true}'
+            fi
             EXP_ID=$(aws fis start-experiment \
               --region "${DRILL_REGION}" \
               --experiment-template-id "${TEMPLATE_ID}" \
               --query 'experiment.id' --output text)
-            echo "Started FIS experiment: ${EXP_ID} (template=${TEMPLATE_ID})"
+            test -n "${EXP_ID}"
+            echo "Started FIS experiment: ${EXP_ID} (kind=${DRILL_KIND}, template=${TEMPLATE_ID})"
             sleep "${FIS_HOLD_SECONDS}"
+
+            set +e
             aws lambda invoke \
               --cli-binary-format raw-in-base64-out \
+              --cli-read-timeout 25 \
               --region "${DRILL_REGION}" \
               --function-name "${DNS_PROBE_FN}" \
-              --payload '{}' \
+              --payload "${PROBE_PAYLOAD}" \
               "${ARTIFACT_DIR}/fis-probe-${EXP_ID}.json" >/dev/null
+            PROBE_RC=$?
+            set -e
+
+            if [[ "${DRILL_KIND}" == "vpce" ]]; then
+              test "${PROBE_RC}" -eq 0
+              TCP_OK=$(jq -r '.tcp_443_reachable' "${ARTIFACT_DIR}/fis-probe-${EXP_ID}.json")
+              if [[ "${TCP_OK}" != "false" ]]; then
+                echo "ERROR: FIS VPCE disruption (${EXP_ID}) did not drop TCP 443 reachability" >&2
+                exit 1
+              fi
+            else
+              if [[ "${PROBE_RC}" -eq 0 ]]; then
+                S3_OK=$(jq -r '.s3_gateway_reachable' "${ARTIFACT_DIR}/fis-probe-${EXP_ID}.json")
+                if [[ "${S3_OK}" != "false" ]]; then
+                  echo "ERROR: FIS subnet S3 disruption (${EXP_ID}) did not fail S3 reachability" >&2
+                  exit 1
+                fi
+              else
+                printf '{"s3_gateway_reachable":false,"lambda_invoke_rc":%d,"detail":"timed out under FIS S3 drop"}\n' "${PROBE_RC}" > "${ARTIFACT_DIR}/fis-probe-${EXP_ID}.json"
+              fi
+            fi
+
             aws cloudwatch set-alarm-state \
               --region "${DRILL_REGION}" \
               --alarm-name "${FIS_STOP_ALARM}" \
               --state-value ALARM \
               --state-reason "Verify FIS stop condition halts ${EXP_ID}"
-            sleep 5
-            aws fis get-experiment --region "${DRILL_REGION}" --id "${EXP_ID}" > "${ARTIFACT_DIR}/fis-${EXP_ID}.json"
+
+            STOP_DEADLINE=$(( $(date +%s) + 30 ))
+            FIS_STATE=""
+            while [[ $(date +%s) -lt ${STOP_DEADLINE} ]]; do
+              aws fis get-experiment \
+                --region "${DRILL_REGION}" \
+                --id "${EXP_ID}" \
+                --query 'experiment.{id:id,status:state.status,reason:state.reason,startTime:startTime,endTime:endTime}' \
+                --output json > "${ARTIFACT_DIR}/fis-${EXP_ID}.json"
+              FIS_STATE=$(jq -r '.status // ""' "${ARTIFACT_DIR}/fis-${EXP_ID}.json")
+              if [[ "${FIS_STATE}" == "stopped" ]]; then
+                break
+              fi
+              sleep 3
+            done
+            if [[ "${FIS_STATE}" != "stopped" ]]; then
+              echo "ERROR: FIS experiment ${EXP_ID} did not reach stopped state (got '${FIS_STATE}')" >&2
+              exit 1
+            fi
+
             aws cloudwatch set-alarm-state \
               --region "${DRILL_REGION}" \
               --alarm-name "${FIS_STOP_ALARM}" \
               --state-value OK \
               --state-reason "Reset FIS stop alarm"
+            sleep 10
+
+            aws lambda invoke \
+              --cli-binary-format raw-in-base64-out \
+              --region "${DRILL_REGION}" \
+              --function-name "${DNS_PROBE_FN}" \
+              --payload "${PROBE_PAYLOAD}" \
+              "${ARTIFACT_DIR}/fis-recover-${EXP_ID}.json" >/dev/null
+            if [[ "${DRILL_KIND}" == "vpce" ]]; then
+              REC_OK=$(jq -r '.tcp_443_reachable' "${ARTIFACT_DIR}/fis-recover-${EXP_ID}.json")
+              test "${REC_OK}" = "true"
+            else
+              REC_S3=$(jq -r '.s3_gateway_reachable' "${ARTIFACT_DIR}/fis-recover-${EXP_ID}.json")
+              test "${REC_S3}" = "true"
+            fi
           done
 
           echo "=== 4. Live AWS Provider & Endpoint Checks ==="
@@ -263,6 +331,13 @@ jobs:
               print("ANTHROPIC_API_KEY secret not set; skipping external LLM API call.")
           ' > "${ARTIFACT_DIR}/live-provider-check.txt"
           cat "${ARTIFACT_DIR}/live-provider-check.txt"
+
+          # Scrub any 12-digit AWS account IDs or ARNs from uploaded artifacts
+          for f in "${ARTIFACT_DIR}"/*; do
+            if [[ -f "$f" ]]; then
+              sed -E -i 's/[0-9]{12}/<redacted-account>/g' "$f"
+            fi
+          done
 
       - name: Destroy temporary AWS Sandbox infrastructure
         if: always()

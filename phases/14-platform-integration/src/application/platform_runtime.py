@@ -163,7 +163,9 @@ class PlatformRuntime:
             return {"processed": self._msg_side_effects}
 
         apps["05"] = p05["create_messaging_app"](
-            settings=p05["load_messaging_settings"](),
+            settings=p05["load_messaging_settings"](
+                env_overrides={"MSG_IDEMPOTENCY_DB_PATH": str(self._tmp_dir / "msg-idempotency.db")}
+            ),
             side_effect_callback=_msg_callback,
         )
 

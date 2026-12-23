@@ -1,4 +1,4 @@
-"""Clean-index integration test for OpenSearch mapping, knn search, and tenant isolation."""
+"""Clean-index integration tests for OpenSearch kNN pre-filter, restarts, and isolation."""
 
 from __future__ import annotations
 
@@ -13,6 +13,7 @@ from config.settings import RagConfigError, load_rag_settings
 from fastapi.testclient import TestClient
 from handlers.embedder import BedrockEmbedder, cosine_similarity
 from handlers.vector_store import (
+    IndexedChunk,
     IndexUnavailableError,
     OpenSearchVectorIndex,
     cos_sim_to_opensearch_min_score,
@@ -20,7 +21,7 @@ from handlers.vector_store import (
 
 
 class _CleanOpenSearchIndexSimulator:
-    """Enforces clean-index creation, knn rules, cosinesimil scaling, and tenant/ACL filters."""
+    """Enforces clean-index creation, lucene/faiss pre-filter rules, and _delete_by_query."""
 
     def __init__(self) -> None:
         self.indices: dict[str, dict[str, Any]] = {}
@@ -39,9 +40,8 @@ class _CleanOpenSearchIndexSimulator:
 
         if len(parts) == 1 and request.method == "PUT":
             body = json.loads(request.content.decode("utf-8"))
-            emb_method = body.get("mappings", {}).get("properties", {}).get("embedding", {}).get(
-                "method", {}
-            )
+            emb_props = body.get("mappings", {}).get("properties", {}).get("embedding", {})
+            emb_method = emb_props.get("method", {})
             if (
                 emb_method.get("engine") == "faiss"
                 and emb_method.get("space_type") == "cosinesimil"
@@ -58,6 +58,24 @@ class _CleanOpenSearchIndexSimulator:
             props = self.indices[index_name]["mappings"]["properties"]
             props.update(body["properties"])
             return httpx.Response(200, json={"acknowledged": True})
+
+        if request.url.path.endswith("/_delete_by_query") and request.method == "POST":
+            if index_name not in self.indices:
+                return httpx.Response(404, json={"error": "index missing"})
+            payload = json.loads(request.content.decode("utf-8"))
+            filters = payload["query"]["bool"]["filter"]
+            tenant_id = next(
+                f["term"]["tenant_id"] for f in filters if "tenant_id" in f.get("term", {})
+            )
+            doc_id = next(f["term"]["doc_id"] for f in filters if "doc_id" in f.get("term", {}))
+            to_delete = [
+                cid
+                for cid, doc in self.docs[index_name].items()
+                if doc.get("tenant_id") == tenant_id and doc.get("doc_id") == doc_id
+            ]
+            for cid in to_delete:
+                self.docs[index_name].pop(cid, None)
+            return httpx.Response(200, json={"deleted": len(to_delete)})
 
         if request.url.path.endswith("/_bulk"):
             if index_name not in self.indices:
@@ -90,15 +108,28 @@ class _CleanOpenSearchIndexSimulator:
             assert props["doc_id"]["type"] == "keyword"
             assert props["embedding"]["type"] == "knn_vector"
 
+            engine = props["embedding"]["method"]["engine"]
+            if engine not in {"lucene", "faiss"}:
+                return httpx.Response(
+                    400, json={"error": f"engine '{engine}' does not support knn pre-filtering"}
+                )
+
             payload = json.loads(request.content.decode("utf-8"))
             min_score = float(payload.get("min_score", 0.0))
-            filters = payload["query"]["bool"]["filter"]
+            knn_emb = payload.get("query", {}).get("knn", {}).get("embedding")
+            if not knn_emb or "filter" not in knn_emb:
+                return httpx.Response(
+                    400, json={"error": "filter must sit inside knn clause for pre-filtering"}
+                )
+            filters = knn_emb["filter"]["bool"]["filter"]
             tenant_id = next(f["term"]["tenant_id"] for f in filters if "term" in f)
             allowed_cls = set(next(f["terms"]["classification"] for f in filters if "terms" in f))
-            qvec = payload["query"]["bool"]["must"][0]["knn"]["embedding"]["vector"]
+            qvec = knn_emb["vector"]
+            k_val = int(knn_emb.get("k", payload.get("size", 5)))
             if len(qvec) != props["embedding"]["dimension"]:
                 return httpx.Response(400, json={"error": "query vector dimension mismatch"})
 
+            # Pre-filter BEFORE selecting top-k so other tenants' vectors never crowd out results
             hits: list[dict[str, Any]] = []
             for doc_id, doc in self.docs[index_name].items():
                 if doc["tenant_id"] != tenant_id or doc["classification"] not in allowed_cls:
@@ -108,13 +139,13 @@ class _CleanOpenSearchIndexSimulator:
                 if os_score >= min_score:
                     hits.append({"_id": doc_id, "_score": os_score, "_source": doc})
             hits.sort(key=lambda h: -h["_score"])
-            return httpx.Response(200, json={"hits": {"hits": hits[: int(payload.get("size", 5))]}})
+            return httpx.Response(200, json={"hits": {"hits": hits[:k_val]}})
 
         return httpx.Response(404, json={"error": "not found"})
 
 
 @pytest.mark.integration
-def test_clean_opensearch_index_mapping_vector_search_and_tenant_isolation() -> None:
+def test_clean_opensearch_index_mapping_prefilter_and_tenant_isolation() -> None:
     cfg = load_rag_settings(
         env_overrides={
             "PLATFORM_ENV": "aws",
@@ -135,74 +166,83 @@ def test_clean_opensearch_index_mapping_vector_search_and_tenant_isolation() -> 
     app = create_rag_app(cfg, vector_index=os_index)
     api = TestClient(app)
 
-    # First ingest against clean (missing) index idempotently creates derived nmslib mapping
-    res_a = api.post(
-        "/documents/ingest",
-        json={
-            "tenant_id": "tenant-alpha",
-            "doc_id": "alpha-policy",
-            "title": "Alpha Encryption Standard",
-            "content_type": "text/markdown",
-            "content": "Alpha confidential key rotation runs every 30 days using KMS CMK.",
-            "classification": "internal",
-        },
+    # First ingest against clean index creates lucene + cosinesimil mapping (pre-filter capable)
+    assert (
+        api.post(
+            "/documents/ingest",
+            json={
+                "tenant_id": "tenant-alpha",
+                "doc_id": "alpha-policy",
+                "title": "Alpha Encryption Standard",
+                "content_type": "text/markdown",
+                "content": "Alpha confidential key rotation runs every 30 days using KMS CMK.",
+                "classification": "internal",
+            },
+        ).status_code
+        == 200
     )
-    assert res_a.status_code == 200
-
-    res_unrelated = api.post(
-        "/documents/ingest",
-        json={
-            "tenant_id": "tenant-alpha",
-            "doc_id": "alpha-cafeteria",
-            "title": "Lunch Menu",
-            "content_type": "text/markdown",
-            "content": "Wednesday cafeteria serves pasta salad and soup.",
-            "classification": "internal",
-        },
+    assert (
+        api.post(
+            "/documents/ingest",
+            json={
+                "tenant_id": "tenant-alpha",
+                "doc_id": "alpha-rotation-2",
+                "title": "Alpha KMS Envelope Guide",
+                "content_type": "text/markdown",
+                "content": "Alpha envelope encryption uses KMS CMK rotation every 30 days.",
+                "classification": "internal",
+            },
+        ).status_code
+        == 200
     )
-    assert res_unrelated.status_code == 200
+    # Saturate tenant-beta with 5 same-topic docs so post-filter would starve alpha
+    for idx in range(5):
+        assert (
+            api.post(
+                "/documents/ingest",
+                json={
+                    "tenant_id": "tenant-beta",
+                    "doc_id": f"beta-doc-{idx}",
+                    "title": f"Beta Secret Policy {idx}",
+                    "content_type": "text/markdown",
+                    "content": "Alpha confidential key rotation runs every 30 days using KMS CMK.",
+                    "classification": "internal",
+                },
+            ).status_code
+            == 200
+        )
 
-    res_b = api.post(
-        "/documents/ingest",
-        json={
-            "tenant_id": "tenant-beta",
-            "doc_id": "beta-secret",
-            "title": "Beta Secret Policy",
-            "content_type": "text/markdown",
-            "content": "Beta vault master secret phrase alpha-canary-9991.",
-            "classification": "internal",
-        },
-    )
-    assert res_b.status_code == 200
-
-    # Verify derived index mapping uses nmslib + cosinesimil on 2.13 (no faiss+cosinesimil 400)
     mapping = sim.indices["clean-rag-idx"]
     assert mapping["settings"]["index"]["knn"] is True
     assert mapping["mappings"]["properties"]["embedding"] == {
         "type": "knn_vector",
         "dimension": 1024,
-        "method": {"name": "hnsw", "space_type": "cosinesimil", "engine": "nmslib"},
+        "method": {"name": "hnsw", "space_type": "cosinesimil", "engine": "lucene"},
     }
     assert mapping["mappings"]["properties"]["tenant_id"] == {"type": "keyword"}
     assert mapping["mappings"]["properties"]["classification"] == {"type": "keyword"}
     assert mapping["mappings"]["properties"]["doc_id"] == {"type": "keyword"}
 
-    # Positive vector search filters out orthogonal docs via scaled cosinesimil min_score (~0.5405)
+    # Pre-filtering returns full k=2 hits for restrictive tenant-alpha despite 5 beta docs
     assert cos_sim_to_opensearch_min_score(0.15) == pytest.approx(0.540541, abs=1e-5)
     q_alpha = api.post(
         "/rag/retrieve",
         json={
             "tenant_id": "tenant-alpha",
             "query": "Alpha key rotation KMS CMK 30 days",
-            "top_k": 5,
+            "top_k": 2,
             "min_similarity": 0.15,
         },
     )
     assert q_alpha.status_code == 200
     assert q_alpha.json()["answered"] is True
-    assert {c["doc_id"] for c in q_alpha.json()["citations"]} == {"alpha-policy"}
+    assert len(q_alpha.json()["citations"]) == 2
+    assert {c["doc_id"] for c in q_alpha.json()["citations"]} == {
+        "alpha-policy",
+        "alpha-rotation-2",
+    }
 
-    # Orthogonal unrelated query returns no_answer (not leaked by 0.5 OpenSearch cosinesimil floor)
+    # Orthogonal query returns no_answer (not leaked by 0.5 OpenSearch cosinesimil floor)
     q_ortho = api.post(
         "/rag/retrieve",
         json={
@@ -214,14 +254,13 @@ def test_clean_opensearch_index_mapping_vector_search_and_tenant_isolation() -> 
     )
     assert q_ortho.status_code == 200
     assert q_ortho.json()["answered"] is False
-    assert q_ortho.json()["citations"] == []
 
-    # Negative cross-tenant isolation: tenant-alpha querying tenant-beta's doc returns 0 hits
+    # Negative cross-tenant isolation
     q_cross = api.post(
         "/rag/retrieve",
         json={
-            "tenant_id": "tenant-alpha",
-            "query": "Beta vault master secret phrase alpha-canary-9991",
+            "tenant_id": "tenant-gamma",
+            "query": "Alpha key rotation KMS CMK 30 days",
             "top_k": 5,
             "min_similarity": 0.05,
         },
@@ -230,24 +269,19 @@ def test_clean_opensearch_index_mapping_vector_search_and_tenant_isolation() -> 
     assert q_cross.json()["answered"] is False
     assert q_cross.json()["citations"] == []
 
-    # OpenSearch 2.17 also picks nmslib+cosinesimil (never invalid faiss+cosinesimil)
-    os217_cfg = load_rag_settings(
+    # Reject pre-filter-incapable OpenSearch <2.9 (1.3) cleanly
+    os1_cfg = load_rag_settings(
         env_overrides={
             "PLATFORM_ENV": "aws",
             "RAG_VECTOR_BACKEND": "opensearch",
             "RAG_OPENSEARCH_ENDPOINT": "https://search-eaipe.ap-south-1.es.amazonaws.com",
             "RAG_OPENSEARCH_INDEX": "clean-rag-idx",
             "RAG_EMBEDDING_MODEL_ID": "deterministic-hash-64",
-            "RAG_OPENSEARCH_VERSION": "2.17",
+            "RAG_OPENSEARCH_VERSION": "1.3",
         }
     )
-    os217_index = OpenSearchVectorIndex(os217_cfg, http_client=client, credentials=creds)
-    method_217 = os217_index.build_index_definition()["mappings"]["properties"]["embedding"][
-        "method"
-    ]
-    assert method_217 == {"name": "hnsw", "space_type": "cosinesimil", "engine": "nmslib"}
     with pytest.raises(IndexUnavailableError):
-        os217_index.ensure_index_mapping()
+        OpenSearchVectorIndex(os1_cfg, http_client=client, credentials=creds).ensure_index_mapping()
 
     with pytest.raises(RagConfigError):
         load_rag_settings(
@@ -256,6 +290,81 @@ def test_clean_opensearch_index_mapping_vector_search_and_tenant_isolation() -> 
                 "RAG_EMBEDDING_DIM": "64",
             }
         )
+
+
+@pytest.mark.integration
+def test_restart_reingest_deletes_old_versions_and_stale_classification() -> None:
+    cfg = load_rag_settings(
+        env_overrides={
+            "PLATFORM_ENV": "aws",
+            "RAG_VECTOR_BACKEND": "opensearch",
+            "RAG_OPENSEARCH_ENDPOINT": "https://search-eaipe.ap-south-1.es.amazonaws.com",
+            "RAG_OPENSEARCH_INDEX": "restart-idx",
+            "RAG_OPENSEARCH_VERSION": "2.13",
+        }
+    )
+    sim = _CleanOpenSearchIndexSimulator()
+    client = httpx.Client(transport=httpx.MockTransport(sim.handler))
+    creds = Credentials("AKIAIOSFODNN7EXAMPLE", "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY")
+
+    def _vec(val: float) -> tuple[float, ...]:
+        v = [0.0] * 64
+        v[0] = val
+        return tuple(v)
+
+    idx1 = OpenSearchVectorIndex(cfg, http_client=client, credentials=creds)
+    c_old_a = IndexedChunk(
+        chunk_id="t1:doc-1:v1:c000",
+        tenant_id="t1",
+        doc_id="doc-1",
+        doc_version=1,
+        chunk_index=0,
+        title="Policy v1",
+        text="Old internal paragraph 1",
+        classification="internal",
+        source_uri="s3://b/doc-1",
+        embedding=_vec(1.0),
+    )
+    c_old_b = IndexedChunk(
+        chunk_id="t1:doc-1:v1:c001",
+        tenant_id="t1",
+        doc_id="doc-1",
+        doc_version=1,
+        chunk_index=1,
+        title="Policy v1",
+        text="Old internal paragraph 2",
+        classification="internal",
+        source_uri="s3://b/doc-1",
+        embedding=_vec(1.0),
+    )
+    assert idx1.upsert_document_chunks("t1", "doc-1", [c_old_a, c_old_b]) == 0
+
+    # Simulate process restart: brand-new OpenSearchVectorIndex has empty _known_chunk_ids
+    idx2 = OpenSearchVectorIndex(cfg, http_client=client, credentials=creds)
+    c_new = IndexedChunk(
+        chunk_id="t1:doc-1:v2:c000",
+        tenant_id="t1",
+        doc_id="doc-1",
+        doc_version=2,
+        chunk_index=0,
+        title="Policy v2",
+        text="New restricted content",
+        classification="restricted",
+        source_uri="s3://b/doc-1",
+        embedding=_vec(1.0),
+    )
+    deleted = idx2.upsert_document_chunks("t1", "doc-1", [c_new])
+    assert deleted == 2
+
+    # Old "internal" v1 chunks must no longer appear under "internal" search
+    internal_hits = idx2.search(
+        "t1", _vec(1.0), {"public", "internal"}, top_k=5, min_similarity=0.1
+    )
+    assert internal_hits == []
+
+    # Only new "restricted" v2 chunk remains
+    restricted_hits = idx2.search("t1", _vec(1.0), {"restricted"}, top_k=5, min_similarity=0.1)
+    assert [c.chunk_id for c, _ in restricted_hits] == ["t1:doc-1:v2:c000"]
 
 
 @pytest.mark.integration

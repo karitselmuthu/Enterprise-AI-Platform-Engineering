@@ -203,15 +203,17 @@ def opensearch_cosinesimil_to_cos_sim(os_score: float) -> float:
 
 
 def _resolve_opensearch_engine_and_space(version_str: str) -> tuple[str, str]:
-    """Select valid OpenSearch kNN (engine, space_type) avoiding <=2.18 faiss+cosinesimil bug."""
+    """Select efficient pre-filtering kNN (engine, space_type) compatible with OpenSearch 2.13+."""
     ver_lower = version_str.strip().lower()
     if ver_lower == "serverless":
         return "faiss", "innerproduct"
     parts = [int(p) for p in ver_lower.split(".")[:2] if p.isdigit()]
-    if len(parts) == 2 and parts[0] >= 3:
-        return "faiss", "cosinesimil"
-    # OpenSearch 1.x through 2.18 supports nmslib + cosinesimil (2.17/2.18 reject faiss+cosinesimil)
-    return "nmslib", "cosinesimil"
+    if len(parts) == 2 and parts < [2, 9]:
+        raise IndexUnavailableError(
+            f"OpenSearch version '{version_str}' lacks lucene/faiss pre-filtering inside knn"
+        )
+    # Lucene supports both cosinesimil scoring and in-knn efficient pre-filtering on 2.9–2.18 & 3.x
+    return "lucene", "cosinesimil"
 
 
 class OpenSearchVectorIndex:
@@ -374,8 +376,12 @@ class OpenSearchVectorIndex:
             idx_meta = existing.get(index_name, existing)
             props = idx_meta.get("mappings", {}).get("properties", {})
             emb_map = props.get("embedding", {})
+            desired_engine = desired_props["embedding"]["method"]["engine"]
+            existing_engine = emb_map.get("method", {}).get("engine")
             if emb_map and (
-                emb_map.get("type") != "knn_vector" or emb_map.get("dimension") != desired_dim
+                emb_map.get("type") != "knn_vector"
+                or emb_map.get("dimension") != desired_dim
+                or (existing_engine and existing_engine != desired_engine)
             ):
                 raise IndexUnavailableError(
                     f"OpenSearch index '{index_name}' mapping mismatch for 'embedding': {emb_map}"
@@ -406,53 +412,65 @@ class OpenSearchVectorIndex:
             raise IndexUnavailableError("OpenSearch vector index backend unavailable")
         self.ensure_index_mapping()
 
-        key = (tenant_id, doc_id)
-        with self._lock:
-            prev_ids = list(self._known_chunk_ids.get(key, []))
-
-        new_ids = [c.chunk_id for c in chunks]
-        new_id_set = set(new_ids)
-        stale_ids = [cid for cid in prev_ids if cid not in new_id_set]
-
-        if not chunks and not stale_ids:
-            return 0
-
         index_name = self._settings.opensearch_index
-        lines: list[str] = []
-        for old_cid in stale_ids:
-            lines.append(json.dumps({"delete": {"_index": index_name, "_id": old_cid}}))
-        for chunk in chunks:
-            lines.append(json.dumps({"index": {"_index": index_name, "_id": chunk.chunk_id}}))
-            lines.append(
-                json.dumps(
-                    {
-                        "chunk_id": chunk.chunk_id,
-                        "tenant_id": chunk.tenant_id,
-                        "doc_id": chunk.doc_id,
-                        "doc_version": chunk.doc_version,
-                        "chunk_index": chunk.chunk_index,
-                        "title": chunk.title,
-                        "text": chunk.text,
-                        "classification": chunk.classification,
-                        "source_uri": chunk.source_uri,
-                        "embedding": list(chunk.embedding),
-                    }
-                )
-            )
-        ndjson_body = "\n".join(lines) + "\n"
-
-        resp = self._signed_request(
+        # Durably purge all prior versions/classifications for (tenant_id, doc_id) across restarts
+        delete_query = {
+            "query": {
+                "bool": {
+                    "filter": [
+                        {"term": {"tenant_id": tenant_id}},
+                        {"term": {"doc_id": doc_id}},
+                    ]
+                }
+            }
+        }
+        del_resp = self._signed_request(
             "POST",
-            f"/{index_name}/_bulk?refresh=true",
-            body=ndjson_body,
-            content_type="application/x-ndjson",
+            f"/{index_name}/_delete_by_query?refresh=true&conflicts=proceed",
+            body=json.dumps(delete_query),
+            content_type="application/json",
         )
-        if resp.get("errors"):
-            raise IndexUnavailableError("OpenSearch bulk indexing reported item errors")
+        stale_deleted = int(del_resp.get("deleted", 0))
+
+        key = (tenant_id, doc_id)
+        new_ids = [c.chunk_id for c in chunks]
+        if chunks:
+            lines: list[str] = []
+            for chunk in chunks:
+                lines.append(json.dumps({"index": {"_index": index_name, "_id": chunk.chunk_id}}))
+                lines.append(
+                    json.dumps(
+                        {
+                            "chunk_id": chunk.chunk_id,
+                            "tenant_id": chunk.tenant_id,
+                            "doc_id": chunk.doc_id,
+                            "doc_version": chunk.doc_version,
+                            "chunk_index": chunk.chunk_index,
+                            "title": chunk.title,
+                            "text": chunk.text,
+                            "classification": chunk.classification,
+                            "source_uri": chunk.source_uri,
+                            "embedding": list(chunk.embedding),
+                        }
+                    )
+                )
+            ndjson_body = "\n".join(lines) + "\n"
+
+            resp = self._signed_request(
+                "POST",
+                f"/{index_name}/_bulk?refresh=true",
+                body=ndjson_body,
+                content_type="application/x-ndjson",
+            )
+            if resp.get("errors"):
+                raise IndexUnavailableError("OpenSearch bulk indexing reported item errors")
 
         with self._lock:
-            self._known_chunk_ids[key] = new_ids
-        return len(stale_ids)
+            if new_ids:
+                self._known_chunk_ids[key] = new_ids
+            else:
+                self._known_chunk_ids.pop(key, None)
+        return stale_deleted
 
     def search(
         self,
@@ -475,25 +493,28 @@ class OpenSearchVectorIndex:
             if space_type == "cosinesimil"
             else min_similarity
         )
+        # Filter sits inside knn clause for lucene/faiss efficient k-NN pre-filtering
         query_body = {
             "size": top_k,
             "min_score": os_min_score,
             "query": {
-                "bool": {
-                    "filter": [
-                        {"term": {"tenant_id": tenant_id}},
-                        {"terms": {"classification": sorted(allowed_classifications)}},
-                    ],
-                    "must": [
-                        {
-                            "knn": {
-                                "embedding": {
-                                    "vector": list(query_vector),
-                                    "k": top_k,
-                                }
+                "knn": {
+                    "embedding": {
+                        "vector": list(query_vector),
+                        "k": top_k,
+                        "filter": {
+                            "bool": {
+                                "filter": [
+                                    {"term": {"tenant_id": tenant_id}},
+                                    {
+                                        "terms": {
+                                            "classification": sorted(allowed_classifications)
+                                        }
+                                    },
+                                ]
                             }
-                        }
-                    ],
+                        },
+                    }
                 }
             },
         }

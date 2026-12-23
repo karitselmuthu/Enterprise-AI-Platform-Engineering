@@ -100,6 +100,7 @@ resource "aws_iam_role_policy" "worker_least_privilege" {
           "sqs:SendMessage",
           "sqs:ReceiveMessage",
           "sqs:DeleteMessage",
+          "sqs:ChangeMessageVisibility",
           "sqs:GetQueueAttributes"
         ]
         Resource = [
