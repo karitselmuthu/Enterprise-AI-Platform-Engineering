@@ -1,0 +1,7 @@
+# Copy to terraform.tfvars (gitignored/local) and adjust optional values before running plan/apply.
+# Never commit real emails or AWS credentials.
+aws_region              = "ap-south-1"
+environment             = "sandbox"
+artifact_retention_days = 7
+monthly_budget_usd      = 15
+# budget_alert_emails   = ["alerts@example.com"]
