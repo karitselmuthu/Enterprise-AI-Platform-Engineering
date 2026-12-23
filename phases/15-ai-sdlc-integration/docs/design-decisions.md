@@ -1,7 +1,9 @@
-# Design Decisions — AI SDLC Application Integration (`15-ai-sdlc-integration`)
+# Design Decisions — AI SDLC Platform Integration (`15-ai-sdlc-integration`)
 
 > **Question answered:** Why was this architecture selected?
 
-1. **Code-Owned Triage Ordering Over LLM Re-Prompting:** Deterministic ranking, readiness gating, Kahn's cycle detection, and prerequisite urgency rules live in `src/application/ordering.py` so pure ordering errors never consume extra LLM repair passes ([ADR-001](adr/ADR-001-sdlc-platform-bridge.md)).
-2. **Platform Composition Over Duplication:** `PlatformBridge` consumes Phase `14`'s `PlatformRuntime` (`01`–`13`) rather than mocking separate auth, RAG, routing, guardrails, telemetry, DR, or FinOps logic ([technology-selection.md](technology-selection.md)).
-3. **Closed-Loop Ops-to-Intake Governance:** SRE incident follow-ups (`--sre-review`) re-enter `triage` with empty acceptance criteria so `readiness` and `ordering.py` block unverified operational items from `approved-scope.md` until acceptance criteria are authored.
+1. **Strict Candidate State Machine Before Side Effects (`state.py`):** Defining `ALLOWED_TRANSITIONS` in code makes premature promotion (`submitted -> promoted` or `rejected -> promoted`) structurally impossible (`InvalidStateTransitionError` -> HTTP `409`), independent of external caller behavior.
+2. **Immutable SHA-256 Artifact Manifests (`artifacts.py`):** Computing canonical SHA-256 digests and rejecting mismatched overwrites prevents post-build artifact mutation before evaluation or promotion.
+3. **Dual-Mode LocalStack Adapter (`handlers/localstack_clients.py`):** `LocalPlatformAdapter` supports both fast in-memory doubles (`USE_LOCALSTACK=false`) for unit/CI execution and real `boto3` S3/CodeBuild/Logs calls against LocalStack (`USE_LOCALSTACK=true`), keeping the 8 GB Mac footprint bounded.
+4. **Code-Owned Work Intake Ordering (`ordering.py` + `ADR-001`):** Deterministic ranking, readiness scoring, and cycle detection live in Python code rather than LLM repair retries ([ADR-001](adr/ADR-001-sdlc-platform-bridge.md)).
+5. **Pluggable Synthetic Boundary:** Deferring the live AI SDLC app and Ollama runtime lets [contracts.py](../src/application/contracts.py) stabilize all platform inputs/outputs without blocking Phase 15 progress.

@@ -28,7 +28,7 @@
 | Phase | Folder | Activity | Status |
 | :--- | :--- | :--- | :--- |
 | `14` | `14-platform-integration` | Cross-layer platform integration (`Gate E`) | Local Validated (`v0.14.0-phase-14`) |
-| `15` | `15-ai-sdlc-integration` | AI SDLC application integration (`Gate F`) | Local Validated (`v0.15.0-phase-15`) |
+| `15` | `15-ai-sdlc-integration` | AI SDLC platform integration (`Gate F` — mock/local; live app/Ollama deferred) | Local Validated (`v0.15.0-phase-15`) |
 | `16` | `16-e2e-failure-resilience` | End-to-end failure and resilience validation | Deferred |
 | `17` | `17-production-readiness-review` | Enterprise architecture and production-readiness review | Deferred |
 

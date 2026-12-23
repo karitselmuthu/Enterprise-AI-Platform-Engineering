@@ -40,7 +40,7 @@ This repository uses a **3-level testing strategy** so layers are built and test
 | **Gate C — AI execution path** | `07–10` | Retrieved knowledge reaches the model and agent safely, with tool permissions enforced. | **Verified** (`test_gate_c_07_to_10.py`) |
 | **Gate D — Platform-wide controls** | `01–13` (where applicable) | Tracing, evaluation, recovery, and cost attribution work across connected components. | **Verified** (`test_gate_d_01_to_13.py`) |
 | **Gate E — Full platform integration** | All completed platform phases | End-to-end tests run against the combined architecture (`Phase 14`). | **Verified** (`phases/14-platform-integration/tests/` — `11/11`) |
-| **Gate F — AI SDLC integration** | Platform + AI SDLC project | Platform supports a real SDLC workflow (`triage` + `ordering.py` -> `architect` -> `coder` -> `qa` -> `release` -> `sre` loop) and failure cases (`Phase 15`). | **Verified** (`phases/15-ai-sdlc-integration/tests/` — `15/15`) |
+| **Gate F — AI SDLC integration** | Platform + AI SDLC project | Platform candidate pipeline (`submit -> build -> S3 manifest -> eval gate -> promote/rollback`) & closed-loop SDLC (`Phase 15`). | **Verified (Mock/Local)** (`phases/15-ai-sdlc-integration/tests/` — `29/29`) |
 
 ---
 

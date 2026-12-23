@@ -197,9 +197,9 @@ class SdlcIncidentReviewResponse(BaseModel):
 
 
 class ToggleSdlcFaultRequest(BaseModel):
-    """STATE-MUTATING FAULT INJECTION: toggle Gate F platform or QA eval faults."""
+    """STATE-MUTATING FAULT INJECTION: toggle Gate F platform, storage, IAM, or eval faults."""
 
-    target_phase: Literal["08", "10", "11", "12", "13", "eval"]
+    target_phase: Literal["08", "10", "11", "12", "13", "eval", "s3", "codebuild", "iam"]
     fault_active: bool
 
     model_config = ConfigDict(

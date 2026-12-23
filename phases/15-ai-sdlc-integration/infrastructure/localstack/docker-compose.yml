@@ -8,4 +8,9 @@ services:
       - SERVICES=codebuild,s3,iam,logs
       - AWS_DEFAULT_REGION=us-east-1
       - EAGER_SERVICE_LOADING=0
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:4566/_localstack/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
     mem_limit: 1024m

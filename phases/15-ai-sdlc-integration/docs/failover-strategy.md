@@ -1,11 +1,12 @@
-# Failover Strategy — AI SDLC Application Integration (`15-ai-sdlc-integration`)
+# Failover Strategy — AI SDLC Platform Integration (`15-ai-sdlc-integration`)
 
-> **Question answered:** What happens when platform or QA gates fail during Gate F execution?
+> **Question answered:** What happens when build, storage, IAM, evaluation, promotion, or platform layers fail?
 
-| Fault Target | Trigger | Failover / Gate Rule | Outcome |
+| Fault Target | Trigger / Simulation | Controlled Behavior | Outcome State |
 | :--- | :--- | :--- | :--- |
-| **QA Evaluation Regression (`eval`)** | `eval_score < 0.70` or `/sdlc/faults/toggle` (`"eval"`, `true`) | Promotion gate blocks before Release workflow (`03`) / event (`05`) / DR snapshot (`12`) | `status="BLOCKED"`, `reason_code="QA_EVAL_REGRESSION_BLOCKED"` |
-| **FinOps Monthly Budget (`13`)** | Tenant status becomes `EXCEEDED` on `GET /finops/budgets/{tenant_id}` | Release blocked at QA cost check before promotion | `status="BLOCKED"`, `reason_code="FINOPS_BUDGET_BLOCKED"` |
-| **Phase `08` Model Outage** | All routing models disabled (`"08"`, `true`) | `architect` stops with `503 PROVIDER_UNAVAILABLE` + Phase `11` error trace (single-model failure falls back transparently) | `status="FAILED"`, `reason_code="PROVIDER_UNAVAILABLE"` |
-| **Phase `10` Policy Engine Outage** | Policy outage toggled (`"10"`, `true`) | Fail-closed at `triage` before accessing RAG, inference, or tools | `status="FAILED"`, `reason_code="POLICY_ENGINE_UNAVAILABLE"` |
-| **Phase `11` Exporter + Phase `12` Primary Region** | Exporter outage + `us-east-1` failed probes (`"11"`, `"12"`) | Buffered traces (`11`) + DR failover (`us-west-2`, `12`) keep release execution operational while marking `/sdlc/status` `degraded` | `status="COMPLETED"`, `dr_region="us-west-2"` |
+| **CodeBuild / Builder Timeout** | `simulate_build_timeout=true` or `"codebuild"` toggle | Aborts before artifact storage (`BUILD_TIMEOUT`), logs `run_id`, preserves `active_version` | `state="failed"`, `build_status="TIMED_OUT"` |
+| **S3 Storage Unavailable** | `simulate_storage_unavailable=true` or `"s3"` toggle | Stops at storage step (`STORAGE_UNAVAILABLE`) before evaluation or promotion | `state="failed"`, `reason_code="STORAGE_UNAVAILABLE"` |
+| **IAM / S3 Access Denied** | `simulate_access_denied=true` or `"iam"` toggle | Fails closed (`ACCESS_DENIED`), records denied `run_id` and `correlation_id` in operational logs | `state="failed"`, `reason_code="ACCESS_DENIED"` |
+| **Promotion Failure** | `simulate_promotion_failure=true` | Automatically invokes `RollbackManager`, restoring `active_version` to previous known-good candidate | `state="rolled_back"`, `promotion_decision="ROLLED_BACK"` |
+| **Rollback Failure** | `simulate_rollback_failure=true` or no prior version | Raises `RollbackFailedError` -> HTTP `422 ROLLBACK_FAILED` without silently claiming recovery | `422 ROLLBACK_FAILED` |
+| **QA Eval / FinOps / DR Outage** | `"eval"`, `"08"`, `"10"`, `"11"`, `"12"` fault toggles | Eval/FinOps block release (`BLOCKED`); Phase `12` shifts `us-west-2` during exporter outage (`11`) | Controlled block or `dr_region="us-west-2"` |

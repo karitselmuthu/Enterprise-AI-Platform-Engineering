@@ -1,0 +1,12 @@
+{
+  "pass": {
+    "eval_score": 0.88,
+    "groundedness": 0.91,
+    "latency_ms": 140.0
+  },
+  "boundary_exact": {
+    "eval_score": 0.70,
+    "groundedness": 0.75,
+    "latency_ms": 350.0
+  }
+}

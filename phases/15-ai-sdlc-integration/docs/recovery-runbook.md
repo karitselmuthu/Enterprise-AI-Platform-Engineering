@@ -1,24 +1,30 @@
-# Recovery Runbook — AI SDLC Application Integration (`15-ai-sdlc-integration`)
+# Recovery Runbook — AI SDLC Platform Integration (`15-ai-sdlc-integration`)
 
-> **Question answered:** How do we restore healthy Gate F promotion and clean up test artifacts?
+> **Question answered:** How do we recover from failed promotions, storage/IAM outages, or platform faults?
 
-## 1. Recovering Faulted SDLC Gates & Platform Dependencies
+## 1. Automated & Manual Version Rollback (`candidate` flow)
 
-1. Check `/sdlc/status` for active blocks (`eval_regression_forced`, `dr_status.primary_healthy`, `status`):
+1. If `POST /sdlc/candidates/submit` (`auto_promote=true`) or `POST /sdlc/candidates/promote` encounters a simulated promotion failure, `PromotionManager` automatically transitions the run to `rolled_back` (`PROMOTION_FAILED_ROLLED_BACK`) and restores `active_version` to the prior known-good version.
+2. To manually trigger rollback to the previous known-good release (or explicit `target_version`):
    ```bash
-   curl -sS http://127.0.0.1:8015/sdlc/status | jq
+   curl -sS -X POST http://127.0.0.1:8015/sdlc/candidates/rollback \
+     -H "Content-Type: application/json" \
+     -d '{"reason":"Restore prior known-good candidate after health check alert"}' | jq
    ```
-2. Reset injected faults via `POST /sdlc/faults/toggle` (`"fault_active": false`) for `"eval"`, `"08"`, `"10"`, `"11"`, `"12"`, or `"13"`:
-   ```bash
-   for target in eval 08 12; do
-     curl -sS -X POST http://127.0.0.1:8015/sdlc/faults/toggle \
-       -H "Content-Type: application/json" \
-       -d "{\"target_phase\":\"${target}\",\"fault_active\":false}"
-   done
-   ```
-3. Verify `/sdlc/status` returns `"status": "ready"` (`dr_status.active_region == "us-east-1"`) and run a verification release via `/sdlc/pipeline/execute` (`status == "COMPLETED"`, `release_status == "PROMOTED"`).
+3. Confirm restored `active_version` and inspect candidate evidence via `GET /sdlc/candidates/{candidate_id}`.
 
-## 2. Clean Up Containers, LocalStack & Temporary Data
+## 2. Clearing Storage, CodeBuild, IAM, Eval & Platform Toggles
+
+```bash
+for target in eval s3 codebuild iam 08 10 11 12 13; do
+  curl -sS -X POST http://127.0.0.1:8015/sdlc/faults/toggle \
+    -H "Content-Type: application/json" \
+    -d "{\"target_phase\":\"${target}\",\"fault_active\":false}"
+done
+curl -sS http://127.0.0.1:8015/sdlc/status | jq
+```
+
+## 3. Clean Up LocalStack & Temporary Artifacts
 
 ```bash
 ./phases/15-ai-sdlc-integration/scripts/destroy.sh

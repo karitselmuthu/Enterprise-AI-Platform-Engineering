@@ -1,16 +1,20 @@
-# Architecture — AI SDLC Application Integration (`Gate F`)
+# Architecture — AI SDLC Platform Integration (`Gate F`)
 
-> **Question answered:** How does the integrated AI SDLC closed loop operate across Phases `01`–`14`?
+> **Question answered:** How does the platform-side candidate pipeline and closed-loop AI SDLC architecture operate?
 
 ![AI SDLC Closed-Loop Operating Architecture](diagrams/ai-sdlc-flow.svg)
 
 *Source: [ai-sdlc-flow.html](diagrams/ai-sdlc-flow.html)*
 
-## 6-Station Closed Loop Over the Phases `01`–`14` Hub
+## 1. Platform-Side Candidate Delivery Flow (`contracts.py` -> `pipeline.py`)
 
-1. **Triage (`import -> readiness -> ordering.py -> scope`):** Authenticates requester via Phase `01`, screens untrusted issue payloads with Phase `10` input guardrails, hashes the imported register (`SHA-256`), scores fixed readiness rules, applies code-owned `ordering.py` (cycle detection + topological dependency ranking + `## Corrections made by code`), and persists state (`04`) & cache (`06`).
-2. **Architect (`07 RAG · 08 Spec`):** Retrieves grounded architecture/SLA policies from Phase `07` and generates design briefs via Phase `08`.
-3. **Coder (`08 Inf · 09 Tools`):** Drafts implementation patches through Phase `08` (with deterministic fallback) and executes bounded tool actions via Phase `09`.
-4. **QA Gate (`10 Guard · 11 Eval` — Focal Release Gate):** Runs egress PII/secret sanitization (`10`), redacted correlated tracing (`11`), and quality evaluation (`eval_score >= min_eval_score`). Any `regression_detected=true` or policy denial blocks promotion.
-5. **Release (`03/05 · 12 DR · 13 FinOps`):** Enforces Phase `13` FinOps budget cap, optional human-in-the-loop approval (`09`), checkpointed release workflow (`03`), idempotent `release.promoted` event (`05`), and verified backup snapshot (`12`).
-6. **SRE Review (`incident_review -> --sre-review`):** Captures operational failures (`08`/`11`/`12`), publishes an idempotent `sre.followup.created` event (`05`), and feeds follow-up actions back into `triage` without acceptance criteria—keeping them gated at `Needs detail first` until refined.
+`receive candidate -> build (CodeBuild/mock) -> store immutable SHA-256 artifact manifest (S3/mock) -> evaluate metrics -> approve/reject -> promote/rollback`
+
+1. **Ingress & State Machine (`contracts.py`, `state.py`):** Validates `CandidateSubmissionRequest`, assigns `run_id` & `correlation_id`, rejects duplicate `candidate_id` / `idempotency_key` (`409`), and enforces strict run transitions (`submitted -> building -> evaluating -> approved/rejected -> promoted -> rolled_back | failed`). Promotion cannot bypass `approved`.
+2. **LocalStack / Platform Adapter (`handlers/localstack_clients.py`) & Immutable Artifacts (`artifacts.py`):** Triggers local or LocalStack `CodeBuild`, writes immutable `ArtifactManifest` objects to `S3` (`sha256_checksum`, `s3_uri`, `evaluation_evidence_uri`), validates SHA-256 integrity on read-back, and emits structured `run_id`/`reason_code` logs.
+3. **Evaluation Gate (`evaluation.py`):** Evaluates metrics against explicit thresholds (`eval_score >= 0.70`, `groundedness >= 0.75`, `latency_ms <= 350.0`), catching missing metrics (`EVAL_MISSING_METRIC`), malformed outputs (`EVAL_MALFORMED_RESULT`), boundary passes/fails, and blocking unapproved candidates.
+4. **Promotion & Rollback (`promotion.py`, `rollback.py`):** Promotes only `approved` candidates with explicit approver attribution; if promotion fails, automatically restores `active_version` to the previous known-good candidate and records an auditable `PromotionRecord`.
+
+## 2. Closed-Loop Agentic SDLC Stages Over Phases `01`–`14`
+
+Complementing the candidate pipeline, `SdlcOrchestrator` connects **Work Intake (`triage` + `ordering.py`) -> `architect` (`07/08`) -> `coder` (`09`) -> `qa` (`10/11/13`) -> `release` (`03/05/12`) -> `sre` (`--sre-review`)** over `PlatformBridge` (`Phases 01–14`). Live AI SDLC app and Ollama evaluation remain deferred (`mock/local platform validation`).
