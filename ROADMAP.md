@@ -29,7 +29,7 @@
 | :--- | :--- | :--- | :--- |
 | `14` | `14-platform-integration` | Cross-layer platform integration (`Gate E`) | Local Validated (`v0.14.0-phase-14`) |
 | `15` | `15-ai-sdlc-integration` | AI SDLC platform integration (`Gate F` — mock/local; live app/Ollama deferred) | Local Validated (`v0.15.0-phase-15`) |
-| `16` | `16-e2e-failure-resilience` | End-to-end failure and resilience validation | Validated (Local + AWS Sandbox `ap-south-1` -> `v0.16.0-phase-16`; multi-region/FIS DR deferred) |
+| `16` | `16-e2e-failure-resilience` | End-to-end failure and resilience validation | Validated (Local `16/16` + AWS `ap-south-1`/`ap-southeast-1` `93 destroyed` -> `v0.16.0-phase-16`; DNS/FIS timing & Ollama raw triage open) |
 | `17` | `17-production-readiness-review` | Enterprise architecture and production-readiness review | Validated (`CONDITIONAL_APPROVAL` sandbox -> `v0.17.0-phase-17`; `PRR-01..03` tracked) |
 
 ## Phase Execution Rules

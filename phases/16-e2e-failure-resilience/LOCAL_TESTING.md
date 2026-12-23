@@ -1,6 +1,6 @@
 # Local Testing Guide — Phase 16 (`16-e2e-failure-resilience`)
 
-> **Fault Isolation Rule:** Controlled fault scenarios are gated by `ALLOW_FAULT_INJECTION=true` (test/sandbox configs only). In production (`PLATFORM_ENV=prod`) or default runs (`ALLOW_FAULT_INJECTION=false`), any non-`"none"` fault returns `403 FAULT_INJECTION_DISABLED`.
+> **Fault Isolation Rule:** Controlled fault scenarios and AI cascade fault simulations are gated by `ALLOW_FAULT_INJECTION=true` (test/sandbox configs only). In production (`PLATFORM_ENV=prod`) or default runs (`ALLOW_FAULT_INJECTION=false`), any non-`"none"` fault returns `403 FAULT_INJECTION_DISABLED`.
 
 ## 1. Safe Swagger & Endpoint Execution Order (`:8016`)
 
@@ -8,12 +8,13 @@
 2. `GET /ready` — Read-only readiness probe verifying loaded ASL state count (`asl_states`).
 3. `GET /resilience/scenarios` — Read-only catalog of all six controlled failure scenarios, triggers, expected states, and collected evidence fields.
 4. `POST /resilience/execute` — **(IDEMPOTENT, SIDE-EFFECTING)** Runs API Gateway -> Lambda Idempotency Guard -> Step Functions Retry/Catch -> DynamoDB/S3 + CloudWatch Logs.
-   - Re-sending an identical `idempotency_key` + payload returns the prior record with `"idempotent_replay": true` and `"side_effect_count": 1`.
+   - Re-sending an identical `idempotency_key` + payload returns `"idempotent_replay": true` (`side_effect_count: 1`).
    - Re-sending an existing `idempotency_key` with a different payload returns `409 IDEMPOTENCY_CONFLICT`.
 5. `GET /resilience/executions/{execution_id}` — Inspects persisted state, `attempt_history`, `checkpoint`, `s3_uri`, and `step_transitions`.
 6. `POST /resilience/executions/{execution_id}/resume` — **(STATE-MUTATING RECOVERY)** Resumes an `INTERRUPTED` or `ARTIFACT_STORAGE_FAILURE` run from its DynamoDB checkpoint without re-running `ExecutePipelineTask`.
-7. `POST /resilience/faults/toggle` — **(STATE-MUTATING FAULT INJECTION)** Toggles adapter faults (`"s3"`, `"dynamodb"`, `"task_transient"`, `"access_denied"`). Reset `fault_active: false` afterward.
-8. `GET /resilience/status` — Read-only active fault flags, execution/artifact counts, and redacted log events.
+7. `POST /resilience/ai-cascade` — Runs SDLC triage evaluation (`claude` or `ollama`, `mode="mock"` or `"live"`) through raw invariant checks + deterministic enforcement (`ordering.py` rules), optional fallback routing, and downstream resilience workflow execution.
+8. `POST /resilience/faults/toggle` — **(STATE-MUTATING FAULT INJECTION)** Toggles adapter faults (`"s3"`, `"dynamodb"`, `"task_transient"`, `"access_denied"`). Reset `fault_active: false` afterward.
+9. `GET /resilience/status` — Read-only active fault flags, execution/artifact counts, and redacted log events.
 
 ## 2. Input Parameters & Constraints
 
@@ -28,13 +29,25 @@
 | `fault_scenario` | enum | `"none"`, `"transient_task_error"`, `"exhausted_retries"`, `"duplicate_request"`, `"interrupted_execution"`, `"artifact_storage_failure"`, `"denied_access"` |
 | `fault_config` | `object \| null` | Optional `fail_attempts` (`0..5`), `fault_source` (`"test-config" \| "synthetic-fixture"`) |
 
+### `AiCascadeRequest` (`POST /resilience/ai-cascade`)
+
+| Field | Type | Constraints / Values |
+| :--- | :--- | :--- |
+| `case_id` | `string` (required) | e.g. `"triage-prioritize-clear"`, `"triage-prioritize-vague"` |
+| `provider`, `fallback_provider` | enum | `"claude" \| "ollama"` (`fallback_provider` optional) |
+| `mode` | enum | `"mock" \| "live"` (invokes `claude -p` or local Ollama endpoint) |
+| `ollama_model`, `ollama_endpoint` | `string` | Default `"llama3.2-sdlc:8k"`, `"http://127.0.0.1:11434"` |
+| `timeout_seconds` | `float` | `0.2..120.0` (fallback gets `max(timeout_seconds, 45.0)`) |
+| `simulate_provider_timeout`, `simulate_malformed_response` | `bool` | Test-config gated fault triggers |
+| `downstream_fault` | `FaultScenario` | Propagated to `ResilienceWorkflowEngine.execute` when triage enforcement succeeds |
+
 ## 3. Exact Local & Test Commands
 
 ```bash
 # Start local FastAPI server (faults enabled strictly for local test run)
 ALLOW_FAULT_INJECTION=true ./phases/16-e2e-failure-resilience/scripts/run-local.sh
 
-# Happy path (or test-config disabled check without ALLOW_FAULT_INJECTION=true)
+# Happy path (without ALLOW_FAULT_INJECTION=true, non-"none" faults return 403)
 curl -sS -X POST http://127.0.0.1:8016/resilience/execute \
   -H "Content-Type: application/json" \
   -d @phases/16-e2e-failure-resilience/fixtures/valid/baseline-candidate.json | jq

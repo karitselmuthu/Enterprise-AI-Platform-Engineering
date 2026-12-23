@@ -40,14 +40,17 @@ def _default_risks() -> list[RiskItem]:
     return [
         RiskItem(
             risk_id="PRR-01",
-            title="Multi-region DNS failover, AWS FIS, & live AI_SDLC_Setup/Ollama deferred",
+            title=(
+                "Route53 >61s DNS propagation, FIS >4s data-plane drop & raw Ollama triage open"
+            ),
             severity="CRITICAL",
-            status="DEFERRED",
+            status="OPEN",
             category="reliability_dr",
             owner="platform-reliability-lead",
             mitigation=(
-                "Validated single-region ap-south-1 resilience in Phase 16; execute Route53/FIS "
-                "chaos & live AI_SDLC_Setup + Ollama cascade checks before multi-region prod."
+                "Executed ap-south-1 + ap-southeast-1 stacks, Route53 PHZ, FIS stop-alarm"
+                " lifecycle, and live Claude/Ollama cascade in Phase 16; close >180s DNS"
+                " changeover, FIS data-plane drop proof, and raw llama3.2-sdlc:8k readiness."
             ),
             blocks_production=True,
         ),

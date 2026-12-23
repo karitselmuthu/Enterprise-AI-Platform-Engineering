@@ -162,3 +162,70 @@ class ExecutionRecord(BaseModel):
     step_transitions: list[str] = Field(default_factory=list)
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     updated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+
+
+class TriageProposalRow(BaseModel):
+    """Single prioritized SDLC issue proposed by an AI provider."""
+
+    rank: int = Field(..., ge=1)
+    issue_id: str = Field(..., min_length=1, max_length=64)
+    decision: str
+    depends_on: list[str] = Field(default_factory=list)
+    reason: str = Field(default="")
+
+
+class AiCascadeRequest(BaseModel):
+    """Request running an SDLC triage case through Claude or Ollama into Step Functions."""
+
+    case_id: str = Field(default="triage-prioritize-clear", min_length=1, max_length=64)
+    provider: Literal["claude", "ollama"] = Field(default="ollama")
+    mode: Literal["mock", "live"] = Field(default="mock")
+    ollama_model: str = Field(default="llama3.2-sdlc:8k", min_length=1, max_length=64)
+    ollama_endpoint: str = Field(default="http://127.0.0.1:11434")
+    timeout_seconds: float = Field(default=30.0, gt=0.0, le=120.0)
+    fallback_provider: Literal["claude", "ollama"] | None = Field(default=None)
+    idempotency_key: str | None = Field(default=None, max_length=128)
+    issues: list[dict[str, Any]] = Field(default_factory=list)
+    simulate_provider_timeout: bool = Field(default=False)
+    simulate_malformed_response: bool = Field(default=False)
+    downstream_fault: FaultScenario = Field(default="none")
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "case_id": "triage-prioritize-clear",
+                "provider": "ollama",
+                "mode": "mock",
+                "issues": [
+                    {
+                        "id": "SHOP-1",
+                        "title": "Guest checkout",
+                        "readiness": "Ready",
+                        "dependencies": [],
+                    }
+                ],
+                "downstream_fault": "none",
+            }
+        }
+    )
+
+
+class AiCascadeResult(BaseModel):
+    """Evidence output for Claude/Ollama triage cascade & fault handling."""
+
+    case_id: str
+    provider: str
+    model_name: str
+    status: Literal["COMPLETED", "FAILED", "DOWNSTREAM_FAILED"]
+    reason_code: str
+    error_detail: str | None = None
+    raw_triage_passed: bool
+    raw_violations: list[str] = Field(default_factory=list)
+    enforced_triage_passed: bool
+    code_corrections: list[str] = Field(default_factory=list)
+    provider_ready: bool
+    downstream_executed: bool
+    downstream_execution_id: str | None = None
+    downstream_state: str | None = None
+    s3_uri: str | None = None
+    fallback_used: bool = False

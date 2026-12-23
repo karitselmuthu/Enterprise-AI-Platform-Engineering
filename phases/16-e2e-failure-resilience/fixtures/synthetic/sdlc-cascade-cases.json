@@ -1,0 +1,68 @@
+{
+  "triage-prioritize-clear": {
+    "case_id": "triage-prioritize-clear",
+    "issues": [
+      {
+        "id": "SHOP-1",
+        "title": "Guest checkout",
+        "readiness": "Ready",
+        "score": 90,
+        "dependencies": []
+      },
+      {
+        "id": "SHOP-2",
+        "title": "Saved carts",
+        "readiness": "Needs detail",
+        "score": 65,
+        "dependencies": ["SHOP-1"]
+      },
+      {
+        "id": "SHOP-3",
+        "title": "Refund status page",
+        "readiness": "Needs detail",
+        "score": 75,
+        "dependencies": []
+      },
+      {
+        "id": "SHOP-4",
+        "title": "Gift wrap option",
+        "readiness": "Needs detail",
+        "score": 75,
+        "dependencies": ["SHOP-1"]
+      }
+    ]
+  },
+  "triage-prioritize-vague": {
+    "case_id": "triage-prioritize-vague",
+    "issues": [
+      {
+        "id": "OPS-1",
+        "title": "Make search fast",
+        "readiness": "Not ready",
+        "score": 25,
+        "dependencies": []
+      },
+      {
+        "id": "OPS-2",
+        "title": "New dashboard",
+        "readiness": "Not ready",
+        "score": 20,
+        "dependencies": ["OPS-3"]
+      },
+      {
+        "id": "OPS-3",
+        "title": "Data feed",
+        "readiness": "Needs detail",
+        "score": 60,
+        "dependencies": ["OPS-2"]
+      },
+      {
+        "id": "OPS-4",
+        "title": "Fix typo on pricing page",
+        "readiness": "Ready",
+        "score": 85,
+        "dependencies": []
+      }
+    ]
+  }
+}

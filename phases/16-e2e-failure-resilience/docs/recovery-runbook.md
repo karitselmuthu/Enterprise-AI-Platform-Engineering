@@ -17,7 +17,13 @@
 - **Retries Exhausted (`RETRIES_EXHAUSTED`):** Terminal `FAILED` state cannot be resumed directly (`409 NON_RECOVERABLE_STATE`); remediate root cause and re-submit with a fresh `idempotency_key`.
 - **Denied Access (`ACCESS_DENIED`):** Terminal fail-closed state with `attempts == 1` and zero S3 artifacts; grant valid caller IAM credentials/role before resubmitting.
 
-## 4. Sandbox Cleanup Verification (`ap-south-1`)
+## 4. AWS FIS Experiment Halts & Emergency Stop Recovery
+1. Trigger or verify emergency stop alarm `eaipe-p16-resilience-fis-stop-alarm-sandbox` enters `ALARM` (halts all running FIS chaos actions immediately).
+2. Stopped FIS experiments cannot be resumed; confirm system recovery (`vpc_dns_probe` TCP 443 and S3 reachability), return `fis_stop_alarm` to `OK`, and launch a new experiment ID if re-testing is required.
+
+## 5. Multi-Region Sandbox Cleanup Verification (`ap-south-1` + `ap-southeast-1`)
 ```bash
 terraform -chdir=phases/16-e2e-failure-resilience/infrastructure/aws-sandbox destroy -auto-approve
+# Verify zero active VPCs, VPCEs, Lambdas, DDB tables, APIs, SFN state machines, PHZs, or FIS templates
 ```
+*(VPC-attached Lambda ENIs can take ~21–23 minutes to release before security groups and subnets finish destroying; customer-managed KMS keys stay in `PendingDeletion` for their 7-day waiting period.)*
