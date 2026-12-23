@@ -32,3 +32,11 @@ variable "reasoning_primary_model" {
   type    = string
   default = "reasoning-pro"
 }
+
+variable "bedrock_inference_profile_ids" {
+  type = list(string)
+  default = [
+    "apac.amazon.nova-micro-v1:0",
+    "apac.anthropic.claude-3-5-haiku-20241022-v1:0"
+  ]
+}

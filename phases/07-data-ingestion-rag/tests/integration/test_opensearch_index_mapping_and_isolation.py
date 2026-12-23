@@ -11,7 +11,7 @@ from application.main import create_rag_app
 from botocore.credentials import Credentials
 from config.settings import RagConfigError, load_rag_settings
 from fastapi.testclient import TestClient
-from handlers.embedder import BedrockEmbedder, cosine_similarity
+from handlers.embedder import BedrockEmbedder
 from handlers.vector_store import (
     IndexedChunk,
     IndexUnavailableError,
@@ -63,15 +63,21 @@ class _CleanOpenSearchIndexSimulator:
             if index_name not in self.indices:
                 return httpx.Response(404, json={"error": "index missing"})
             payload = json.loads(request.content.decode("utf-8"))
-            filters = payload["query"]["bool"]["filter"]
+            bool_q = payload["query"]["bool"]
+            filters = bool_q["filter"]
             tenant_id = next(
                 f["term"]["tenant_id"] for f in filters if "tenant_id" in f.get("term", {})
             )
             doc_id = next(f["term"]["doc_id"] for f in filters if "doc_id" in f.get("term", {}))
+            excluded_ids: set[str] = set()
+            for clause in bool_q.get("must_not", []):
+                excluded_ids.update(clause.get("ids", {}).get("values", []))
             to_delete = [
                 cid
                 for cid, doc in self.docs[index_name].items()
-                if doc.get("tenant_id") == tenant_id and doc.get("doc_id") == doc_id
+                if doc.get("tenant_id") == tenant_id
+                and doc.get("doc_id") == doc_id
+                and cid not in excluded_ids
             ]
             for cid in to_delete:
                 self.docs[index_name].pop(cid, None)
@@ -134,8 +140,9 @@ class _CleanOpenSearchIndexSimulator:
             for doc_id, doc in self.docs[index_name].items():
                 if doc["tenant_id"] != tenant_id or doc["classification"] not in allowed_cls:
                     continue
-                cos_sim = cosine_similarity(tuple(qvec), tuple(doc["embedding"]))
-                os_score = 1.0 / (2.0 - cos_sim)
+                dot = sum(a * b for a, b in zip(qvec, tuple(doc["embedding"]), strict=True))
+                raw_cos = max(-1.0, min(1.0, dot))
+                os_score = (1.0 + raw_cos) / 2.0
                 if os_score >= min_score:
                     hits.append({"_id": doc_id, "_score": os_score, "_source": doc})
             hits.sort(key=lambda h: -h["_score"])
@@ -224,7 +231,7 @@ def test_clean_opensearch_index_mapping_prefilter_and_tenant_isolation() -> None
     assert mapping["mappings"]["properties"]["doc_id"] == {"type": "keyword"}
 
     # Pre-filtering returns full k=2 hits for restrictive tenant-alpha despite 5 beta docs
-    assert cos_sim_to_opensearch_min_score(0.15) == pytest.approx(0.540541, abs=1e-5)
+    assert cos_sim_to_opensearch_min_score(0.15) == pytest.approx(0.575, abs=1e-5)
     q_alpha = api.post(
         "/rag/retrieve",
         json={

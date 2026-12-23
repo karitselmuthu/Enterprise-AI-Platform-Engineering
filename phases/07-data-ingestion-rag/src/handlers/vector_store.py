@@ -189,16 +189,14 @@ class VectorIndex(Protocol):
 
 
 def cos_sim_to_opensearch_min_score(min_similarity: float) -> float:
-    """Convert cosine similarity cutoff [-1, 1] into OpenSearch cosinesimil _score cutoff."""
-    clamped = max(-1.0, min(0.999999, float(min_similarity)))
-    return round(1.0 / (2.0 - clamped), 6)
+    """Convert cosine similarity cutoff [-1, 1] into OpenSearch cosinesimil _score = (1 + cos)/2."""
+    clamped = max(-1.0, min(1.0, float(min_similarity)))
+    return round((1.0 + clamped) / 2.0, 6)
 
 
 def opensearch_cosinesimil_to_cos_sim(os_score: float) -> float:
-    """Convert OpenSearch cosinesimil _score = 1/(2 - cos) back to normalized [0, 1] score."""
-    if os_score <= 0.0:
-        return 0.0
-    cos_sim = 2.0 - (1.0 / os_score)
+    """Convert OpenSearch cosinesimil _score = (1 + cos)/2 back to normalized [0, 1] similarity."""
+    cos_sim = (2.0 * float(os_score)) - 1.0
     return max(0.0, min(1.0, round(cos_sim, 4)))
 
 
@@ -413,25 +411,6 @@ class OpenSearchVectorIndex:
         self.ensure_index_mapping()
 
         index_name = self._settings.opensearch_index
-        # Durably purge all prior versions/classifications for (tenant_id, doc_id) across restarts
-        delete_query = {
-            "query": {
-                "bool": {
-                    "filter": [
-                        {"term": {"tenant_id": tenant_id}},
-                        {"term": {"doc_id": doc_id}},
-                    ]
-                }
-            }
-        }
-        del_resp = self._signed_request(
-            "POST",
-            f"/{index_name}/_delete_by_query?refresh=true&conflicts=proceed",
-            body=json.dumps(delete_query),
-            content_type="application/json",
-        )
-        stale_deleted = int(del_resp.get("deleted", 0))
-
         key = (tenant_id, doc_id)
         new_ids = [c.chunk_id for c in chunks]
         if chunks:
@@ -464,6 +443,24 @@ class OpenSearchVectorIndex:
             )
             if resp.get("errors"):
                 raise IndexUnavailableError("OpenSearch bulk indexing reported item errors")
+
+        # Write-before-delete: purge stale chunks only after the new version commits
+        bool_query: dict[str, Any] = {
+            "filter": [
+                {"term": {"tenant_id": tenant_id}},
+                {"term": {"doc_id": doc_id}},
+            ]
+        }
+        if new_ids:
+            bool_query["must_not"] = [{"ids": {"values": new_ids}}]
+        delete_query = {"query": {"bool": bool_query}}
+        del_resp = self._signed_request(
+            "POST",
+            f"/{index_name}/_delete_by_query?refresh=true&conflicts=proceed",
+            body=json.dumps(delete_query),
+            content_type="application/json",
+        )
+        stale_deleted = int(del_resp.get("deleted", 0))
 
         with self._lock:
             if new_ids:

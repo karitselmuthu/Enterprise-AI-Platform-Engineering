@@ -20,9 +20,12 @@ provider "aws" {
       ssm  = var.localstack_endpoint
       logs = var.localstack_endpoint
       iam  = var.localstack_endpoint
+      sts  = var.localstack_endpoint
     }
   }
 }
+
+data "aws_caller_identity" "current" {}
 
 resource "aws_cloudwatch_log_group" "inference_logs" {
   #checkov:skip=CKV_AWS_158:LocalStack-simulated dev resource; AWS Sandbox uses KMS CMK log encryption
@@ -69,10 +72,17 @@ resource "aws_iam_role_policy" "inference_least_privilege" {
       {
         Effect = "Allow"
         Action = ["bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream"]
-        Resource = [
-          "arn:aws:bedrock:${var.aws_region}::foundation-model/anthropic.claude-3-5-haiku-20241022-v1:0",
-          "arn:aws:bedrock:${var.aws_region}::foundation-model/amazon.nova-micro-v1:0"
-        ]
+        Resource = concat(
+          [
+            for profile in var.bedrock_inference_profile_ids :
+            "arn:aws:bedrock:${var.aws_region}:${data.aws_caller_identity.current.account_id}:inference-profile/${profile}"
+          ],
+          [
+            # Cross-region inference profiles require matching foundation-model ARNs across destination regions
+            "arn:aws:bedrock:*::foundation-model/anthropic.claude-3-5-haiku-20241022-v1:0",
+            "arn:aws:bedrock:*::foundation-model/amazon.nova-micro-v1:0"
+          ]
+        )
       },
       {
         Effect   = "Allow"

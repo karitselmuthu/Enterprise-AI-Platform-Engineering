@@ -560,6 +560,7 @@ class DynamoDBIdempotencyStore:
                     ":ttl": {"N": str(retention_ttl)},
                 },
             )
+            self._increment_outcomes_counter()
         except (ClientError, BotoCoreError) as exc:
             raise IdempotencyStoreUnavailableError(
                 f"DynamoDB mark_succeeded failed: {exc}"
@@ -602,7 +603,10 @@ class DynamoDBIdempotencyStore:
         return bool(item and item.get("status", {}).get("S") == "SUCCEEDED")
 
     def outcome_count(self) -> int:
-        return len(self.outcomes())
+        item = self._get_record(self._META_PK)
+        if not item:
+            return 0
+        return int(item.get("outcomes_applied", {}).get("N", "0"))
 
     def duplicates_prevented(self) -> int:
         item = self._get_record(self._META_PK)
@@ -611,17 +615,25 @@ class DynamoDBIdempotencyStore:
         return int(item.get("duplicates_prevented", {}).get("N", "0"))
 
     def outcomes(self) -> list[BusinessOutcome]:
-        try:
-            resp = self._client.scan(
-                TableName=self._table,
-                FilterExpression="#st = :succ",
-                ExpressionAttributeNames={"#st": "status"},
-                ExpressionAttributeValues={":succ": {"S": "SUCCEEDED"}},
-                ConsistentRead=True,
-            )
-        except (ClientError, BotoCoreError) as exc:
-            raise IdempotencyStoreUnavailableError(f"DynamoDB scan failed: {exc}") from exc
-        return [self._item_to_outcome(item) for item in resp.get("Items", [])]
+        items: list[dict[str, Any]] = []
+        scan_kwargs: dict[str, Any] = {
+            "TableName": self._table,
+            "FilterExpression": "#st = :succ",
+            "ExpressionAttributeNames": {"#st": "status"},
+            "ExpressionAttributeValues": {":succ": {"S": "SUCCEEDED"}},
+            "ConsistentRead": True,
+        }
+        while True:
+            try:
+                resp = self._client.scan(**scan_kwargs)
+            except (ClientError, BotoCoreError) as exc:
+                raise IdempotencyStoreUnavailableError(f"DynamoDB scan failed: {exc}") from exc
+            items.extend(resp.get("Items", []))
+            last_key = resp.get("LastEvaluatedKey")
+            if not last_key:
+                break
+            scan_kwargs["ExclusiveStartKey"] = last_key
+        return [self._item_to_outcome(item) for item in items]
 
     def purge_expired(self, now_epoch: float | None = None) -> int:
         # Native DynamoDB TTL sweeps completed records carrying ttl_epoch asynchronously; active
@@ -644,6 +656,17 @@ class DynamoDBIdempotencyStore:
                 TableName=self._table,
                 Key={"pk": {"S": self._META_PK}},
                 UpdateExpression="ADD duplicates_prevented :one",
+                ExpressionAttributeValues={":one": {"N": "1"}},
+            )
+        except (ClientError, BotoCoreError):
+            pass
+
+    def _increment_outcomes_counter(self) -> None:
+        try:
+            self._client.update_item(
+                TableName=self._table,
+                Key={"pk": {"S": self._META_PK}},
+                UpdateExpression="ADD outcomes_applied :one",
                 ExpressionAttributeValues={":one": {"N": "1"}},
             )
         except (ClientError, BotoCoreError):

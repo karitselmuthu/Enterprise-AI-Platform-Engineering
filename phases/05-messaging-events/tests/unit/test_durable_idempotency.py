@@ -258,6 +258,7 @@ def test_dynamodb_idempotency_store_conditional_claims_and_ttl_semantics() -> No
     class _ConditionalDynamoMock:
         def __init__(self) -> None:
             self.items: dict[str, dict[str, Any]] = {}
+            self.scan_calls: int = 0
 
         def put_item(self, **kwargs):
             item = kwargs["Item"]
@@ -279,8 +280,14 @@ def test_dynamodb_idempotency_store_conditional_claims_and_ttl_semantics() -> No
             pk = kwargs["Key"]["pk"]["S"]
             expr = kwargs["UpdateExpression"]
             if "ADD duplicates_prevented" in expr:
-                cur = int(self.items.get(pk, {}).get("duplicates_prevented", {}).get("N", "0"))
-                self.items[pk] = {"pk": {"S": pk}, "duplicates_prevented": {"N": str(cur + 1)}}
+                meta = self.items.setdefault(pk, {"pk": {"S": pk}})
+                cur = int(meta.get("duplicates_prevented", {}).get("N", "0"))
+                meta["duplicates_prevented"] = {"N": str(cur + 1)}
+                return {}
+            if "ADD outcomes_applied" in expr:
+                meta = self.items.setdefault(pk, {"pk": {"S": pk}})
+                cur = int(meta.get("outcomes_applied", {}).get("N", "0"))
+                meta["outcomes_applied"] = {"N": str(cur + 1)}
                 return {}
             existing = self.items[pk]
             vals = kwargs["ExpressionAttributeValues"]
@@ -313,13 +320,18 @@ def test_dynamodb_idempotency_store_conditional_claims_and_ttl_semantics() -> No
             return {"Item": dict(item)} if item else {}
 
         def scan(self, **kwargs):
-            return {
-                "Items": [
-                    dict(v)
-                    for v in self.items.values()
-                    if v.get("status", {}).get("S") == "SUCCEEDED"
-                ]
-            }
+            self.scan_calls += 1
+            succeeded = [
+                dict(v)
+                for v in self.items.values()
+                if v.get("status", {}).get("S") == "SUCCEEDED"
+            ]
+            # Exercise LastEvaluatedKey pagination when exclusive start key is absent
+            if len(succeeded) > 1 and "ExclusiveStartKey" not in kwargs:
+                return {"Items": succeeded[:1], "LastEvaluatedKey": {"pk": succeeded[0]["pk"]}}
+            if "ExclusiveStartKey" in kwargs:
+                return {"Items": succeeded[1:]}
+            return {"Items": succeeded}
 
     mock_ddb = _ConditionalDynamoMock()
     store = DynamoDBIdempotencyStore(cfg, client=mock_ddb)
@@ -362,6 +374,23 @@ def test_dynamodb_idempotency_store_conditional_claims_and_ttl_semantics() -> No
     out2, dup2 = ledger.execute_idempotent(e, worker_used="w2")
     assert dup2 is True
     assert store.duplicates_prevented() == 1
+    # outcome_count() must read atomic counter without full-table scan
+    assert store.outcome_count() == 1
+    assert mock_ddb.scan_calls == 0
+
+    # Verify paginated outcomes() across >1 page
+    e2 = EventEnvelope(
+        idempotency_key="ddb-k2",
+        tenant_id="acme-fin",
+        event_type="service.requested",
+        payload={},
+    )
+    _, dup_e2 = ledger.execute_idempotent(e2, worker_used="w2")
+    assert dup_e2 is False
+    assert store.outcome_count() == 2
+    assert mock_ddb.scan_calls == 0
+    assert len(store.outcomes()) == 2
+    assert mock_ddb.scan_calls == 2
 
     with pytest.raises(MessagingConfigError):
         load_messaging_settings(env_overrides={"MSG_IDEMPOTENCY_BACKEND": "redis"})

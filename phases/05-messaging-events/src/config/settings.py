@@ -145,11 +145,23 @@ def load_messaging_settings(
     redact_raw = msg.get("redact_keys", ["token", "secret", "password", "api_key"])
     redact_keys = tuple(str(k).lower() for k in redact_raw)
 
+    backend = str(env.get("MSG_BACKEND", msg.get("backend", "memory"))).lower()
+    raw_idem_backend = str(
+        env.get(
+            "MSG_IDEMPOTENCY_BACKEND",
+            msg.get("idempotency_backend", "auto"),
+        )
+    ).lower()
+    if raw_idem_backend == "auto":
+        idempotency_backend = "dynamodb" if backend == "sqs" else "sqlite"
+    else:
+        idempotency_backend = raw_idem_backend
+
     settings = MessagingSettings(
         environment=env.get("PLATFORM_ENV", msg.get("environment", "local")),
         host=env.get("MSG_HOST", msg.get("host", "127.0.0.1")),
         port=port,
-        backend=str(env.get("MSG_BACKEND", msg.get("backend", "memory"))).lower(),
+        backend=backend,
         queue_name=str(env.get("MSG_QUEUE_NAME", msg.get("queue_name", "eaipe-phase05-events"))),
         dlq_name=str(env.get("MSG_DLQ_NAME", msg.get("dlq_name", "eaipe-phase05-events-dlq"))),
         max_receive_count=max_recv,
@@ -163,12 +175,7 @@ def load_messaging_settings(
         localstack_endpoint=env.get("LOCALSTACK_ENDPOINT", "http://localhost:4566"),
         queue_url=str(env.get("MSG_QUEUE_URL", msg.get("queue_url", ""))),
         dlq_url=str(env.get("MSG_DLQ_URL", msg.get("dlq_url", ""))),
-        idempotency_backend=str(
-            env.get(
-                "MSG_IDEMPOTENCY_BACKEND",
-                msg.get("idempotency_backend", "sqlite"),
-            )
-        ).lower(),
+        idempotency_backend=idempotency_backend,
         idempotency_db_path=str(
             env.get("MSG_IDEMPOTENCY_DB_PATH", msg.get("idempotency_db_path", ""))
         ),

@@ -12,7 +12,6 @@ from application.main import create_rag_app
 from botocore.credentials import Credentials
 from config.settings import RagConfigError, load_rag_settings
 from fastapi.testclient import TestClient
-from handlers.embedder import cosine_similarity
 from handlers.vector_store import (
     IndexedChunk,
     IndexUnavailableError,
@@ -62,21 +61,29 @@ class _MockOpenSearchServer:
 
         if path.endswith("/_delete_by_query") and request.method == "POST":
             body = json.loads(request.content.decode("utf-8"))
-            filters = body["query"]["bool"]["filter"]
+            bool_q = body["query"]["bool"]
+            filters = bool_q["filter"]
             tenant_id = next(
                 f["term"]["tenant_id"] for f in filters if "tenant_id" in f.get("term", {})
             )
             doc_id = next(f["term"]["doc_id"] for f in filters if "doc_id" in f.get("term", {}))
+            excluded_ids: set[str] = set()
+            for clause in bool_q.get("must_not", []):
+                excluded_ids.update(clause.get("ids", {}).get("values", []))
             to_delete = [
                 cid
                 for cid, doc in self.docs.items()
-                if doc.get("tenant_id") == tenant_id and doc.get("doc_id") == doc_id
+                if doc.get("tenant_id") == tenant_id
+                and doc.get("doc_id") == doc_id
+                and cid not in excluded_ids
             ]
             for cid in to_delete:
                 self.docs.pop(cid, None)
             return httpx.Response(200, json={"deleted": len(to_delete)})
 
         if path.endswith("/_bulk"):
+            if self.force_bulk_errors:
+                return httpx.Response(200, json={"errors": True, "items": []})
             lines = [line for line in request.content.decode("utf-8").splitlines() if line.strip()]
             i = 0
             while i < len(lines):
@@ -107,8 +114,9 @@ class _MockOpenSearchServer:
             for cid, doc in self.docs.items():
                 if doc["tenant_id"] != tenant_id or doc["classification"] not in allowed:
                     continue
-                cos_sim = cosine_similarity(q_vec, tuple(doc["embedding"]))
-                os_score = 1.0 / (2.0 - cos_sim)
+                dot = sum(a * b for a, b in zip(q_vec, tuple(doc["embedding"]), strict=True))
+                raw_cos = max(-1.0, min(1.0, dot))
+                os_score = (1.0 + raw_cos) / 2.0
                 if os_score >= min_score:
                     hits.append({"_id": cid, "_score": os_score, "_source": doc})
             hits.sort(key=lambda h: (-h["_score"], h["_id"]))
@@ -241,9 +249,25 @@ def test_opensearch_sigv4_bulk_search_tenant_acl_and_fail_closed() -> None:
     server.force_status = None
 
     server.force_bulk_errors = True
+    c_v3_fail = _sample_chunk("acme-fin:doc-1:v3:c000", doc_version=3, classification="internal")
     with pytest.raises(IndexUnavailableError):
-        index.upsert_document_chunks("acme-fin", "doc-1", [c_v2])
+        index.upsert_document_chunks("acme-fin", "doc-1", [c_v3_fail])
     server.force_bulk_errors = False
+    # Failed re-index must NOT delete prior v2 chunks
+    preserved = index.search("acme-fin", q_vec, {"internal"}, top_k=5, min_similarity=0.5)
+    assert [c.chunk_id for c, _ in preserved] == ["acme-fin:doc-1:v2:c000"]
+
+    # Similarity 0.10 -> OpenSearch _score 0.55 MUST be filtered out by min_similarity=0.15 (0.575)
+    vec_low = (0.10, (1.0 - 0.01) ** 0.5, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
+    c_low = _sample_chunk(
+        "acme-fin:doc-low:v1:c000", doc_id="doc-low", doc_version=1, vec=vec_low
+    )
+    index.upsert_document_chunks("acme-fin", "doc-low", [c_low])
+    low_hits = index.search("acme-fin", q_vec, {"internal"}, top_k=5, min_similarity=0.15)
+    assert [c.chunk_id for c, _ in low_hits] == ["acme-fin:doc-1:v2:c000"]
+    all_hits = index.search("acme-fin", q_vec, {"internal"}, top_k=5, min_similarity=0.05)
+    low_scores = {c.chunk_id: s for c, s in all_hits}
+    assert low_scores["acme-fin:doc-low:v1:c000"] == pytest.approx(0.10, abs=1e-3)
 
     server.raise_connect_error = True
     with pytest.raises(IndexUnavailableError):

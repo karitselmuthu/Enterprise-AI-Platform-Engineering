@@ -21,9 +21,12 @@ provider "aws" {
       kms  = var.localstack_endpoint
       logs = var.localstack_endpoint
       iam  = var.localstack_endpoint
+      sts  = var.localstack_endpoint
     }
   }
 }
+
+data "aws_caller_identity" "current" {}
 
 resource "aws_cloudwatch_log_group" "rag_logs" {
   #checkov:skip=CKV_AWS_158:LocalStack-simulated dev resource; AWS Sandbox uses KMS CMK log encryption
@@ -105,6 +108,31 @@ resource "aws_opensearch_domain" "rag_index" {
   }
 }
 
+resource "aws_opensearch_domain_policy" "rag_index_access" {
+  count       = var.enable_aws_opensearch ? 1 : 0
+  domain_name = aws_opensearch_domain.rag_index[0].domain_name
+
+  access_policies = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect = "Allow"
+        Principal = {
+          AWS = aws_iam_role.rag_worker_role.arn
+        }
+        Action = [
+          "es:ESHttpGet",
+          "es:ESHttpPost",
+          "es:ESHttpPut",
+          "es:ESHttpDelete",
+          "es:ESHttpHead"
+        ]
+        Resource = "${aws_opensearch_domain.rag_index[0].arn}/*"
+      }
+    ]
+  })
+}
+
 resource "aws_iam_role" "rag_worker_role" {
   name = "${var.project_name}-rag-${var.environment}"
   assume_role_policy = jsonencode({
@@ -134,6 +162,17 @@ resource "aws_iam_role_policy" "rag_least_privilege" {
         Effect   = "Allow"
         Action   = ["bedrock:InvokeModel"]
         Resource = "arn:aws:bedrock:${var.aws_region}::foundation-model/amazon.titan-embed-text-v2:0"
+      },
+      {
+        Effect = "Allow"
+        Action = [
+          "es:ESHttpGet",
+          "es:ESHttpPost",
+          "es:ESHttpPut",
+          "es:ESHttpDelete",
+          "es:ESHttpHead"
+        ]
+        Resource = "arn:aws:es:${var.aws_region}:${data.aws_caller_identity.current.account_id}:domain/${var.project_name}-vectors-${var.environment}/*"
       },
       {
         Effect   = "Allow"

@@ -8,7 +8,7 @@ messaging:
   visibility_timeout_seconds: 35.0
   max_queue_depth: 500
   failover_enabled: true
-  idempotency_backend: sqlite
+  idempotency_backend: auto
   idempotency_lease_seconds: 30.0
   idempotency_retention_seconds: 86400
   redact_keys:

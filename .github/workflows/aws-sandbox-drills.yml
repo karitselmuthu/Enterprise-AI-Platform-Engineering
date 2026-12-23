@@ -244,32 +244,40 @@ jobs:
             sleep "${FIS_HOLD_SECONDS}"
 
             set +e
-            aws lambda invoke \
+            INVOKE_META=$(aws lambda invoke \
               --cli-binary-format raw-in-base64-out \
               --cli-read-timeout 25 \
               --region "${DRILL_REGION}" \
               --function-name "${DNS_PROBE_FN}" \
               --payload "${PROBE_PAYLOAD}" \
-              "${ARTIFACT_DIR}/fis-probe-${EXP_ID}.json" >/dev/null
+              "${ARTIFACT_DIR}/fis-probe-${EXP_ID}.json")
             PROBE_RC=$?
             set -e
+            FUNC_ERR=$(echo "${INVOKE_META:-{}}" | jq -r '.FunctionError // ""' 2>/dev/null || echo "")
 
             if [[ "${DRILL_KIND}" == "vpce" ]]; then
               test "${PROBE_RC}" -eq 0
+              test -z "${FUNC_ERR}"
               TCP_OK=$(jq -r '.tcp_443_reachable' "${ARTIFACT_DIR}/fis-probe-${EXP_ID}.json")
               if [[ "${TCP_OK}" != "false" ]]; then
                 echo "ERROR: FIS VPCE disruption (${EXP_ID}) did not drop TCP 443 reachability" >&2
                 exit 1
               fi
             else
-              if [[ "${PROBE_RC}" -eq 0 ]]; then
+              if [[ "${PROBE_RC}" -eq 0 && -z "${FUNC_ERR}" ]]; then
                 S3_OK=$(jq -r '.s3_gateway_reachable' "${ARTIFACT_DIR}/fis-probe-${EXP_ID}.json")
                 if [[ "${S3_OK}" != "false" ]]; then
                   echo "ERROR: FIS subnet S3 disruption (${EXP_ID}) did not fail S3 reachability" >&2
                   exit 1
                 fi
               else
-                printf '{"s3_gateway_reachable":false,"lambda_invoke_rc":%d,"detail":"timed out under FIS S3 drop"}\n' "${PROBE_RC}" > "${ARTIFACT_DIR}/fis-probe-${EXP_ID}.json"
+                RAW_ERR=$(cat "${ARTIFACT_DIR}/fis-probe-${EXP_ID}.json" 2>/dev/null || echo "{}")
+                jq -cn \
+                  --argjson rc "${PROBE_RC}" \
+                  --arg ferr "${FUNC_ERR}" \
+                  --arg raw "${RAW_ERR}" \
+                  '{s3_gateway_reachable: false, lambda_invoke_rc: $rc, function_error: $ferr, detail: "blocked or timed out under FIS S3 drop", raw_payload: $raw}' \
+                  > "${ARTIFACT_DIR}/fis-probe-${EXP_ID}.json"
               fi
             fi
 

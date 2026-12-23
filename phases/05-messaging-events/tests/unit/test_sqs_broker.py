@@ -146,7 +146,18 @@ def test_messaging_settings_backend_validation() -> None:
         }
     )
     assert sqs_cfg.backend == "sqs"
+    assert sqs_cfg.idempotency_backend == "dynamodb"
     assert sqs_cfg.dlq_url.endswith("/q-dlq")
+
+    sqs_sqlite_cfg = load_messaging_settings(
+        env_overrides={
+            "MSG_BACKEND": "sqs",
+            "MSG_QUEUE_URL": "https://sqs.us-east-1.amazonaws.com/123456789012/q",
+            "MSG_DLQ_URL": "https://sqs.us-east-1.amazonaws.com/123456789012/q-dlq",
+            "MSG_IDEMPOTENCY_BACKEND": "sqlite",
+        }
+    )
+    assert sqs_sqlite_cfg.idempotency_backend == "sqlite"
 
     with pytest.raises(MessagingConfigError):
         load_messaging_settings(env_overrides={"MSG_BACKEND": "kafka"})
@@ -231,6 +242,7 @@ def test_sqs_broker_selection_in_main_and_idempotency_preservation(tmp_path: Pat
             "MSG_BACKEND": "sqs",
             "MSG_QUEUE_URL": q_url,
             "MSG_DLQ_URL": dlq_url,
+            "MSG_IDEMPOTENCY_BACKEND": "sqlite",
             "MSG_IDEMPOTENCY_DB_PATH": str(tmp_path / "sqs.db"),
         }
     )
