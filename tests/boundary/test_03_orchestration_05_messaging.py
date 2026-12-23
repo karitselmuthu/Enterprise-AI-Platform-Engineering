@@ -1,5 +1,6 @@
 """Boundary integration tests: 03 Workflow Orchestration + 05 Messaging and Events (B-04)."""
 
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -10,6 +11,7 @@ from fastapi.testclient import TestClient
 @pytest.mark.integration
 def test_workflow_publishes_worker_message_and_duplicates_produce_one_outcome(
     phase_loader,
+    tmp_path: Path,
 ) -> None:
     p3 = phase_loader(
         "03-workflow-orchestration",
@@ -36,7 +38,9 @@ def test_workflow_publishes_worker_message_and_duplicates_produce_one_outcome(
         return {"dispatched": envelope.idempotency_key, "count": len(business_side_effects)}
 
     msg_app = p5["create_messaging_app"](
-        settings=p5["load_messaging_settings"](),
+        settings=p5["load_messaging_settings"](
+            env_overrides={"MSG_IDEMPOTENCY_DB_PATH": str(tmp_path / "b04-idem.db")}
+        ),
         side_effect_callback=_worker_side_effect,
     )
     msg_client = TestClient(msg_app)

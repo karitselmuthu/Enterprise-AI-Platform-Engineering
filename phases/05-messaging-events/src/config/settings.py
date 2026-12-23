@@ -28,7 +28,7 @@ class MessagingSettings:
     queue_name: str = "eaipe-phase05-events"
     dlq_name: str = "eaipe-phase05-events-dlq"
     max_receive_count: int = 3
-    visibility_timeout_seconds: float = 1.0
+    visibility_timeout_seconds: float = 35.0
     max_queue_depth: int = 500
     failover_enabled: bool = True
     redact_keys: tuple[str, ...] = ("token", "secret", "password", "api_key")
@@ -113,7 +113,10 @@ def load_messaging_settings(
         port = int(env.get("MSG_PORT", msg.get("port", 8005)))
         max_recv = int(env.get("MSG_MAX_RECEIVE_COUNT", msg.get("max_receive_count", 3)))
         vis_s = float(
-            env.get("MSG_VISIBILITY_TIMEOUT_SECONDS", msg.get("visibility_timeout_seconds", 1.0))
+            env.get(
+                "MSG_VISIBILITY_TIMEOUT_SECONDS",
+                msg.get("visibility_timeout_seconds", 35.0),
+            )
         )
         max_depth = int(env.get("MSG_MAX_QUEUE_DEPTH", msg.get("max_queue_depth", 500)))
         p95_ms = float(

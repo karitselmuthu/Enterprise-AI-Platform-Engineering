@@ -77,7 +77,15 @@ class QueueBroker(Protocol):
 
     def acknowledge(self, receipt_handle: str) -> None: ...
 
-    def nack(self, receipt_handle: str, reason: str, force_dlq: bool = False) -> bool: ...
+    def nack(
+        self,
+        receipt_handle: str,
+        reason: str,
+        force_dlq: bool = False,
+        *,
+        retry_delay_seconds: float | None = None,
+        allow_dlq: bool = True,
+    ) -> bool: ...
 
     def replay_dlq(self, max_messages: int = 10, clear_faults: bool = True) -> list[str]: ...
 
@@ -196,20 +204,32 @@ class InMemorySQSBroker:
         """Alias for acknowledge() matching the QueueBroker contract."""
         self.acknowledge(receipt_handle)
 
-    def nack(self, receipt_handle: str, reason: str, force_dlq: bool = False) -> bool:
-        """Release lease cleanly; moves to DLQ if force_dlq or max_receive_count reached."""
+    def nack(
+        self,
+        receipt_handle: str,
+        reason: str,
+        force_dlq: bool = False,
+        *,
+        retry_delay_seconds: float | None = None,
+        allow_dlq: bool = True,
+    ) -> bool:
+        """Release lease cleanly; honors retry delay or moves to DLQ if allowed/exhausted."""
         with self._lock:
             item = self._inflight.pop(receipt_handle, None)
             if item is None:
                 return False
             item.receipt_handle = None
             item.visibility_deadline = None
-            if force_dlq or item.receive_count >= self._settings.max_receive_count:
+            if force_dlq or (allow_dlq and item.receive_count >= self._settings.max_receive_count):
                 item.dlq_reason = reason
                 item.history.append(f"MOVED_TO_DLQ:{reason}")
                 self._dlq.append(item)
                 return True
-            item.available_at = time.monotonic()
+            delay = max(0.0, float(retry_delay_seconds or 0.0))
+            if not allow_dlq and item.receive_count > 0:
+                # Active-lease deferral is not a consumer fault; avoid burning receive retries
+                item.receive_count -= 1
+            item.available_at = time.monotonic() + delay
             item.history.append(f"NACK_RETRY:{reason}")
             self._ready.append(item)
             return False
@@ -459,7 +479,15 @@ class SQSEventBroker(SQSAdapter):
         """Delete acknowledged message from SQS."""
         self.acknowledge(receipt_handle)
 
-    def nack(self, receipt_handle: str, reason: str, force_dlq: bool = False) -> bool:
+    def nack(
+        self,
+        receipt_handle: str,
+        reason: str,
+        force_dlq: bool = False,
+        *,
+        retry_delay_seconds: float | None = None,
+        allow_dlq: bool = True,
+    ) -> bool:
         queue_url = self._require_queue_url()
         with self._lock:
             item = self._inflight.pop(receipt_handle, None)
@@ -470,7 +498,7 @@ class SQSEventBroker(SQSAdapter):
                     "crash_before_ack": item.crash_before_ack,
                 }
         receive_count = item.receive_count if item is not None else 1
-        should_dlq = force_dlq or receive_count >= self._settings.max_receive_count
+        should_dlq = force_dlq or (allow_dlq and receive_count >= self._settings.max_receive_count)
 
         try:
             if should_dlq and self._settings.dlq_url:
@@ -488,10 +516,15 @@ class SQSEventBroker(SQSAdapter):
                         self._fault_state.pop(item.envelope.message_id, None)
                 return True
 
+            vis_delay = (
+                min(43200, max(1, int(math.ceil(retry_delay_seconds))))
+                if retry_delay_seconds is not None and retry_delay_seconds > 0
+                else 0
+            )
             self._sqs().change_message_visibility(
                 QueueUrl=queue_url,
                 ReceiptHandle=receipt_handle,
-                VisibilityTimeout=0,
+                VisibilityTimeout=vis_delay,
             )
             return False
         except (ClientError, BotoCoreError) as exc:

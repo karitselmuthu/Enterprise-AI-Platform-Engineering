@@ -18,6 +18,7 @@ from handlers.idempotency import (
     DynamoDBIdempotencyStore,
     IdempotencyInProgressError,
     IdempotencyLedger,
+    IdempotencyStoreUnavailableError,
     SQLiteIdempotencyStore,
 )
 
@@ -364,3 +365,180 @@ def test_dynamodb_idempotency_store_conditional_claims_and_ttl_semantics() -> No
 
     with pytest.raises(MessagingConfigError):
         load_messaging_settings(env_overrides={"MSG_IDEMPOTENCY_BACKEND": "redis"})
+
+
+@pytest.mark.unit
+def test_default_sqlite_path_shares_state_across_restarts_without_env_override(
+    tmp_path: Path,
+) -> None:
+    import tempfile
+
+    q_name = f"shared-default-{tmp_path.name}"
+    cfg = load_messaging_settings(env_overrides={"MSG_QUEUE_NAME": q_name})
+    expected_db = Path(tempfile.gettempdir()) / "eaipe-phase05" / f"local-{q_name}-idempotency.db"
+    expected_db.unlink(missing_ok=True)
+    calls = 0
+
+    def _se(env: EventEnvelope) -> dict[str, Any]:
+        nonlocal calls
+        calls += 1
+        return {"k": env.idempotency_key}
+
+    try:
+        c1 = TestClient(create_messaging_app(settings=cfg, side_effect_callback=_se))
+        assert (
+            c1.post(
+                "/messages/publish",
+                json={
+                    "tenant_id": "acme-fin",
+                    "event_type": "service.requested",
+                    "idempotency_key": "shared-def-1",
+                    "payload": {},
+                },
+            ).status_code
+            == 202
+        )
+        assert c1.post("/messages/consume", json={"max_messages": 10}).json()["outcomes"][0][
+            "outcome"
+        ] == "PROCESSED"
+
+        c2 = TestClient(create_messaging_app(settings=cfg, side_effect_callback=_se))
+        assert (
+            c2.post(
+                "/messages/publish",
+                json={
+                    "tenant_id": "acme-fin",
+                    "event_type": "service.requested",
+                    "idempotency_key": "shared-def-1",
+                    "payload": {},
+                },
+            ).status_code
+            == 202
+        )
+        r2 = c2.post("/messages/consume", json={"max_messages": 10}).json()
+        assert r2["outcomes"][0]["outcome"] == "DUPLICATE_SKIPPED"
+        assert calls == 1
+        assert expected_db.exists()
+    finally:
+        expected_db.unlink(missing_ok=True)
+
+
+@pytest.mark.unit
+def test_in_progress_lease_deferral_prevents_premature_dlq_eviction(tmp_path: Path) -> None:
+    cfg = load_messaging_settings(
+        env_overrides={
+            "MSG_VISIBILITY_TIMEOUT_SECONDS": "0.5",
+            "MSG_MAX_RECEIVE_COUNT": "3",
+            "MSG_IDEMPOTENCY_LEASE_SECONDS": "0.25",
+            "MSG_IDEMPOTENCY_DB_PATH": str(tmp_path / "dlq-lease.db"),
+        }
+    )
+    app = create_messaging_app(settings=cfg)
+    store = app.state.container.ledger.store
+    client = TestClient(app)
+
+    # Simulate another worker actively holding an IN_PROGRESS lease for 0.25s
+    claim = store.try_claim("acme-fin", "slow-worker-key", message_id="m0", worker_used="w0")
+    assert claim.decision == "CLAIMED"
+
+    assert (
+        client.post(
+            "/messages/publish",
+            json={
+                "tenant_id": "acme-fin",
+                "event_type": "workflow.task.dispatched",
+                "idempotency_key": "slow-worker-key",
+                "payload": {},
+            },
+        ).status_code
+        == 202
+    )
+
+    # First delivery hits IN_PROGRESS -> deferred until lease ends (NOT in DLQ)
+    c1 = client.post("/messages/consume", json={"max_messages": 10}).json()
+    assert c1["outcomes"][0]["outcome"] == "RETRY_REQUEUED"
+    assert client.get("/metrics").json()["dlq_depth"] == 0
+
+    # Immediate re-poll stays empty while deferred until lease expiry
+    assert client.post("/messages/consume", json={"max_messages": 10}).json()["received"] == 0
+    assert client.get("/metrics").json()["dlq_depth"] == 0
+
+    # After lease expires (> 0.25s), consumer reclaims expired lease and processes cleanly
+    time.sleep(0.30)
+    c2 = client.post("/messages/consume", json={"max_messages": 10}).json()
+    assert c2["outcomes"][0]["outcome"] == "PROCESSED"
+    assert client.get("/metrics").json()["dlq_depth"] == 0
+
+
+@pytest.mark.unit
+def test_mark_succeeded_failure_retries_and_never_marks_failed(tmp_path: Path) -> None:
+    inner = SQLiteIdempotencyStore(tmp_path / "persist-retry.db", lease_seconds=30.0)
+    calls = 0
+
+    class _FlakyPersistStore:
+        def __init__(self, fail_times: int) -> None:
+            self.fail_times = fail_times
+            self.mark_failed_calls = 0
+
+        def try_claim(self, *args: Any, **kwargs: Any):
+            return inner.try_claim(*args, **kwargs)
+
+        def mark_succeeded(self, *args: Any, **kwargs: Any) -> None:
+            if self.fail_times > 0:
+                self.fail_times -= 1
+                raise IdempotencyStoreUnavailableError("transient write timeout")
+            inner.mark_succeeded(*args, **kwargs)
+
+        def mark_failed(self, *args: Any, **kwargs: Any) -> None:
+            self.mark_failed_calls += 1
+            inner.mark_failed(*args, **kwargs)
+
+        def is_applied(self, t: str, k: str) -> bool:
+            return inner.is_applied(t, k)
+
+        def outcome_count(self) -> int:
+            return inner.outcome_count()
+
+        def duplicates_prevented(self) -> int:
+            return inner.duplicates_prevented()
+
+        def outcomes(self):
+            return inner.outcomes()
+
+        def purge_expired(self, now_epoch: float | None = None) -> int:
+            return inner.purge_expired(now_epoch)
+
+    def _side_effect(env: EventEnvelope) -> dict[str, Any]:
+        nonlocal calls
+        calls += 1
+        return {"id": env.idempotency_key}
+
+    flaky_once = _FlakyPersistStore(fail_times=1)
+    ledger1 = IdempotencyLedger(side_effect_callback=_side_effect, store=flaky_once)
+    out, dup = ledger1.execute_idempotent(
+        EventEnvelope(
+            idempotency_key="k-retry-write",
+            tenant_id="t1",
+            event_type="service.requested",
+        ),
+        worker_used="w1",
+    )
+    assert dup is False
+    assert out.result == {"id": "k-retry-write"}
+    assert calls == 1
+    assert flaky_once.mark_failed_calls == 0
+
+    # Persistent mark_succeeded failure (>3 retries) must NOT call mark_failed or re-run work
+    always_fail = _FlakyPersistStore(fail_times=10)
+    ledger2 = IdempotencyLedger(side_effect_callback=_side_effect, store=always_fail)
+    with pytest.raises(IdempotencyStoreUnavailableError):
+        ledger2.execute_idempotent(
+            EventEnvelope(
+                idempotency_key="k-hard-write-fail", tenant_id="t1", event_type="service.requested"
+            ),
+            worker_used="w1",
+        )
+    assert calls == 2
+    assert always_fail.mark_failed_calls == 0
+    reclaim = inner.try_claim("t1", "k-hard-write-fail", message_id="m2", worker_used="w2")
+    assert reclaim.decision == "IN_PROGRESS"

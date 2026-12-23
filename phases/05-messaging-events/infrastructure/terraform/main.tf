@@ -17,9 +17,10 @@ provider "aws" {
   dynamic "endpoints" {
     for_each = var.use_localstack ? [1] : []
     content {
-      sqs  = var.localstack_endpoint
-      iam  = var.localstack_endpoint
-      logs = var.localstack_endpoint
+      sqs      = var.localstack_endpoint
+      dynamodb = var.localstack_endpoint
+      iam      = var.localstack_endpoint
+      logs     = var.localstack_endpoint
     }
   }
 }
@@ -38,7 +39,7 @@ resource "aws_sqs_queue" "events_dlq" {
 
 resource "aws_sqs_queue" "events_queue" {
   name                       = "${var.project_name}-events-${var.environment}"
-  visibility_timeout_seconds = 30
+  visibility_timeout_seconds = 35
   message_retention_seconds  = 345600
   sqs_managed_sse_enabled    = true
 
@@ -46,6 +47,31 @@ resource "aws_sqs_queue" "events_queue" {
     deadLetterTargetArn = aws_sqs_queue.events_dlq.arn
     maxReceiveCount     = 3
   })
+}
+
+resource "aws_dynamodb_table" "idempotency_ledger" {
+  #checkov:skip=CKV_AWS_119:LocalStack-simulated dev table uses AWS-owned SSE; AWS Sandbox enables CMK encryption
+  name         = "${var.project_name}-idempotency-${var.environment}"
+  billing_mode = "PAY_PER_REQUEST"
+  hash_key     = "pk"
+
+  attribute {
+    name = "pk"
+    type = "S"
+  }
+
+  ttl {
+    attribute_name = "ttl_epoch"
+    enabled        = true
+  }
+
+  point_in_time_recovery {
+    enabled = true
+  }
+
+  server_side_encryption {
+    enabled = true
+  }
 }
 
 resource "aws_iam_role" "worker_role" {
@@ -80,6 +106,16 @@ resource "aws_iam_role_policy" "worker_least_privilege" {
           aws_sqs_queue.events_queue.arn,
           aws_sqs_queue.events_dlq.arn
         ]
+      },
+      {
+        Effect = "Allow"
+        Action = [
+          "dynamodb:PutItem",
+          "dynamodb:UpdateItem",
+          "dynamodb:GetItem",
+          "dynamodb:Scan"
+        ]
+        Resource = aws_dynamodb_table.idempotency_ledger.arn
       },
       {
         Effect = "Allow"

@@ -5,7 +5,7 @@ import time
 from threading import Lock
 
 from config.settings import RagSettings
-from handlers.embedder import DeterministicEmbedder, EmbeddingUnavailableError
+from handlers.embedder import Embedder, EmbeddingUnavailableError
 from handlers.vector_store import IndexUnavailableError, VectorIndex
 from platform_shared.logging import get_logger
 
@@ -24,7 +24,7 @@ class RetrievalService:
     def __init__(
         self,
         settings: RagSettings,
-        embedder: DeterministicEmbedder,
+        embedder: Embedder,
         vector_index: VectorIndex,
     ) -> None:
         self._settings = settings

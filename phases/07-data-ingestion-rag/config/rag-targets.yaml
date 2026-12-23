@@ -2,7 +2,10 @@ rag:
   environment: local
   host: 127.0.0.1
   port: 8007
+  embedding_backend: hash
+  embedding_model_id: deterministic-hash-64
   embedding_dim: 64
+  opensearch_version: "2.13"
   max_file_bytes: 262144
   chunk_size_chars: 320
   chunk_overlap_chars: 64

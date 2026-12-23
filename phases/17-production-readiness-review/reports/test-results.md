@@ -18,7 +18,7 @@
 | **Combined Validation** | `./phases/17-production-readiness-review/scripts/validate.sh` | **PASSED (10/10)** | `ruff check` (`0` errors), `92%` coverage (`coverage.xml`, `junit.xml`) |
 | **DevSecOps Scan** | `./scripts/devsecops-scan.sh --phase 17-production-readiness-review` | **CLEAN** | `ruff` PASS, `gitleaks` PASS (`0` leaks), `trivy fs/config` `0/0/0`, `checkov` `40/40` |
 
-## 2. Live AWS Sandbox Validation (`ap-south-1`, Account `902510603662`)
+## 2. Live AWS Sandbox Validation (`ap-south-1`, Sandbox Account)
 
 - **Deploy & Teardown:** `Apply complete! Resources: 9 added` -> `Destroy complete! Resources: 9 destroyed`.
 - **Verified Services:** IAM auditor role/policy (`eaipe-p17-prr-auditor-sandbox`), CloudWatch dashboard (`eaipe-p17-prr-dashboard-sandbox`), alarm (`eaipe-p17-prr-blocked-alarm-sandbox`), `PutMetricData` (`EAIPE/PRR`), KMS-encrypted log group `PutLogEvents` write (`/aws/eaipe/eaipe-p17-prr-sandbox`), and AWS Budget (`eaipe-p17-prr-monthly-alert-sandbox`, `15.0 USD`).

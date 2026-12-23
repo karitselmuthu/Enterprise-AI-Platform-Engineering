@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 from unittest.mock import patch
 from uuid import uuid4
@@ -214,8 +215,12 @@ def test_sqs_broker_contract_ack_nack_dlq_replay_and_depths() -> None:
 
 
 @pytest.mark.unit
-def test_sqs_broker_selection_in_main_and_idempotency_preservation() -> None:
-    default_app = create_messaging_app(load_messaging_settings(env_overrides={}))
+def test_sqs_broker_selection_in_main_and_idempotency_preservation(tmp_path: Path) -> None:
+    default_app = create_messaging_app(
+        load_messaging_settings(
+            env_overrides={"MSG_IDEMPOTENCY_DB_PATH": str(tmp_path / "default.db")}
+        )
+    )
     assert isinstance(default_app.state.container.broker, InMemorySQSBroker)
 
     q_url = "https://sqs.us-east-1.amazonaws.com/000000000000/events"
@@ -226,6 +231,7 @@ def test_sqs_broker_selection_in_main_and_idempotency_preservation() -> None:
             "MSG_BACKEND": "sqs",
             "MSG_QUEUE_URL": q_url,
             "MSG_DLQ_URL": dlq_url,
+            "MSG_IDEMPOTENCY_DB_PATH": str(tmp_path / "sqs.db"),
         }
     )
     fake_sqs = _FakeSQSClient(q_url, dlq_url)

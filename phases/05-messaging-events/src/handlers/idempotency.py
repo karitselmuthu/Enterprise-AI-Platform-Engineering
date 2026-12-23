@@ -24,13 +24,26 @@ IdempotencyStatus = Literal["IN_PROGRESS", "SUCCEEDED", "FAILED"]
 class IdempotencyInProgressError(RuntimeError):
     """Raised when another active consumer replica holds an unexpired execution lease."""
 
-    def __init__(self, tenant_id: str, idempotency_key: str) -> None:
+    def __init__(
+        self,
+        tenant_id: str,
+        idempotency_key: str,
+        *,
+        lease_expires_at: float | None = None,
+    ) -> None:
         super().__init__(
             f"Idempotency key '{tenant_id}#{idempotency_key}' "
             "currently IN_PROGRESS on another consumer"
         )
         self.tenant_id = tenant_id
         self.idempotency_key = idempotency_key
+        self.lease_expires_at = lease_expires_at
+
+    def remaining_seconds(self, now_epoch: float | None = None) -> float:
+        now = time.time() if now_epoch is None else float(now_epoch)
+        if self.lease_expires_at is None:
+            return 1.0
+        return max(0.05, self.lease_expires_at - now)
 
 
 class IdempotencyStoreUnavailableError(RuntimeError):
@@ -56,6 +69,7 @@ class ClaimResult:
     decision: Literal["CLAIMED", "DUPLICATE", "IN_PROGRESS"]
     claim_token: str | None = None
     outcome: BusinessOutcome | None = None
+    lease_expires_at: float | None = None
 
 
 def _composite_key(tenant_id: str, idempotency_key: str) -> str:
@@ -249,7 +263,7 @@ class SQLiteIdempotencyStore:
             row_lease_exp = float(row["lease_expires_at"] or 0.0)
             if status == "IN_PROGRESS" and now < row_lease_exp:
                 conn.execute("ROLLBACK;")
-                return ClaimResult(decision="IN_PROGRESS")
+                return ClaimResult(decision="IN_PROGRESS", lease_expires_at=row_lease_exp)
 
             # Reclaim FAILED or expired IN_PROGRESS lease with fresh token & clear retention TTL
             cur = conn.execute(
@@ -506,7 +520,11 @@ class DynamoDBIdempotencyStore:
         if status == "SUCCEEDED":
             self._increment_duplicates_counter()
             return ClaimResult(decision="DUPLICATE", outcome=self._item_to_outcome(existing))
-        return ClaimResult(decision="IN_PROGRESS")
+        raw_lease = existing.get("lease_expires_at", {}).get("N")
+        return ClaimResult(
+            decision="IN_PROGRESS",
+            lease_expires_at=float(raw_lease) if raw_lease is not None else None,
+        )
 
     def mark_succeeded(
         self,
@@ -649,8 +667,9 @@ def build_idempotency_store(settings: MessagingSettings) -> IdempotencyStore:
         return DynamoDBIdempotencyStore(settings)
     db_path = settings.idempotency_db_path.strip()
     if not db_path:
-        temp_dir = Path(tempfile.mkdtemp(prefix="eaipe-p05-idem-"))
-        db_path = str(temp_dir / "idempotency.db")
+        shared_dir = Path(tempfile.gettempdir()) / "eaipe-phase05"
+        shared_dir.mkdir(parents=True, exist_ok=True)
+        db_path = str(shared_dir / f"{settings.environment}-{settings.queue_name}-idempotency.db")
     return SQLiteIdempotencyStore(
         db_path=db_path,
         lease_seconds=settings.idempotency_lease_seconds,
@@ -660,6 +679,8 @@ def build_idempotency_store(settings: MessagingSettings) -> IdempotencyStore:
 
 class IdempotencyLedger:
     """Cross-replica idempotency coordinator delegating all state to a durable IdempotencyStore."""
+
+    _PERSIST_RETRIES = 3
 
     def __init__(
         self,
@@ -684,6 +705,33 @@ class IdempotencyLedger:
     def is_applied(self, tenant_id: str, idempotency_key: str) -> bool:
         return self._store.is_applied(tenant_id, idempotency_key)
 
+    def _persist_succeeded_with_retry(
+        self,
+        envelope: EventEnvelope,
+        *,
+        claim_token: str,
+        outcome: BusinessOutcome,
+        now_epoch: float | None,
+    ) -> None:
+        last_exc: Exception | None = None
+        for attempt in range(self._PERSIST_RETRIES):
+            try:
+                self._store.mark_succeeded(
+                    envelope.tenant_id,
+                    envelope.idempotency_key,
+                    claim_token=claim_token,
+                    outcome=outcome,
+                    now_epoch=now_epoch,
+                )
+                return
+            except (IdempotencyStoreUnavailableError, sqlite3.OperationalError) as exc:
+                last_exc = exc
+                if attempt + 1 < self._PERSIST_RETRIES:
+                    time.sleep(0.01 * (attempt + 1))
+        raise IdempotencyStoreUnavailableError(
+            f"Failed to persist SUCCEEDED outcome after {self._PERSIST_RETRIES} retries: {last_exc}"
+        ) from last_exc
+
     def execute_idempotent(
         self,
         envelope: EventEnvelope,
@@ -702,30 +750,19 @@ class IdempotencyLedger:
         if claim.decision == "DUPLICATE" and claim.outcome is not None:
             return claim.outcome, True
         if claim.decision == "IN_PROGRESS" or claim.claim_token is None:
-            raise IdempotencyInProgressError(envelope.tenant_id, envelope.idempotency_key)
+            raise IdempotencyInProgressError(
+                envelope.tenant_id,
+                envelope.idempotency_key,
+                lease_expires_at=claim.lease_expires_at,
+            )
 
+        # Only side-effect failures mark the record FAILED; persistence writes retry separately
         try:
             result = (
                 self._side_effect_callback(envelope)
                 if self._side_effect_callback is not None
                 else {"event_type": envelope.event_type, "applied": True}
             )
-            outcome = BusinessOutcome(
-                tenant_id=envelope.tenant_id,
-                idempotency_key=envelope.idempotency_key,
-                message_id=envelope.message_id,
-                worker_used=worker_used,
-                applied_at=datetime.now(UTC),
-                result=result,
-            )
-            self._store.mark_succeeded(
-                envelope.tenant_id,
-                envelope.idempotency_key,
-                claim_token=claim.claim_token,
-                outcome=outcome,
-                now_epoch=now_epoch,
-            )
-            return outcome, False
         except Exception as exc:
             self._store.mark_failed(
                 envelope.tenant_id,
@@ -735,6 +772,22 @@ class IdempotencyLedger:
                 now_epoch=now_epoch,
             )
             raise
+
+        outcome = BusinessOutcome(
+            tenant_id=envelope.tenant_id,
+            idempotency_key=envelope.idempotency_key,
+            message_id=envelope.message_id,
+            worker_used=worker_used,
+            applied_at=datetime.now(UTC),
+            result=result,
+        )
+        self._persist_succeeded_with_retry(
+            envelope,
+            claim_token=claim.claim_token,
+            outcome=outcome,
+            now_epoch=now_epoch,
+        )
+        return outcome, False
 
     def outcome_count(self) -> int:
         return self._store.outcome_count()

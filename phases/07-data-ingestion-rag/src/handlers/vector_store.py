@@ -188,6 +188,32 @@ class VectorIndex(Protocol):
     def count(self) -> int: ...
 
 
+def cos_sim_to_opensearch_min_score(min_similarity: float) -> float:
+    """Convert cosine similarity cutoff [-1, 1] into OpenSearch cosinesimil _score cutoff."""
+    clamped = max(-1.0, min(0.999999, float(min_similarity)))
+    return round(1.0 / (2.0 - clamped), 6)
+
+
+def opensearch_cosinesimil_to_cos_sim(os_score: float) -> float:
+    """Convert OpenSearch cosinesimil _score = 1/(2 - cos) back to normalized [0, 1] score."""
+    if os_score <= 0.0:
+        return 0.0
+    cos_sim = 2.0 - (1.0 / os_score)
+    return max(0.0, min(1.0, round(cos_sim, 4)))
+
+
+def _resolve_opensearch_engine_and_space(version_str: str) -> tuple[str, str]:
+    """Select valid OpenSearch kNN (engine, space_type) avoiding <=2.18 faiss+cosinesimil bug."""
+    ver_lower = version_str.strip().lower()
+    if ver_lower == "serverless":
+        return "faiss", "innerproduct"
+    parts = [int(p) for p in ver_lower.split(".")[:2] if p.isdigit()]
+    if len(parts) == 2 and parts[0] >= 3:
+        return "faiss", "cosinesimil"
+    # OpenSearch 1.x through 2.18 supports nmslib + cosinesimil (2.17/2.18 reject faiss+cosinesimil)
+    return "nmslib", "cosinesimil"
+
+
 class OpenSearchVectorIndex:
     """OpenSearch vector store adapter using SigV4-signed HTTPS _bulk and _search requests."""
 
@@ -301,14 +327,9 @@ class OpenSearchVectorIndex:
         dim = EMBEDDING_MODEL_DIMENSIONS.get(
             self._settings.embedding_model_id, self._settings.embedding_dim
         )
-        ver_str = self._settings.opensearch_version.strip().lower()
-        # Derive kNN engine from OpenSearch version/service: faiss for AOSS or >= 2.17, else nmslib
-        major_minor = (0, 0)
-        if ver_str != "serverless":
-            parts = [int(p) for p in ver_str.split(".")[:2] if p.isdigit()]
-            if len(parts) == 2:
-                major_minor = (parts[0], parts[1])
-        engine = "faiss" if ver_str == "serverless" or major_minor >= (2, 17) else "nmslib"
+        engine, space_type = _resolve_opensearch_engine_and_space(
+            self._settings.opensearch_version
+        )
         return {
             "settings": {"index": {"knn": True}},
             "mappings": {
@@ -327,7 +348,7 @@ class OpenSearchVectorIndex:
                         "dimension": dim,
                         "method": {
                             "name": "hnsw",
-                            "space_type": "cosinesimil",
+                            "space_type": space_type,
                             "engine": engine,
                         },
                     },
@@ -448,9 +469,15 @@ class OpenSearchVectorIndex:
         self.ensure_index_mapping()
 
         index_name = self._settings.opensearch_index
+        _, space_type = _resolve_opensearch_engine_and_space(self._settings.opensearch_version)
+        os_min_score = (
+            cos_sim_to_opensearch_min_score(min_similarity)
+            if space_type == "cosinesimil"
+            else min_similarity
+        )
         query_body = {
             "size": top_k,
-            "min_score": min_similarity,
+            "min_score": os_min_score,
             "query": {
                 "bool": {
                     "filter": [
@@ -481,7 +508,12 @@ class OpenSearchVectorIndex:
         results: list[tuple[IndexedChunk, float]] = []
         for hit in hits:
             src = hit.get("_source", {})
-            score = float(hit.get("_score", 0.0))
+            raw_score = float(hit.get("_score", 0.0))
+            score = (
+                opensearch_cosinesimil_to_cos_sim(raw_score)
+                if space_type == "cosinesimil"
+                else raw_score
+            )
             if src.get("tenant_id") != tenant_id:
                 continue
             classification = src.get("classification")

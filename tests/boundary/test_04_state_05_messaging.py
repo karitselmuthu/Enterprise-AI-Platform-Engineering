@@ -33,7 +33,11 @@ def test_interrupt_between_state_update_and_ack_recovers_without_duplicate_effec
         }
     )
     msg_cfg = p5["load_messaging_settings"](
-        env_overrides={"MSG_VISIBILITY_TIMEOUT_SECONDS": "0.05", "MSG_MAX_RECEIVE_COUNT": "3"}
+        env_overrides={
+            "MSG_VISIBILITY_TIMEOUT_SECONDS": "0.05",
+            "MSG_MAX_RECEIVE_COUNT": "3",
+            "MSG_IDEMPOTENCY_DB_PATH": str(tmp_path / "b05-idem.db"),
+        }
     )
 
     with TestClient(p4["create_state_app"](state_cfg)) as state_client:

@@ -50,7 +50,12 @@ def test_gate_b_workflow_state_messaging_and_cache_consistency(
             "STATE_STANDBY_DB_PATH": str(tmp_path / "gateb-standby.db"),
         }
     )
-    msg_cfg = p5["load_messaging_settings"](env_overrides={"MSG_MAX_RECEIVE_COUNT": "3"})
+    msg_cfg = p5["load_messaging_settings"](
+        env_overrides={
+            "MSG_MAX_RECEIVE_COUNT": "3",
+            "MSG_IDEMPOTENCY_DB_PATH": str(tmp_path / "gateb-idem.db"),
+        }
+    )
     cache_cfg = p6["load_cache_settings"](env_overrides={"CACHE_ORIGIN_DELAY_MS": "2.0"})
     wf_settings = p3["load_workflow_settings"](
         env_overrides={"WORKFLOW_RETRY_DELAY_SECONDS": "0.0"}

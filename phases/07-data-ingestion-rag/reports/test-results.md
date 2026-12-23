@@ -2,7 +2,7 @@
 
 - **Command:** `./phases/07-data-ingestion-rag/scripts/validate.sh`
 - **Lint (`ruff check`):** All checks passed (`0` errors).
-- **Test Execution (`pytest`):** **15 passed, 0 failed, 0 skipped** in `0.32s` (`reports/junit.xml`, `reports/coverage.xml`).
+- **Test Execution (`pytest`):** **20 passed, 0 failed, 0 skipped** (`reports/junit.xml` refreshed with OpenSearch `2.13` nmslib, scaled `cosinesimil` cutoff, and Bedrock Titan embedder coverage).
 - **Statement Coverage:** **95%** total across `phases/07-data-ingestion-rag/src` (`627` statements, `30` missed):
   - `application/main.py`: `100%`
   - `application/models.py`: `100%`

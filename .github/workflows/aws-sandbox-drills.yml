@@ -30,7 +30,7 @@ jobs:
     timeout-minutes: 30
     env:
       TF_DIR: phases/16-e2e-failure-resilience/infrastructure/aws-sandbox
-      ARTIFACT_DIR: .drill-artifacts
+      ARTIFACT_DIR: drill-artifacts
 
     steps:
       - name: Checkout repository
@@ -87,6 +87,7 @@ jobs:
           echo "=== 1. Baseline DNS Probe & Multi-Region API Health ==="
           BASELINE_TS=$(date -u +%Y-%m-%dT%H:%M:%SZ)
           aws lambda invoke \
+            --cli-binary-format raw-in-base64-out \
             --region "${DRILL_REGION}" \
             --function-name "${DNS_PROBE_FN}" \
             --payload '{}' \
@@ -101,18 +102,17 @@ jobs:
 
           echo "=== 2. Metric-Driven Route 53 Private DNS Failover & Failback Drill (timeout=${DNS_POLL_SECONDS}s/phase) ==="
           FAILOVER_TRIGGER_TS=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-          aws cloudwatch put-metric-data \
-            --region "${DRILL_REGION}" \
-            --namespace "EAIPE/P16" \
-            --metric-name "PrimaryEndpointUnhealthy" \
-            --value 1
-
           END_TS=$(( $(date +%s) + DNS_POLL_SECONDS ))
           : > "${ARTIFACT_DIR}/dns-failover-poll.jsonl"
           FAILOVER_OBSERVED="false"
           OBSERVED_FAILOVER_IP=""
           FAILOVER_OBSERVED_TS=""
           while [[ $(date +%s) -lt ${END_TS} ]]; do
+            aws cloudwatch put-metric-data \
+              --region "${DRILL_REGION}" \
+              --namespace "EAIPE/P16" \
+              --metric-name "PrimaryEndpointUnhealthy" \
+              --value 1
             NOW_TS=$(date -u +%Y-%m-%dT%H:%M:%SZ)
             ALARM_STATE=$(aws cloudwatch describe-alarms \
               --region "${DRILL_REGION}" \
@@ -122,6 +122,7 @@ jobs:
               --health-check-id "${PRIMARY_HC_ID}" \
               --query 'HealthCheckObservations[0].StatusReport.Status' --output text 2>/dev/null || echo "UNKNOWN")
             aws lambda invoke \
+              --cli-binary-format raw-in-base64-out \
               --region "${DRILL_REGION}" \
               --function-name "${DNS_PROBE_FN}" \
               --payload '{}' \
@@ -137,7 +138,7 @@ jobs:
               echo "Observed failover to secondary IP ${OBSERVED_FAILOVER_IP} at ${FAILOVER_OBSERVED_TS} (alarm=${ALARM_STATE}, hc=${HC_STATUS})"
               break
             fi
-            sleep 10
+            sleep 15
           done
 
           if [[ "${FAILOVER_OBSERVED}" != "true" ]]; then
@@ -167,6 +168,7 @@ jobs:
               --health-check-id "${PRIMARY_HC_ID}" \
               --query 'HealthCheckObservations[0].StatusReport.Status' --output text 2>/dev/null || echo "UNKNOWN")
             aws lambda invoke \
+              --cli-binary-format raw-in-base64-out \
               --region "${DRILL_REGION}" \
               --function-name "${DNS_PROBE_FN}" \
               --payload '{}' \
@@ -231,6 +233,7 @@ jobs:
             echo "Started FIS experiment: ${EXP_ID} (template=${TEMPLATE_ID})"
             sleep "${FIS_HOLD_SECONDS}"
             aws lambda invoke \
+              --cli-binary-format raw-in-base64-out \
               --region "${DRILL_REGION}" \
               --function-name "${DNS_PROBE_FN}" \
               --payload '{}' \
@@ -282,5 +285,6 @@ jobs:
         with:
           name: aws-sandbox-drill-artifacts
           path: ${{ env.ARTIFACT_DIR }}
+          include-hidden-files: true
           retention-days: 7
           if-no-files-found: warn

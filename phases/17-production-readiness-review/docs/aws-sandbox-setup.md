@@ -2,7 +2,7 @@
 
 > **Scope:** CloudWatch (`dashboard`, `metric_alarm`, `PutMetricData`), IAM (`eaipe-p17-prr-auditor-sandbox`), CloudWatch Logs (`/aws/eaipe/eaipe-p17-prr-sandbox` KMS-encrypted, `365d`), and AWS Budgets (`USD 15` alert) in `ap-south-1`.
 
-## Controlled AWS Sandbox Execution Record (`ap-south-1`, Account `902510603662`)
+## Controlled AWS Sandbox Execution Record (`ap-south-1`, Sandbox Account)
 
 - **Deploy & Teardown:** `terraform apply` provisioned **`9 added`** resources cleanly; after verification, `terraform destroy` removed all **`9 destroyed`** active resources (KMS CMK scheduled in AWS 7-day `PendingDeletion`).
 - **IAM Control:** Verified role `eaipe-p17-prr-auditor-sandbox` and inline scoped policy `eaipe-p17-prr-auditor-policy-sandbox`.

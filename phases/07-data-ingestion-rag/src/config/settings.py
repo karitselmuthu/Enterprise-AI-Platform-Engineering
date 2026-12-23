@@ -31,6 +31,7 @@ class RagSettings:
     environment: str = "local"
     host: str = "127.0.0.1"
     port: int = 8007
+    embedding_backend: str = "hash"
     embedding_model_id: str = "deterministic-hash-64"
     embedding_dim: int = 64
     max_file_bytes: int = 262144
@@ -41,7 +42,7 @@ class RagSettings:
     vector_backend: str = "memory"
     opensearch_endpoint: str = ""
     opensearch_index: str = "eaipe-phase07-chunks"
-    opensearch_version: str = "2.17"
+    opensearch_version: str = "2.13"
     s3_bucket_name: str = "eaipe-phase07-documents-local"
     enable_s3_mirror: bool = False
     fail_closed_on_index_error: bool = True
@@ -93,6 +94,16 @@ def _validate(settings: RagSettings) -> RagSettings:
         raise RagConfigError("default_top_k must be positive")
     if not 0.0 <= settings.min_similarity <= 1.0:
         raise RagConfigError("min_similarity must be between 0.0 and 1.0")
+    if settings.embedding_backend not in {"hash", "bedrock"}:
+        raise RagConfigError(f"Unsupported embedding_backend: {settings.embedding_backend}")
+    if (
+        settings.embedding_backend == "bedrock"
+        and settings.embedding_model_id == "deterministic-hash-64"
+    ):
+        raise RagConfigError(
+            "RAG_EMBEDDING_MODEL_ID must specify a Bedrock embedding model when "
+            "RAG_EMBEDDING_BACKEND='bedrock'"
+        )
     if settings.vector_backend not in {"memory", "opensearch"}:
         raise RagConfigError(f"Unsupported vector_backend: {settings.vector_backend}")
     if not settings.opensearch_index.strip():
@@ -159,6 +170,9 @@ def load_rag_settings(
         environment=env.get("PLATFORM_ENV", rag.get("environment", "local")),
         host=env.get("RAG_HOST", rag.get("host", "127.0.0.1")),
         port=port,
+        embedding_backend=str(
+            env.get("RAG_EMBEDDING_BACKEND", rag.get("embedding_backend", "hash"))
+        ).lower(),
         embedding_model_id=emb_model,
         embedding_dim=emb_dim,
         max_file_bytes=max_bytes,
@@ -176,7 +190,7 @@ def load_rag_settings(
             env.get("RAG_OPENSEARCH_INDEX", rag.get("opensearch_index", "eaipe-phase07-chunks"))
         ),
         opensearch_version=str(
-            env.get("RAG_OPENSEARCH_VERSION", rag.get("opensearch_version", "2.17"))
+            env.get("RAG_OPENSEARCH_VERSION", rag.get("opensearch_version", "2.13"))
         ).strip(),
         s3_bucket_name=env.get(
             "RAG_S3_BUCKET", rag.get("s3_bucket_name", "eaipe-phase07-documents-local")

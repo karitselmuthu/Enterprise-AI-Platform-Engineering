@@ -11,12 +11,16 @@ from application.main import create_rag_app
 from botocore.credentials import Credentials
 from config.settings import RagConfigError, load_rag_settings
 from fastapi.testclient import TestClient
-from handlers.embedder import cosine_similarity
-from handlers.vector_store import IndexUnavailableError, OpenSearchVectorIndex
+from handlers.embedder import BedrockEmbedder, cosine_similarity
+from handlers.vector_store import (
+    IndexUnavailableError,
+    OpenSearchVectorIndex,
+    cos_sim_to_opensearch_min_score,
+)
 
 
 class _CleanOpenSearchIndexSimulator:
-    """Enforces clean-index creation, knn dimension match, and keyword tenant/ACL filters."""
+    """Enforces clean-index creation, knn rules, cosinesimil scaling, and tenant/ACL filters."""
 
     def __init__(self) -> None:
         self.indices: dict[str, dict[str, Any]] = {}
@@ -35,6 +39,16 @@ class _CleanOpenSearchIndexSimulator:
 
         if len(parts) == 1 and request.method == "PUT":
             body = json.loads(request.content.decode("utf-8"))
+            emb_method = body.get("mappings", {}).get("properties", {}).get("embedding", {}).get(
+                "method", {}
+            )
+            if (
+                emb_method.get("engine") == "faiss"
+                and emb_method.get("space_type") == "cosinesimil"
+            ):
+                return httpx.Response(
+                    400, json={"error": "faiss + cosinesimil rejected on OpenSearch <= 2.18"}
+                )
             self.indices[index_name] = body
             self.docs.setdefault(index_name, {})
             return httpx.Response(200, json={"acknowledged": True, "index": index_name})
@@ -89,9 +103,10 @@ class _CleanOpenSearchIndexSimulator:
             for doc_id, doc in self.docs[index_name].items():
                 if doc["tenant_id"] != tenant_id or doc["classification"] not in allowed_cls:
                     continue
-                sim = cosine_similarity(tuple(qvec), tuple(doc["embedding"]))
-                if sim >= min_score:
-                    hits.append({"_id": doc_id, "_score": sim, "_source": doc})
+                cos_sim = cosine_similarity(tuple(qvec), tuple(doc["embedding"]))
+                os_score = 1.0 / (2.0 - cos_sim)
+                if os_score >= min_score:
+                    hits.append({"_id": doc_id, "_score": os_score, "_source": doc})
             hits.sort(key=lambda h: -h["_score"])
             return httpx.Response(200, json={"hits": {"hits": hits[: int(payload.get("size", 5))]}})
 
@@ -107,10 +122,11 @@ def test_clean_opensearch_index_mapping_vector_search_and_tenant_isolation() -> 
             "RAG_OPENSEARCH_ENDPOINT": "https://search-eaipe.ap-south-1.es.amazonaws.com",
             "RAG_OPENSEARCH_INDEX": "clean-rag-idx",
             "RAG_EMBEDDING_MODEL_ID": "amazon.titan-embed-text-v2:0",
-            "RAG_OPENSEARCH_VERSION": "2.17",
+            "RAG_OPENSEARCH_VERSION": "2.13",
         }
     )
     assert cfg.embedding_dim == 1024
+    assert cfg.opensearch_version == "2.13"
 
     sim = _CleanOpenSearchIndexSimulator()
     client = httpx.Client(transport=httpx.MockTransport(sim.handler))
@@ -119,7 +135,7 @@ def test_clean_opensearch_index_mapping_vector_search_and_tenant_isolation() -> 
     app = create_rag_app(cfg, vector_index=os_index)
     api = TestClient(app)
 
-    # First ingest against clean (missing) index idempotently creates derived mapping
+    # First ingest against clean (missing) index idempotently creates derived nmslib mapping
     res_a = api.post(
         "/documents/ingest",
         json={
@@ -132,6 +148,19 @@ def test_clean_opensearch_index_mapping_vector_search_and_tenant_isolation() -> 
         },
     )
     assert res_a.status_code == 200
+
+    res_unrelated = api.post(
+        "/documents/ingest",
+        json={
+            "tenant_id": "tenant-alpha",
+            "doc_id": "alpha-cafeteria",
+            "title": "Lunch Menu",
+            "content_type": "text/markdown",
+            "content": "Wednesday cafeteria serves pasta salad and soup.",
+            "classification": "internal",
+        },
+    )
+    assert res_unrelated.status_code == 200
 
     res_b = api.post(
         "/documents/ingest",
@@ -146,31 +175,46 @@ def test_clean_opensearch_index_mapping_vector_search_and_tenant_isolation() -> 
     )
     assert res_b.status_code == 200
 
-    # Verify derived index mapping
+    # Verify derived index mapping uses nmslib + cosinesimil on 2.13 (no faiss+cosinesimil 400)
     mapping = sim.indices["clean-rag-idx"]
     assert mapping["settings"]["index"]["knn"] is True
     assert mapping["mappings"]["properties"]["embedding"] == {
         "type": "knn_vector",
         "dimension": 1024,
-        "method": {"name": "hnsw", "space_type": "cosinesimil", "engine": "faiss"},
+        "method": {"name": "hnsw", "space_type": "cosinesimil", "engine": "nmslib"},
     }
     assert mapping["mappings"]["properties"]["tenant_id"] == {"type": "keyword"}
     assert mapping["mappings"]["properties"]["classification"] == {"type": "keyword"}
     assert mapping["mappings"]["properties"]["doc_id"] == {"type": "keyword"}
 
-    # Positive vector search for tenant-alpha finds only tenant-alpha doc
+    # Positive vector search filters out orthogonal docs via scaled cosinesimil min_score (~0.5405)
+    assert cos_sim_to_opensearch_min_score(0.15) == pytest.approx(0.540541, abs=1e-5)
     q_alpha = api.post(
         "/rag/retrieve",
         json={
             "tenant_id": "tenant-alpha",
             "query": "Alpha key rotation KMS CMK 30 days",
             "top_k": 5,
-            "min_similarity": 0.1,
+            "min_similarity": 0.15,
         },
     )
     assert q_alpha.status_code == 200
     assert q_alpha.json()["answered"] is True
     assert {c["doc_id"] for c in q_alpha.json()["citations"]} == {"alpha-policy"}
+
+    # Orthogonal unrelated query returns no_answer (not leaked by 0.5 OpenSearch cosinesimil floor)
+    q_ortho = api.post(
+        "/rag/retrieve",
+        json={
+            "tenant_id": "tenant-alpha",
+            "query": "quantum superconductor lattice phonon",
+            "top_k": 5,
+            "min_similarity": 0.15,
+        },
+    )
+    assert q_ortho.status_code == 200
+    assert q_ortho.json()["answered"] is False
+    assert q_ortho.json()["citations"] == []
 
     # Negative cross-tenant isolation: tenant-alpha querying tenant-beta's doc returns 0 hits
     q_cross = api.post(
@@ -186,24 +230,24 @@ def test_clean_opensearch_index_mapping_vector_search_and_tenant_isolation() -> 
     assert q_cross.json()["answered"] is False
     assert q_cross.json()["citations"] == []
 
-    # OpenSearch 1.x derives nmslib engine and detects pre-existing incompatible dimension
-    os1_cfg = load_rag_settings(
+    # OpenSearch 2.17 also picks nmslib+cosinesimil (never invalid faiss+cosinesimil)
+    os217_cfg = load_rag_settings(
         env_overrides={
             "PLATFORM_ENV": "aws",
             "RAG_VECTOR_BACKEND": "opensearch",
             "RAG_OPENSEARCH_ENDPOINT": "https://search-eaipe.ap-south-1.es.amazonaws.com",
             "RAG_OPENSEARCH_INDEX": "clean-rag-idx",
             "RAG_EMBEDDING_MODEL_ID": "deterministic-hash-64",
-            "RAG_OPENSEARCH_VERSION": "1.3",
+            "RAG_OPENSEARCH_VERSION": "2.17",
         }
     )
-    os1_index = OpenSearchVectorIndex(os1_cfg, http_client=client, credentials=creds)
-    engine = os1_index.build_index_definition()["mappings"]["properties"]["embedding"]["method"][
-        "engine"
+    os217_index = OpenSearchVectorIndex(os217_cfg, http_client=client, credentials=creds)
+    method_217 = os217_index.build_index_definition()["mappings"]["properties"]["embedding"][
+        "method"
     ]
-    assert engine == "nmslib"
+    assert method_217 == {"name": "hnsw", "space_type": "cosinesimil", "engine": "nmslib"}
     with pytest.raises(IndexUnavailableError):
-        os1_index.ensure_index_mapping()
+        os217_index.ensure_index_mapping()
 
     with pytest.raises(RagConfigError):
         load_rag_settings(
@@ -212,3 +256,36 @@ def test_clean_opensearch_index_mapping_vector_search_and_tenant_isolation() -> 
                 "RAG_EMBEDDING_DIM": "64",
             }
         )
+
+
+@pytest.mark.integration
+def test_bedrock_embedder_invokes_titan_v2_and_normalizes_vector() -> None:
+    cfg = load_rag_settings(
+        env_overrides={
+            "PLATFORM_ENV": "aws",
+            "RAG_EMBEDDING_BACKEND": "bedrock",
+            "RAG_EMBEDDING_MODEL_ID": "amazon.titan-embed-text-v2:0",
+        }
+    )
+    captured: dict[str, Any] = {}
+
+    class _FakeBedrockRuntime:
+        def invoke_model(self, **kwargs: Any) -> dict[str, Any]:
+            captured.update(kwargs)
+            vec = [0.0] * 1024
+            vec[0] = 3.0
+            vec[1] = 4.0
+            return {"body": json.dumps({"embedding": vec}).encode("utf-8")}
+
+    embedder = BedrockEmbedder(cfg, client=_FakeBedrockRuntime())
+    vec = embedder.embed("Enterprise encryption key policy")
+    assert len(vec) == 1024
+    assert vec[0] == pytest.approx(0.6, abs=1e-5)
+    assert vec[1] == pytest.approx(0.8, abs=1e-5)
+    assert captured["modelId"] == "amazon.titan-embed-text-v2:0"
+    req_body = json.loads(captured["body"])
+    assert req_body == {
+        "inputText": "Enterprise encryption key policy",
+        "dimensions": 1024,
+        "normalize": True,
+    }

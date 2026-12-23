@@ -1,6 +1,7 @@
 """Edge-case tests for delayed delivery, queue capacity caps, and empty polls."""
 
 import time
+from pathlib import Path
 
 import pytest
 from application.main import create_messaging_app
@@ -31,8 +32,13 @@ def test_delayed_message_becomes_visible_after_delay(client: TestClient) -> None
 
 
 @pytest.mark.edge_case
-def test_queue_capacity_saturation_returns_503() -> None:
-    cfg = load_messaging_settings(env_overrides={"MSG_MAX_QUEUE_DEPTH": "1"})
+def test_queue_capacity_saturation_returns_503(tmp_path: Path) -> None:
+    cfg = load_messaging_settings(
+        env_overrides={
+            "MSG_MAX_QUEUE_DEPTH": "1",
+            "MSG_IDEMPOTENCY_DB_PATH": str(tmp_path / "cap.db"),
+        }
+    )
     capped = TestClient(create_messaging_app(cfg))
     p1 = capped.post(
         "/messages/publish",

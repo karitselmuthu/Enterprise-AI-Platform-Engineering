@@ -16,7 +16,7 @@
 
 ## 2. Phase 16 & Cross-Track AWS Sandbox Test Matrix (Pass / Fail / Not-Run)
 
-| Scenario / Track | Evidence / Observed Result (Account `902510603662`) | Status |
+| Scenario / Track | Evidence / Observed Result (Sandbox Account) | Status |
 | :--- | :--- | :---: |
 | Multi-Region Apply & Teardown | `106 added` -> `106 destroyed`; post-destroy scan across `ap-south-1` & `ap-southeast-1` returned `0` active resources (`KMS` 7d `PendingDeletion` only) | **PASSED** |
 | Six Core Fault Scenarios (`FI-01..FI-06`) + Fault Gate (`FI-07`) | Transient retry (`2` tries), exhausted retries (`RETRIES_EXHAUSTED`), duplicate replay (`side_effect_count=1`), interrupted `/resume`, S3 fault + compensation (`exec-5efa90be8d`) + `/resume`, `ACCESS_DENIED`, & `403` fault gate | **PASSED** |
@@ -27,4 +27,4 @@
 | **PRR-01 AI Cascade: Claude** | `triage-prioritize-clear` raw **PASS** (`provider_ready=true`), fault fallback/downstream **PASS**, `triage-prioritize-vague` 1 raw cycle violation (`OPS-2`, enforced pass) | **PARTIAL (`vague` raw cycle)** |
 | **PRR-01 AI Cascade: Ollama (`llama3.2-sdlc:8k`)** | Failed raw Triage checks on **both** `clear` (`MISSING_ISSUE: SHOP-1`, `INVALID_RANKS`) & `vague` (`MISSING_ISSUE: OPS-4`, `READINESS_VIOLATION`, `CYCLE_VIOLATION`) -> **`provider_ready=false`** | **FAILED (Not Ready)** |
 | **PRR-02 Lambda Concurrency Quota** | Quota `L-B99A9384` = `10.0` vs AWS default `1000.0`; CLI `desired-value 50` rejected (`IllegalArgumentException > 1000.0`); Terraform plan `-var="lambda_reserved_concurrency=2"` passes | **BLOCKED (AWS Support Quota)** |
-| **Phase 07 Live OpenSearch Sandbox** | `OpenSearchVectorIndex` contract suite passed (`18 passed`, `94%` cov); live OpenSearch cluster omitted (OpenSearch Serverless ~\$350/mo > \$15 budget) | **NOT-RUN IN AWS (Cost Cap)** |
+| **Phase 07 Live OpenSearch Sandbox** | `OpenSearchVectorIndex` contract suite passed (`20 passed`, `94%` cov); live OpenSearch cluster omitted (OpenSearch Serverless ~\$350/mo > \$15 budget) | **NOT-RUN IN AWS (Cost Cap)** |

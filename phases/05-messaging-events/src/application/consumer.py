@@ -3,7 +3,11 @@
 import json
 
 from config.settings import MessagingSettings
-from handlers.idempotency import IdempotencyInProgressError, IdempotencyLedger
+from handlers.idempotency import (
+    IdempotencyInProgressError,
+    IdempotencyLedger,
+    IdempotencyStoreUnavailableError,
+)
 from handlers.queue_broker import BrokerUnavailableError, QueueBroker, QueuedMessage
 from platform_shared.logging import get_logger
 
@@ -106,11 +110,18 @@ class EventConsumer:
                 env, worker_used=worker_used
             )
         except IdempotencyInProgressError as exc:
-            moved = self._broker.nack(handle, reason="IDEMPOTENCY_IN_PROGRESS")
+            delay_s = exc.remaining_seconds()
+            moved = self._broker.nack(
+                handle,
+                reason="IDEMPOTENCY_IN_PROGRESS",
+                retry_delay_seconds=delay_s,
+                allow_dlq=False,
+            )
             self._log_event(
                 "message_lease_conflict",
                 message_id=env.message_id,
                 idempotency_key=env.idempotency_key,
+                retry_delay_seconds=round(delay_s, 3),
             )
             return ConsumeItemResult(
                 message_id=env.message_id,
@@ -120,6 +131,29 @@ class EventConsumer:
                 worker_used=worker_used,
                 failover_used=failover_used,
                 detail=str(exc),
+            )
+        except IdempotencyStoreUnavailableError as exc:
+            # Side effect may already have executed; defer safely instead of re-marking FAILED
+            moved = self._broker.nack(
+                handle,
+                reason="LEDGER_PERSISTENCE_RETRY",
+                retry_delay_seconds=1.0,
+                allow_dlq=False,
+            )
+            self._log_event(
+                "idempotency_persistence_retry",
+                message_id=env.message_id,
+                idempotency_key=env.idempotency_key,
+                error=str(exc),
+            )
+            return ConsumeItemResult(
+                message_id=env.message_id,
+                idempotency_key=env.idempotency_key,
+                receive_count=item.receive_count,
+                outcome="MOVED_TO_DLQ" if moved else "RETRY_REQUEUED",
+                worker_used=worker_used,
+                failover_used=failover_used,
+                detail=f"Idempotency ledger write deferred: {exc}",
             )
         except Exception as exc:
             moved = self._broker.nack(handle, reason="SIDE_EFFECT_FAILED")

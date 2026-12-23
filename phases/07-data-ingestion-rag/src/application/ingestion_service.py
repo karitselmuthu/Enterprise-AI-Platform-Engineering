@@ -7,7 +7,7 @@ from threading import Lock
 
 from config.settings import RagSettings
 from handlers.chunker import chunk_text
-from handlers.embedder import DeterministicEmbedder, EmbeddingUnavailableError
+from handlers.embedder import Embedder, EmbeddingUnavailableError
 from handlers.parser import DocumentValidationError, parse_document
 from handlers.vector_store import (
     IndexedChunk,
@@ -42,7 +42,7 @@ class IngestionService:
         self,
         settings: RagSettings,
         s3_store: S3DocumentAdapter,
-        embedder: DeterministicEmbedder,
+        embedder: Embedder,
         vector_index: VectorIndex,
     ) -> None:
         self._settings = settings

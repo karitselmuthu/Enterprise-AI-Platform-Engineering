@@ -2,7 +2,7 @@
 
 - **Command:** `./phases/08-model-inference-routing/scripts/validate.sh`
 - **Lint (`ruff check`):** All checks passed (`0` errors).
-- **Test Execution (`pytest`):** **17 passed, 0 failed, 0 skipped** in `0.92s` (`reports/junit.xml`, `reports/coverage.xml`).
+- **Test Execution (`pytest -m "not aws_sandbox"`):** **21 passed, 0 failed**, `1 aws_sandbox` deselected (`reports/junit.xml` refreshed with Bedrock alias resolution checks).
 - **Statement Coverage:** **95%** total across `phases/08-model-inference-routing/src` (`483` statements, `26` missed):
   - `application/models.py`: `100%`
   - `application/router.py`: `100%`

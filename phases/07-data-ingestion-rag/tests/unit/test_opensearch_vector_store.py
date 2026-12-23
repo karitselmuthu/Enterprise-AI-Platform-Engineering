@@ -90,9 +90,10 @@ class _MockOpenSearchServer:
             for cid, doc in self.docs.items():
                 if doc["tenant_id"] != tenant_id or doc["classification"] not in allowed:
                     continue
-                score = cosine_similarity(q_vec, tuple(doc["embedding"]))
-                if score >= min_score:
-                    hits.append({"_id": cid, "_score": score, "_source": doc})
+                cos_sim = cosine_similarity(q_vec, tuple(doc["embedding"]))
+                os_score = 1.0 / (2.0 - cos_sim)
+                if os_score >= min_score:
+                    hits.append({"_id": cid, "_score": os_score, "_source": doc})
             hits.sort(key=lambda h: (-h["_score"], h["_id"]))
             return httpx.Response(200, json={"hits": {"hits": hits[:size]}})
 
@@ -146,6 +147,8 @@ def test_rag_settings_vector_backend_and_s3_mirror_flags() -> None:
 
     with pytest.raises(RagConfigError):
         load_rag_settings(env_overrides={"RAG_VECTOR_BACKEND": "pinecone"})
+    with pytest.raises(RagConfigError):
+        load_rag_settings(env_overrides={"RAG_EMBEDDING_BACKEND": "bedrock"})
 
 
 @pytest.mark.unit
