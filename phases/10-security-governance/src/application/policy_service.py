@@ -1,12 +1,15 @@
 """Core RBAC policy decision engine, secret governance, and zero-secret audit trail."""
 
-import logging
 import time
 import uuid
-from collections import deque
 from typing import Any
 
 from config.settings import SecuritySettings
+from handlers.audit_log import AuditTrail, AuditWriteError
+from handlers.bedrock_guardrail import (
+    BedrockGuardrailClient,
+    GuardrailBackendUnavailableError,
+)
 from handlers.guardrails import inspect_input, sanitize_output
 from handlers.secrets_adapter import SecretsAndKmsAdapter
 
@@ -20,8 +23,6 @@ from application.models import (
     SecretAccessResponse,
 )
 
-LOGGER = logging.getLogger("phase10.policy_service")
-
 
 class PolicyEngineUnavailableError(RuntimeError):
     """Raised when the policy evaluation backend is toggled into outage."""
@@ -34,19 +35,45 @@ class PolicyService:
         self,
         settings: SecuritySettings,
         secrets_adapter: SecretsAndKmsAdapter,
+        bedrock_guardrail: BedrockGuardrailClient | None = None,
     ) -> None:
         self.settings = settings
         self.secrets_adapter = secrets_adapter
         self.policy_outage = False
-        self._audit_log: deque[dict[str, Any]] = deque(maxlen=500)
+        self.bedrock_guardrail = bedrock_guardrail
+        self._audit = AuditTrail(settings.audit_log_path)
 
     def _record_audit(self, entry: dict[str, Any]) -> None:
-        self._audit_log.append(entry)
-        LOGGER.info("security_decision", extra={"security_audit": entry})
+        try:
+            self._audit.record(entry)
+        except AuditWriteError as exc:
+            if self.settings.fail_closed_on_outage:
+                raise PolicyEngineUnavailableError(
+                    "Audit log unavailable, so no decision was issued (fail-closed)"
+                ) from exc
+
+    def _screen_input(self, text: str) -> tuple[bool, str, list[str]]:
+        """Run the local check, then Bedrock Guardrails when one is configured."""
+        safe, reason_code, matched = inspect_input(
+            text,
+            max_chars=self.settings.max_input_chars,
+            injection_patterns=self.settings.injection_patterns,
+        )
+        if not safe or self.bedrock_guardrail is None:
+            return safe, reason_code, matched
+        try:
+            verdict = self.bedrock_guardrail.check(text, source="INPUT")
+        except GuardrailBackendUnavailableError as exc:
+            if self.settings.fail_closed_on_outage:
+                raise PolicyEngineUnavailableError(str(exc)) from exc
+            return True, "INPUT_SAFE_LOCAL_CHECK_ONLY", []
+        if verdict.blocked:
+            return False, "BEDROCK_GUARDRAIL_BLOCKED", verdict.findings
+        return True, reason_code, []
 
     def get_audit_logs(self) -> list[dict[str, Any]]:
         """Return sanitized recent security decisions."""
-        return list(self._audit_log)
+        return self._audit.recent()
 
     def _deny(
         self,
@@ -102,11 +129,7 @@ class PolicyService:
 
         redacted_fields: list[str] = []
         if req.prompt_text is not None:
-            safe_in, in_reason, _ = inspect_input(
-                req.prompt_text,
-                max_chars=self.settings.max_input_chars,
-                injection_patterns=self.settings.injection_patterns,
-            )
+            safe_in, in_reason, _ = self._screen_input(req.prompt_text)
             if not safe_in:
                 return self._deny(
                     req,
@@ -162,6 +185,7 @@ class PolicyService:
             role=req.role,
             action=req.action,
             redacted_fields=redacted_fields,
+            allowed_tools=list(role_policy.allowed_tools),
             correlation_id=corr_id,
             latency_ms=elapsed_ms,
         )
@@ -178,11 +202,7 @@ class PolicyService:
         if self.policy_outage and self.settings.fail_closed_on_outage:
             raise PolicyEngineUnavailableError("Guardrail engine unavailable (fail-closed)")
         corr_id = req.correlation_id or header_correlation_id or f"corr-{uuid.uuid4().hex[:8]}"
-        safe, reason_code, matched = inspect_input(
-            req.text,
-            max_chars=self.settings.max_input_chars,
-            injection_patterns=self.settings.injection_patterns,
-        )
+        safe, reason_code, matched = self._screen_input(req.text)
         resp = GuardrailCheckResponse(
             safe=safe,
             reason_code=reason_code,
@@ -217,17 +237,34 @@ class PolicyService:
             pii_redaction_enabled=self.settings.pii_redaction_enabled,
         )
         reason_code = "OUTPUT_REDACTED" if redacted else "OUTPUT_CLEAN"
+        safe = True
+        findings: list[str] = []
+        if self.bedrock_guardrail is not None:
+            try:
+                verdict = self.bedrock_guardrail.check(sanitized, source="OUTPUT")
+            except GuardrailBackendUnavailableError as exc:
+                if self.settings.fail_closed_on_outage:
+                    raise PolicyEngineUnavailableError(str(exc)) from exc
+            else:
+                safe, findings = not verdict.blocked, verdict.findings
+                if verdict.blocked:
+                    reason_code = "BEDROCK_GUARDRAIL_BLOCKED"
+                elif verdict.text != sanitized:
+                    reason_code = "OUTPUT_REDACTED"
+                    redacted = [*redacted, "bedrock_masked"]
+                sanitized = verdict.text
         resp = GuardrailCheckResponse(
-            safe=True,
+            safe=safe,
             reason_code=reason_code,
             sanitized_text=sanitized,
-            matched_patterns=[],
+            matched_patterns=findings,
             redacted_fields=redacted,
             correlation_id=corr_id,
         )
         self._record_audit(
             {
                 "event": "output_guardrail",
+                "safe": safe,
                 "reason_code": reason_code,
                 "redacted_fields": redacted,
                 "correlation_id": corr_id,

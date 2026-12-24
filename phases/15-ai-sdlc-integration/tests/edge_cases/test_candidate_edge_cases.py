@@ -12,9 +12,8 @@ FIXTURES = Path(__file__).resolve().parents[2] / "fixtures"
 
 
 @pytest.mark.edge_case
-def test_malformed_artifact_and_boundary_evaluation_pass(sdlc_client: TestClient) -> None:
+def test_malformed_artifact_and_invalid_prompt_template(sdlc_client: TestClient) -> None:
     cand = json.loads((FIXTURES / "synthetic" / "candidate.json").read_text(encoding="utf-8"))
-    valid_eval = json.loads((FIXTURES / "valid" / "eval-cases.json").read_text(encoding="utf-8"))
 
     # 1. Malformed artifact stops run cleanly before evaluation
     bad = sdlc_client.post(
@@ -29,18 +28,18 @@ def test_malformed_artifact_and_boundary_evaluation_pass(sdlc_client: TestClient
     assert bad["state"] == "failed"
     assert bad["reason_code"] == "MALFORMED_ARTIFACT"
 
-    # 2. Boundary-value metrics (score == 0.70, groundedness == 0.75, latency == 350.0) pass
-    bnd = sdlc_client.post(
+    # 2. A template that drops the question cannot be evaluated, so it is refused
+    res = sdlc_client.post(
         "/sdlc/candidates/submit",
         json={
             **cand,
-            "candidate_id": "cand-boundary-pass",
-            "idempotency_key": "idem-boundary-pass",
-            "evaluation_metrics": valid_eval["boundary_exact"],
+            "candidate_id": "cand-bad-template",
+            "idempotency_key": "idem-bad-template",
+            "artifact_payload": {"prompt_template": "Always answer yes."},
         },
     ).json()
-    assert bnd["state"] == "approved"
-    assert bnd["evaluation_result"]["passed"] is True
+    assert res["state"] == "rejected"
+    assert res["reason_code"] == "EVAL_INVALID_PROMPT_TEMPLATE"
 
 
 @pytest.mark.edge_case

@@ -35,6 +35,8 @@ class ObservabilitySettings:
     cpu_limit: float = 0.5
     aws_region: str = "us-east-1"
     localstack_endpoint: str = "http://localhost:4566"
+    export_mode: str = "off"
+    metric_namespace: str = "EAIPE/Phase11"
 
 
 PhaseSettings = ObservabilitySettings
@@ -63,6 +65,12 @@ def _validate(s: ObservabilitySettings) -> ObservabilitySettings:
         raise ObservabilityConfigError("min_eval_score must be in [0.0, 1.0]")
     if s.max_eval_latency_ms <= 0:
         raise ObservabilityConfigError("max_eval_latency_ms must be positive")
+    if s.export_mode not in {"off", "aws", "localstack"}:
+        raise ObservabilityConfigError(
+            f"export_mode must be off, aws, or localstack, not {s.export_mode!r}"
+        )
+    if not s.metric_namespace.strip():
+        raise ObservabilityConfigError("metric_namespace cannot be empty")
     if not s.active_prompt_versions:
         raise ObservabilityConfigError("active_prompt_versions cannot be empty")
     return s
@@ -114,5 +122,9 @@ def load_observability_settings(
         cpu_limit=cpu_lim,
         aws_region=str(env.get("AWS_DEFAULT_REGION", "us-east-1")),
         localstack_endpoint=str(env.get("OBS_LOCALSTACK_ENDPOINT", "http://localhost:4566")),
+        export_mode=str(env.get("OBS_EXPORT_MODE", obs.get("export_mode", "off"))).strip().lower(),
+        metric_namespace=str(
+            env.get("OBS_METRIC_NAMESPACE", obs.get("metric_namespace", "EAIPE/Phase11"))
+        ),
     )
     return _validate(settings)

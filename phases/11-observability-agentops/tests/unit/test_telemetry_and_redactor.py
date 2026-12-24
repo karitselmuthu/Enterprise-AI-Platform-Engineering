@@ -32,3 +32,8 @@ def test_telemetry_redactor_masks_keys_emails_and_tokens() -> None:
     assert "bob@acme.com" not in cleaned["nested"]["note"]
     assert sample_tok not in cleaned["nested"]["note"]
     assert cleaned["safe_count"] == 3
+
+
+def test_telemetry_redactor_masks_cards_and_indian_ids() -> None:
+    cleaned = sanitize_attributes({"note": "4111 1111 1111 1111 / ABCPE1234F / 98765 43210"})
+    assert cleaned["note"] == "[REDACTED_CARD] / [REDACTED_PAN] / [REDACTED_PHONE]"

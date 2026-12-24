@@ -60,3 +60,11 @@ def test_guardrails_input_and_output_redaction() -> None:
 def test_create_security_app_wires_container() -> None:
     app = create_security_app()
     assert app.state.container.settings.port == 8010
+
+
+def test_output_guardrail_masks_cards_and_indian_ids() -> None:
+    raw = "card 4111 1111 1111 1111, Aadhaar 2345 6789 0123, PAN ABCPE1234F, +91 98765 43210"
+    clean, redacted = sanitize_output(raw)
+    assert not any(char.isdigit() for char in clean)
+    assert redacted == ["aadhaar", "pan", "payment_card", "phone"]
+    assert sanitize_output(raw, pii_redaction_enabled=False) == (raw, [])

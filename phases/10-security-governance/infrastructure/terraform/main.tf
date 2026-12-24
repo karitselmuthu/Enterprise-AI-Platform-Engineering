@@ -89,3 +89,54 @@ resource "aws_iam_role_policy" "guardrail_least_privilege" {
     ]
   })
 }
+
+# Off by default because LocalStack does not offer Bedrock. Set enable_bedrock_guardrail=true in AWS.
+# The default filter tier covers English, French, and Spanish only.
+resource "aws_bedrock_guardrail" "platform" {
+  count                     = var.enable_bedrock_guardrail ? 1 : 0
+  name                      = "${var.project_name}-guardrail-${var.environment}"
+  description               = "Prompt attack and harmful content checks for platform requests"
+  blocked_input_messaging   = "This request was blocked by a safety policy."
+  blocked_outputs_messaging = "This answer was blocked by a safety policy."
+  kms_key_arn               = aws_kms_key.security_cmk.arn
+
+  content_policy_config {
+    # Prompt attack is an input-only filter, so its output strength must be NONE.
+    filters_config {
+      type            = "PROMPT_ATTACK"
+      input_strength  = "HIGH"
+      output_strength = "NONE"
+    }
+
+    dynamic "filters_config" {
+      for_each = toset(["HATE", "INSULTS", "SEXUAL", "VIOLENCE", "MISCONDUCT"])
+      content {
+        type            = filters_config.value
+        input_strength  = "MEDIUM"
+        output_strength = "MEDIUM"
+      }
+    }
+  }
+}
+
+resource "aws_bedrock_guardrail_version" "platform" {
+  count         = var.enable_bedrock_guardrail ? 1 : 0
+  guardrail_arn = aws_bedrock_guardrail.platform[0].guardrail_arn
+  description   = "Version used by the platform"
+}
+
+resource "aws_iam_role_policy" "apply_guardrail" {
+  count = var.enable_bedrock_guardrail ? 1 : 0
+  name  = "${var.project_name}-apply-guardrail-${var.environment}"
+  role  = aws_iam_role.guardrail_service_role.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect   = "Allow"
+        Action   = ["bedrock:ApplyGuardrail"]
+        Resource = aws_bedrock_guardrail.platform[0].guardrail_arn
+      }
+    ]
+  })
+}

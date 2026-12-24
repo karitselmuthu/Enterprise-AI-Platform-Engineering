@@ -30,6 +30,7 @@ class AgentRunState:
     simulate_tool_timeout: bool = False
     simulate_malformed_tool_output: bool = False
     interrupt_after_step: int | None = None
+    allowed_tools: frozenset[str] | None = None
     steps_executed: int = 0
     tool_calls_executed: int = 0
     final_answer: str | None = None

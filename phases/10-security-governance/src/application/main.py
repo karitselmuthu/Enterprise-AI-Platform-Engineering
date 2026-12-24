@@ -18,6 +18,7 @@ for path_entry in (
         sys.path.insert(0, path_entry)
 
 from config.settings import SecuritySettings, load_security_settings  # noqa: E402
+from handlers.bedrock_guardrail import BedrockGuardrailClient  # noqa: E402
 from handlers.secrets_adapter import SecretsAndKmsAdapter  # noqa: E402
 
 from application.policy_service import PolicyService  # noqa: E402
@@ -46,7 +47,20 @@ def create_security_app(
         aws_region=resolved.aws_region,
         localstack_endpoint=resolved.localstack_endpoint,
     )
-    policy_service = PolicyService(settings=resolved, secrets_adapter=secrets_adapter)
+    bedrock_guardrail = (
+        BedrockGuardrailClient(
+            guardrail_id=resolved.bedrock_guardrail_id,
+            guardrail_version=resolved.bedrock_guardrail_version,
+            aws_region=resolved.aws_region,
+        )
+        if resolved.bedrock_guardrail_id
+        else None
+    )
+    policy_service = PolicyService(
+        settings=resolved,
+        secrets_adapter=secrets_adapter,
+        bedrock_guardrail=bedrock_guardrail,
+    )
 
     app = FastAPI(
         title="Phase 10 — Security, AI Governance & Runtime Guardrails",
@@ -72,6 +86,7 @@ def create_security_app(
             "status": "healthy",
             "phase": resolved.phase_name,
             "backend_mode": mode,
+            "bedrock_guardrail": "on" if bedrock_guardrail else "off",
         }
 
     @app.get(

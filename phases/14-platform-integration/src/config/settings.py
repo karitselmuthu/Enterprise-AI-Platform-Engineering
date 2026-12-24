@@ -34,6 +34,7 @@ class PlatformIntegrationSettings:
     cpu_limit: float = 0.75
     aws_region: str = "us-east-1"
     localstack_endpoint: str = "http://localhost:4566"
+    offline_evaluation: bool = False
 
 
 PhaseSettings = PlatformIntegrationSettings
@@ -101,5 +102,7 @@ def load_integration_settings(
         cpu_limit=cpu_lim,
         aws_region=str(env.get("AWS_DEFAULT_REGION", "us-east-1")),
         localstack_endpoint=str(env.get("LOCALSTACK_ENDPOINT", "http://localhost:4566")),
+        offline_evaluation=str(env.get("PLATFORM_OFFLINE_EVALUATION", "false")).strip().lower()
+        in ("1", "true", "yes"),
     )
     return _validate(settings)

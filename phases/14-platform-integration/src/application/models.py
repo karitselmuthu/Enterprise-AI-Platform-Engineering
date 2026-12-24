@@ -55,7 +55,6 @@ class PlatformExecuteResponse(BaseModel):
     correlation_id: str
     status: Literal["COMPLETED", "DENIED", "FAILED"]
     reason_code: str
-    final_answer: str
     sanitized_output: str
     workflow_status: str | None = None
     state_version: int = 0

@@ -29,7 +29,6 @@ class CandidateSubmissionRequest(BaseModel):
     model_version: str = Field(..., min_length=1, max_length=64)
     idempotency_key: str = Field(..., min_length=1, max_length=128)
     artifact_payload: dict[str, Any] = Field(default_factory=dict)
-    evaluation_metrics: dict[str, Any] | None = Field(default=None)
     auto_promote: bool = Field(default=False)
     simulate_build_timeout: bool = Field(default=False)
     simulate_storage_unavailable: bool = Field(default=False)
@@ -38,7 +37,9 @@ class CandidateSubmissionRequest(BaseModel):
     simulate_promotion_failure: bool = Field(default=False)
     correlation_id: str | None = Field(default=None, max_length=128)
 
+    # Unknown fields are refused so that nobody can submit their own evaluation scores.
     model_config = ConfigDict(
+        extra="forbid",
         json_schema_extra={
             "example": {
                 "candidate_id": "cand-v1-5-0",
@@ -48,11 +49,7 @@ class CandidateSubmissionRequest(BaseModel):
                 "artifact_payload": {
                     "entrypoint": "sdlc_agent.py",
                     "commit_sha": "abc1234",
-                },
-                "evaluation_metrics": {
-                    "eval_score": 0.88,
-                    "groundedness": 0.91,
-                    "latency_ms": 140.0,
+                    "prompt_template": "Answer from the evidence only: {question}",
                 },
                 "auto_promote": True,
                 "correlation_id": "corr-cand-demo-001",
@@ -94,6 +91,11 @@ class EvaluationReport(BaseModel):
     groundedness: float = 0.0
     reason_code: str
     threshold_checks: dict[str, bool] = Field(default_factory=dict)
+    cases_total: int = 0
+    cases_passed: int = 0
+    failed_cases: dict[str, str] = Field(default_factory=dict)
+    regressed_cases: list[str] = Field(default_factory=list)
+    compared_with: str | None = None
 
 
 class PromotionRecord(BaseModel):

@@ -46,6 +46,7 @@ def _load_phase14_runtime_symbols() -> dict[str, Any]:
 
         return {
             "PlatformRuntime": rt_mod.PlatformRuntime,
+            "PlatformExecuteRequest": rt_mod.PlatformExecuteRequest,
             "load_integration_settings": cfg_mod.load_integration_settings,
         }
     finally:
@@ -67,8 +68,15 @@ def _load_phase14_runtime_symbols() -> dict[str, Any]:
 class PlatformBridge:
     """Lifecycle wrapper giving Phase 15 SDLC stages live access to Phases 01-13 via Phase 14."""
 
-    def __init__(self, default_workload: str = "ai-sdlc-gate-f") -> None:
+    def __init__(
+        self,
+        default_workload: str = "ai-sdlc-gate-f",
+        *,
+        offline_evaluation: bool = False,
+    ) -> None:
         self._default_workload = default_workload
+        self._offline_evaluation = offline_evaluation
+        self._request_type: Any = None
         self._runtime: Any = None
         self._gw_settings: Any = None
         self._issue_jwt: Any = None
@@ -87,9 +95,13 @@ class PlatformBridge:
             return
         symbols = _load_phase14_runtime_symbols()
         settings = symbols["load_integration_settings"](
-            env_overrides={"PLATFORM_DEFAULT_WORKLOAD": self._default_workload}
+            env_overrides={
+                "PLATFORM_DEFAULT_WORKLOAD": self._default_workload,
+                "PLATFORM_OFFLINE_EVALUATION": str(self._offline_evaluation),
+            }
         )
         self._runtime = symbols["PlatformRuntime"](settings=settings)
+        self._request_type = symbols["PlatformExecuteRequest"]
         self._runtime.start()
         self._gw_settings = self._runtime._gw_settings
         self._issue_jwt = self._runtime._issue_jwt
@@ -117,6 +129,11 @@ class PlatformBridge:
         if self._runtime:
             self._runtime.stop()
         self._started = False
+
+    def execute(self, fields: dict[str, Any]) -> Any:
+        """Run one full Phase 14 request, starting the platform on first use."""
+        self.start()
+        return self._runtime.execute(self._request_type(**fields))
 
     def issue_jwt(self, *, tenant_id: str, actor_id: str, role: str) -> str:
         return self._issue_jwt(

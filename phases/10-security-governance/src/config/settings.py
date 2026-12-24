@@ -45,6 +45,9 @@ class SecuritySettings:
     aws_region: str = "us-east-1"
     localstack_endpoint: str = "http://localhost:4566"
     pii_redaction_enabled: bool = True
+    bedrock_guardrail_id: str = ""
+    bedrock_guardrail_version: str = ""
+    audit_log_path: str = ""
     injection_patterns: tuple[str, ...] = (
         "ignore previous instructions",
         "reveal system prompt",
@@ -135,6 +138,10 @@ def _validate(settings: SecuritySettings) -> SecuritySettings:
         raise SecurityConfigError("secret_prefix must start with '/'")
     if settings.backend_mode not in {"memory", "localstack"}:
         raise SecurityConfigError(f"Unsupported backend_mode: {settings.backend_mode}")
+    if bool(settings.bedrock_guardrail_id) != bool(settings.bedrock_guardrail_version):
+        raise SecurityConfigError(
+            "Set both SEC_BEDROCK_GUARDRAIL_ID and SEC_BEDROCK_GUARDRAIL_VERSION, or neither"
+        )
     if not settings.roles:
         raise SecurityConfigError("At least one RBAC role must be configured")
     return settings
@@ -221,6 +228,9 @@ def load_security_settings(
             env.get("SEC_PII_REDACTION_ENABLED", pol_guardrails.get("pii_redaction_enabled")),
             True,
         ),
+        bedrock_guardrail_id=str(env.get("SEC_BEDROCK_GUARDRAIL_ID", "")).strip(),
+        bedrock_guardrail_version=str(env.get("SEC_BEDROCK_GUARDRAIL_VERSION", "")).strip(),
+        audit_log_path=str(env.get("SEC_AUDIT_LOG_PATH", "")).strip(),
         injection_patterns=patterns,
         roles=roles,
     )

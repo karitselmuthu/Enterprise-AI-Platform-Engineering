@@ -2,11 +2,13 @@
 
 import json
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from application.artifacts import ArtifactStore
 from application.contracts import CandidateSubmissionRequest, PromoteCandidateRequest
 from application.evaluation import EvaluationGate
+from application.golden import GoldenCase, GoldenEvaluator
 from application.pipeline import CandidatePipeline
 from application.promotion import PromotionManager
 from application.rollback import RollbackManager
@@ -14,6 +16,15 @@ from application.state import CandidateStateStore
 from handlers.localstack_clients import LocalPlatformAdapter
 
 FIXTURES = Path(__file__).resolve().parents[2] / "fixtures"
+
+
+CASE = GoldenCase("q1", "grounded", False, {"prompt_text": "Hi"}, "COMPLETED", contains=("ok",))
+
+
+def _always_right(_fields: dict) -> SimpleNamespace:
+    return SimpleNamespace(
+        status="COMPLETED", reason_code="DONE", sanitized_output="ok", latency_ms=10.0
+    )
 
 
 def _make_pipeline() -> CandidatePipeline:
@@ -28,6 +39,7 @@ def _make_pipeline() -> CandidatePipeline:
         state_store=store,
         artifacts=artifacts,
         evaluator=evaluator,
+        golden=GoldenEvaluator(execute=_always_right, cases=[CASE]),
         promoter=promoter,
         rollback_mgr=rb,
     )

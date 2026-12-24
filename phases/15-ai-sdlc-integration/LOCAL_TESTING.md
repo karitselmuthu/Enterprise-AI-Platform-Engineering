@@ -6,7 +6,7 @@
 
 1. `GET /health` — Read-only liveness check (`{"status": "healthy", "phase": "15-ai-sdlc-integration"}`).
 2. `GET /ready` — Read-only readiness check verifying Phase `14` bridge mounted all `13` layers.
-3. `POST /sdlc/candidates/submit` — Receives synthetic candidate, builds (`CodeBuild`/mock), stores immutable SHA-256 manifest in `S3`/mock, runs `EvaluationGate`, and optionally promotes (`auto_promote=true`).
+3. `POST /sdlc/candidates/submit` — Receives synthetic candidate, builds (`CodeBuild`/mock), stores immutable SHA-256 manifest in `S3`/mock, runs the golden set and `EvaluationGate`, and optionally promotes (`auto_promote=true`).
 4. `GET /sdlc/candidates/{candidate_id}` — Inspects run state (`submitted -> building -> evaluating -> approved/rejected -> promoted -> rolled_back | failed`), `manifest`, `evaluation_result`, and `evidence_links`.
 5. `POST /sdlc/candidates/promote` — Explicitly promotes an `approved` candidate; returns `409 INVALID_STATE_TRANSITION` if not approved.
 6. `POST /sdlc/candidates/rollback` — **(STATE-MUTATING RECOVERY)** Restores `active_version` to the prior known-good candidate (`422 ROLLBACK_FAILED` if impossible or faulted).
@@ -28,8 +28,7 @@
 | `candidate_id` | `string` (required) | Length `1..64` | Unique per submission (`409` on duplicate) |
 | `prompt_version`, `model_version` | `string` (required) | Length `1..64` | Recorded in immutable `ArtifactManifest` |
 | `idempotency_key` | `string` (required) | Length `1..128` | Unique per request (`409` on duplicate) |
-| `artifact_payload` | `object` | `{}` | Empty payload fails with `MALFORMED_ARTIFACT` |
-| `evaluation_metrics` | `object \| null` | `null` | Needs `eval_score` (`0..1`), `groundedness` (`0..1`), `latency_ms` (`> 0`) |
+| `artifact_payload` | `object` | `{}` | Empty payload fails with `MALFORMED_ARTIFACT`. Optional `prompt_template` must contain `{question}` |
 | `auto_promote` | `boolean` | `false` | If `true` and eval passes, promotes automatically |
 | `simulate_*` flags | `boolean` | `false` | `simulate_build_timeout`, `simulate_storage_unavailable`, `simulate_access_denied`, `simulate_malformed_artifact`, `simulate_promotion_failure` |
 
@@ -40,6 +39,22 @@
 | `eval_score` | `>= 0.70` | `EVAL_THRESHOLD_FAILED` (`EVAL_MALFORMED_RESULT` if invalid/out of range) |
 | `groundedness` | `>= 0.75` | `EVAL_THRESHOLD_FAILED` (`EVAL_MISSING_METRIC` if omitted) |
 | `latency_ms` | `<= 350.0` | `EVAL_THRESHOLD_FAILED` |
+
+### Golden Set (`evals/golden-set.json`)
+
+The platform scores each candidate itself by running these cases through Phases `01`–`13`. Unknown fields, including caller-supplied scores, return HTTP `422`.
+
+- A failed `critical` case blocks promotion (`EVAL_CRITICAL_CASE_FAILED`).
+- A case that the active version passes and the candidate fails blocks promotion (`EVAL_REGRESSION_VS_ACTIVE`).
+- CI runs the same set and compares it with `evals/baseline.json`:
+
+```bash
+uv run python phases/15-ai-sdlc-integration/scripts/run_golden_evals.py
+# After adding cases or fixing a known gap:
+uv run python phases/15-ai-sdlc-integration/scripts/run_golden_evals.py --update-baseline
+```
+
+Only `prompt_template` changes what is tested. `model_version` is recorded but does not switch the model, and local runs use the mock model and hash embeddings.
 
 ## 4. Exact Execution, LocalStack & Verification Commands
 
@@ -61,7 +76,7 @@ curl -sS -X POST http://127.0.0.1:8015/sdlc/candidates/rollback \
   -H "Content-Type: application/json" \
   -d '{"reason":"Canary health alert"}' | jq
 
-# Run smoke test, full 29-test suite, boundary regression, and DevSecOps scan
+# Run smoke test, full test suite, boundary regression, and DevSecOps scan
 ./phases/15-ai-sdlc-integration/scripts/smoke-test.sh
 ./phases/15-ai-sdlc-integration/scripts/validate.sh
 uv run pytest tests/boundary -v

@@ -9,3 +9,7 @@ output "alarm_arn" {
 output "xray_sampling_rule_arn" {
   value = aws_xray_sampling_rule.agentops_sampling.arn
 }
+
+output "telemetry_export_policy_arn" {
+  value = aws_iam_policy.telemetry_export.arn
+}

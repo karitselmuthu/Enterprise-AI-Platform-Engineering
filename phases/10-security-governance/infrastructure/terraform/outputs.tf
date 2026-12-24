@@ -17,3 +17,13 @@ output "audit_log_group_name" {
 output "guardrail_role_arn" {
   value = aws_iam_role.guardrail_service_role.arn
 }
+
+output "bedrock_guardrail_id" {
+  description = "Value for SEC_BEDROCK_GUARDRAIL_ID"
+  value       = one(aws_bedrock_guardrail.platform[*].guardrail_id)
+}
+
+output "bedrock_guardrail_version" {
+  description = "Value for SEC_BEDROCK_GUARDRAIL_VERSION"
+  value       = one(aws_bedrock_guardrail_version.platform[*].version)
+}

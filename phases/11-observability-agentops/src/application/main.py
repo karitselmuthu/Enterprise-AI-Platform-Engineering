@@ -1,6 +1,8 @@
 """FastAPI entrypoint and dependency container for Phase 11 Observability & AgentOps."""
 
 import sys
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -18,6 +20,7 @@ for entry in (
         sys.path.insert(0, entry)
 
 from config.settings import ObservabilitySettings, load_observability_settings  # noqa: E402
+from handlers.aws_exporter import AwsTelemetryExporter  # noqa: E402
 
 from application.evaluator import EvaluationService  # noqa: E402
 from application.router import build_observability_router  # noqa: E402
@@ -36,10 +39,20 @@ class ObservabilityContainer:
 def create_observability_app(settings: ObservabilitySettings | None = None) -> FastAPI:
     """Build configured FastAPI application for 11-observability-agentops."""
     resolved = settings or load_observability_settings()
-    ts = TelemetryService(settings=resolved)
+    exporter = AwsTelemetryExporter.from_settings(resolved)
+    ts = TelemetryService(settings=resolved, exporter=exporter)
     ev = EvaluationService(settings=resolved)
 
+    @asynccontextmanager
+    async def _lifespan(_app: FastAPI) -> AsyncIterator[None]:
+        try:
+            yield
+        finally:
+            if exporter is not None:
+                exporter.close()
+
     app = FastAPI(
+        lifespan=_lifespan,
         title="Phase 11 — Observability, AgentOps, Evaluation & LLMOps",
         version="0.11.0",
         description=(

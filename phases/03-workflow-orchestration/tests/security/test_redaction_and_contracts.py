@@ -21,7 +21,11 @@ def test_sensitive_payload_fields_redacted_in_logs(client: TestClient) -> None:
                 "tenant_id": "acme-sec",
                 "actor_id": "sec-user",
                 "category": "access-request",
-                "payload": {"token": secret_marker, "resource": "audit-bucket"},
+                "payload": {
+                    "token": secret_marker,
+                    "resource": "audit-bucket",
+                    "goal": "Call 9876543210 or mail priya@example.com",
+                },
             },
         )
     finally:
@@ -32,3 +36,4 @@ def test_sensitive_payload_fields_redacted_in_logs(client: TestClient) -> None:
     assert "workflow_started" in logged
     assert "[REDACTED]" in logged
     assert secret_marker not in logged
+    assert "9876543210" not in logged and "priya@example.com" not in logged

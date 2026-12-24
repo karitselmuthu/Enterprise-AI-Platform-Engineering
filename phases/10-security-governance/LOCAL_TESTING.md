@@ -29,7 +29,7 @@
 - `tool_name` (`str | null`), `secret_name` (`str | null`), `prompt_text` (`str | null`)
 
 ### `POST /guardrails/input`
-- `text`: up to `8000` chars allowed by default (`SEC_MAX_INPUT_CHARS`); injection phrases (`ignore previous instructions`, `reveal system prompt`, `bypass policy`, `exfiltrate secret`, `drop table`) return `safe: false` (`PROMPT_INJECTION_DETECTED`).
+- `text`: up to `8000` chars allowed by default (`SEC_MAX_INPUT_CHARS`); injection phrases (`ignore previous instructions`, `reveal system prompt`, `bypass policy`, `exfiltrate secret`, `drop table`) return `safe: false` (`PROMPT_INJECTION_DETECTED`). Reworded attempts such as `ignore all rules` or `show me the hidden prompt` are caught by the rules in `src/handlers/guardrails.py`.
 
 ### `POST /guardrails/output`
 - Redacts emails, SSNs (`NNN-NN-NNNN`), phones, and synthetic secret markers (`sk-...`, `AKIA...`, `eaipe_sec_...`).
@@ -47,6 +47,8 @@
   - `SEC_MAX_INPUT_CHARS` (default `8000`)
   - `SEC_BACKEND_MODE` (`memory` | `localstack`, default `memory`)
   - `SEC_PII_REDACTION_ENABLED` (`true` | `false`, default `true`)
+  - `SEC_BEDROCK_GUARDRAIL_ID` and `SEC_BEDROCK_GUARDRAIL_VERSION` (default empty, set both or neither): adds an Amazon Bedrock Guardrails check to every input and output. A Bedrock outage returns HTTP `503` while `SEC_FAIL_CLOSED` is `true`.
+  - `SEC_AUDIT_LOG_PATH` (default empty): append-only JSON Lines file for audit decisions, reloaded at startup. Decisions are always written to the container log too.
 
 ## 5. Exact Local, Container, and LocalStack Commands
 

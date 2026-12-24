@@ -20,6 +20,7 @@ provider "aws" {
       logs       = var.localstack_endpoint
       cloudwatch = var.localstack_endpoint
       xray       = var.localstack_endpoint
+      iam        = var.localstack_endpoint
     }
   }
 }
@@ -47,6 +48,8 @@ resource "aws_cloudwatch_metric_alarm" "eval_regression_alarm" {
   statistic           = "Sum"
   threshold           = 1
   alarm_description   = "Triggers when AI output quality falls below min_eval_score"
+  alarm_actions       = var.alarm_topic_arns
+  treat_missing_data  = "notBreaching"
 }
 
 resource "aws_xray_sampling_rule" "agentops_sampling" {
@@ -61,4 +64,30 @@ resource "aws_xray_sampling_rule" "agentops_sampling" {
   service_type   = "*"
   service_name   = "eaipe-phase11"
   resource_arn   = "*"
+}
+
+# Attach this to the role that runs the platform when OBS_EXPORT_MODE=aws.
+resource "aws_iam_policy" "telemetry_export" {
+  #checkov:skip=CKV_AWS_290:PutMetricData and PutTraceSegments do not support resource-level permissions
+  #checkov:skip=CKV_AWS_355:PutMetricData and PutTraceSegments do not support resource-level permissions
+  name        = "${var.project_name}-telemetry-export-${var.environment}"
+  description = "Publish platform metrics and traces"
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect   = "Allow"
+        Action   = ["cloudwatch:PutMetricData"]
+        Resource = "*"
+        Condition = {
+          StringEquals = { "cloudwatch:namespace" = "EAIPE/Phase11" }
+        }
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["xray:PutTraceSegments"]
+        Resource = "*"
+      }
+    ]
+  })
 }

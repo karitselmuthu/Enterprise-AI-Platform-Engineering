@@ -61,7 +61,6 @@ with TestClient(create_sdlc_app()) as client:
             "model_version": "balanced-std-v2",
             "idempotency_key": "idem-smoke-1",
             "artifact_payload": {"entrypoint": "sdlc_agent.py", "commit_sha": "smoke01"},
-            "evaluation_metrics": {"eval_score": 0.90, "groundedness": 0.92, "latency_ms": 110.0},
             "auto_promote": True,
             "correlation_id": "corr-cand-smoke-1",
         },

@@ -10,6 +10,8 @@ from application.models import (
     EvaluationResult,
     ExporterToggleRequest,
     PromptVersionRequest,
+    ReviewCase,
+    TraceBatchRequest,
     TraceEventRequest,
     TraceRecord,
 )
@@ -37,6 +39,16 @@ def build_observability_router() -> APIRouter:
         record = container.telemetry_service.record_trace(payload)
         response.headers["X-Correlation-Id"] = record.correlation_id
         return record
+
+    @router.post(
+        "/telemetry/traces/batch",
+        summary="Ingest all trace spans of a request in one call",
+        description="Applies the same redaction and outage buffering as single-span ingestion.",
+    )
+    async def ingest_trace_batch(payload: TraceBatchRequest, request: Request) -> dict[str, int]:
+        service = request.app.state.container.telemetry_service
+        service.record_request(payload.events)
+        return {"accepted": len(payload.events)}
 
     @router.get(
         "/telemetry/traces",
@@ -103,7 +115,8 @@ def build_observability_router() -> APIRouter:
         request: Request,
         response: Response,
     ) -> EvaluationResult:
-        ev = request.app.state.container.evaluation_service
+        container = request.app.state.container
+        ev = container.evaluation_service
         try:
             result = ev.evaluate(payload)
         except UnknownPromptVersionError as exc:
@@ -111,8 +124,22 @@ def build_observability_router() -> APIRouter:
                 status_code=400,
                 detail={"error_code": "UNKNOWN_PROMPT_VERSION", "message": str(exc)},
             ) from exc
+        if container.telemetry_service.exporter is not None:
+            container.telemetry_service.exporter.export_evaluation(result)
         response.headers["X-Correlation-Id"] = result.correlation_id
         return result
+
+    @router.get(
+        "/evaluations/review-queue",
+        response_model=list[ReviewCase],
+        summary="List failed evaluations waiting for human review",
+        description=(
+            "Returns the most recent failed evaluations with personal data masked. Add the useful "
+            "ones, with the correct expected answer, to the Phase 15 golden set."
+        ),
+    )
+    async def review_queue(request: Request) -> list[ReviewCase]:
+        return list(request.app.state.container.evaluation_service.review_queue)
 
     @router.get(
         "/metrics",

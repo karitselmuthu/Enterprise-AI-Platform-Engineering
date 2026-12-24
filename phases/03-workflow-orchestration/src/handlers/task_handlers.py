@@ -1,10 +1,15 @@
 """Simulated workflow step handlers and fault/failover behavior for Phase 03."""
 
+import re
 import time
 from collections.abc import Callable
 from typing import Any
 
+from platform_shared.pii import redact_personal_ids
+
 from handlers.state_store import StoredExecution
+
+_EMAIL_RE = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
 
 
 class TransientTaskError(RuntimeError):
@@ -36,6 +41,9 @@ def redact_sensitive_fields(data: Any, redact_keys: tuple[str, ...]) -> Any:
         }
     if isinstance(data, list):
         return [redact_sensitive_fields(item, redact_keys) for item in data]
+    if isinstance(data, str):
+        masked, _ = redact_personal_ids(data)
+        return _EMAIL_RE.sub("[REDACTED_EMAIL]", masked)
     return data
 
 

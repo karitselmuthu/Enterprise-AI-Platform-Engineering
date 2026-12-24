@@ -51,6 +51,11 @@ class StartAgentRunRequest(BaseModel):
     simulate_tool_timeout: bool = Field(default=False)
     simulate_malformed_tool_output: bool = Field(default=False)
     interrupt_after_step: int | None = Field(default=None, ge=1, le=10)
+    allowed_tools: list[str] | None = Field(
+        default=None,
+        max_length=50,
+        description="Tools the caller's role may use. Null applies no role limit.",
+    )
 
 
 class ApprovalDecisionRequest(BaseModel):

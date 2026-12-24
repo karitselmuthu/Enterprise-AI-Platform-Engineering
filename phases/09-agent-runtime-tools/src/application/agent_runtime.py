@@ -74,6 +74,7 @@ class AgentRuntime:
             simulate_tool_timeout=req.simulate_tool_timeout,
             simulate_malformed_tool_output=req.simulate_malformed_tool_output,
             interrupt_after_step=req.interrupt_after_step,
+            allowed_tools=frozenset(req.allowed_tools) if req.allowed_tools is not None else None,
         )
         self._run_loop(state)
         self._store.save(state)
@@ -231,6 +232,12 @@ class AgentRuntime:
 
             tool_name = action.tool_name or ""
             try:
+                # Checked here, before approval or execution, because the planner picks the
+                # tool only now and it may differ from the one the caller declared.
+                if state.allowed_tools is not None and tool_name not in state.allowed_tools:
+                    raise ToolExecutionError(
+                        "TOOL_NOT_PERMITTED", f"Role may not use tool '{tool_name}'"
+                    )
                 spec, parsed = self._registry.get_and_validate(tool_name, action.args)
             except ToolExecutionError as exc:
                 state.trace.append(

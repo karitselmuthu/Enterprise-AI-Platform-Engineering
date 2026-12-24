@@ -4,8 +4,9 @@ import uuid
 from collections import deque
 
 from config.settings import ObservabilitySettings
+from handlers.redactor import sanitize_text
 
-from application.models import EvaluationRequest, EvaluationResult
+from application.models import EvaluationRequest, EvaluationResult, ReviewCase
 
 
 class UnknownPromptVersionError(KeyError):
@@ -20,6 +21,7 @@ class EvaluationService:
         self.registered_versions: set[str] = set(settings.active_prompt_versions)
         self.results: deque[EvaluationResult] = deque(maxlen=1000)
         self.regression_count = 0
+        self.review_queue: deque[ReviewCase] = deque(maxlen=200)
 
     def register_prompt_version(self, version: str) -> list[str]:
         """Add a prompt version to the active LLMOps registry."""
@@ -68,4 +70,15 @@ class EvaluationService:
             reasons=reasons,
         )
         self.results.append(result)
+        if regression:
+            self.review_queue.append(
+                ReviewCase(
+                    eval_id=result.eval_id,
+                    correlation_id=req.correlation_id,
+                    prompt_version=req.prompt_version,
+                    question=sanitize_text(req.question_text),
+                    answer=sanitize_text(req.answer_text),
+                    reasons=reasons,
+                )
+            )
         return result

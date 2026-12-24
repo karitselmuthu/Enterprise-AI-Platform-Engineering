@@ -50,6 +50,9 @@ jobs:
       - name: Run phase-boundary integration tests
         run: uv run pytest tests/boundary -v
 
+      - name: Run golden evaluation set against the saved baseline
+        run: uv run python phases/15-ai-sdlc-integration/scripts/run_golden_evals.py
+
   devsecops-matrix:
     runs-on: ubuntu-latest
     steps:

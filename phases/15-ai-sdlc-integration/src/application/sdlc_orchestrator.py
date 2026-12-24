@@ -20,6 +20,11 @@ from application.models import (
 from application.triage_service import RegisterTamperedError, TriageService
 
 
+def _elapsed_ms(start_ns: int) -> float:
+    """Return measured milliseconds since start_ns."""
+    return round((time.perf_counter_ns() - start_ns) / 1_000_000.0, 3)
+
+
 class SdlcOrchestrator:
     """Executes Work Intake, Architect, Coder, QA Gate, Release, and SRE feedback."""
 
@@ -86,6 +91,7 @@ class SdlcOrchestrator:
         untrusted_text: str,
         simulate_invalid_jwt: bool = False,
     ) -> tuple[bool, str, str]:
+        start_ns = time.perf_counter_ns()
         clients = self.bridge.clients
         token = (
             "invalid.jwt.token"
@@ -103,7 +109,14 @@ class SdlcOrchestrator:
             },
         )
         if gw.status_code != 200:
-            self._emit_trace(corr_id, "01-api-gateway-ingress", "triage.auth", "DENIED", 1.0, token)
+            self._emit_trace(
+                corr_id,
+                "01-api-gateway-ingress",
+                "triage.auth",
+                "DENIED",
+                _elapsed_ms(start_ns),
+                token,
+            )
             return False, "INGRESS_UNAUTHORIZED", token
 
         sec = clients["10"].post(
@@ -124,12 +137,18 @@ class SdlcOrchestrator:
         sec_body = sec.json()
         if not sec_body["allowed"]:
             self._emit_trace(
-                corr_id, "10-security-governance", "triage.guard", "DENIED", 1.0, token
+                corr_id,
+                "10-security-governance",
+                "triage.guard",
+                "DENIED",
+                _elapsed_ms(start_ns),
+                token,
             )
             return False, sec_body["reason_code"], token
         return True, "OK", token
 
     def run_triage(self, req: SdlcTriageRequest) -> SdlcTriageResponse:
+        start_ns = time.perf_counter_ns()
         corr_id = req.correlation_id or f"corr-gate-f-{uuid.uuid4().hex[:8]}"
         issue_dicts = [i.model_dump() for i in req.issues]
         untrusted = " | ".join(f"{i['id']}:{i['title']}:{i['description']}" for i in issue_dicts)
@@ -153,7 +172,14 @@ class SdlcOrchestrator:
                 expected_register_sha256=req.expected_register_sha256,
             )
         except RegisterTamperedError:
-            self._emit_trace(corr_id, "15-ai-sdlc-integration", "triage.hash", "DENIED", 1.0, token)
+            self._emit_trace(
+                corr_id,
+                "15-ai-sdlc-integration",
+                "triage.hash",
+                "DENIED",
+                _elapsed_ms(start_ns),
+                token,
+            )
             return SdlcTriageResponse(
                 correlation_id=corr_id,
                 status="FAILED",
@@ -177,7 +203,14 @@ class SdlcOrchestrator:
             "/workload/read",
             json={"tenant_id": req.tenant_id, "namespace": "sdlc", "resource_key": corr_id},
         )
-        self._emit_trace(corr_id, "15-ai-sdlc-integration", "triage.prioritize", "OK", 2.0, token)
+        self._emit_trace(
+            corr_id,
+            "15-ai-sdlc-integration",
+            "triage.prioritize",
+            "OK",
+            _elapsed_ms(start_ns),
+            token,
+        )
         return SdlcTriageResponse(
             correlation_id=corr_id,
             status="COMPLETED",
@@ -255,6 +288,7 @@ class SdlcOrchestrator:
             )
             .json()
         )
+        inf_start_ns = time.perf_counter_ns()
         arch_inf = clients["08"].post(
             "/inference/complete",
             json={
@@ -268,7 +302,12 @@ class SdlcOrchestrator:
         )
         if arch_inf.status_code >= 500:
             self._emit_trace(
-                corr_id, "08-model-inference-routing", "architect.inf", "ERROR", 2.0, token
+                corr_id,
+                "08-model-inference-routing",
+                "architect.inf",
+                "ERROR",
+                _elapsed_ms(inf_start_ns),
+                token,
             )
             return self._finish(
                 corr_id,
@@ -319,7 +358,7 @@ class SdlcOrchestrator:
                     "prompt_version": self.settings.prompt_version,
                     "answer_text": clean_summary,
                     "grounded": bool(rag["answered"]),
-                    "latency_ms": 20.0,
+                    "latency_ms": _elapsed_ms(start_ns),
                     "status": "OK",
                 },
             )
@@ -358,7 +397,7 @@ class SdlcOrchestrator:
             "15-ai-sdlc-integration",
             "sdlc.qa",
             "OK" if eval_passed and not budget_blocked else "ERROR",
-            10.0,
+            _elapsed_ms(start_ns),
             token,
             model_id=arch_body["routed_model"],
         )
@@ -473,6 +512,7 @@ class SdlcOrchestrator:
         self, req: SdlcIncidentReviewRequest
     ) -> SdlcIncidentReviewResponse:
         """Emit SRE follow-up event and verify Triage gates it as Needs detail first."""
+        start_ns = time.perf_counter_ns()
         corr_id = req.correlation_id or f"corr-gate-f-sre-{uuid.uuid4().hex[:8]}"
         clients = self.bridge.clients
         pub_sre = clients["05"].post(
@@ -514,7 +554,14 @@ class SdlcOrchestrator:
             actor_id=self.settings.default_actor_id,
             role=self.settings.default_role,
         )
-        self._emit_trace(corr_id, "15-ai-sdlc-integration", "sre.incident_review", "OK", 3.0, token)
+        self._emit_trace(
+            corr_id,
+            "15-ai-sdlc-integration",
+            "sre.incident_review",
+            "OK",
+            _elapsed_ms(start_ns),
+            token,
+        )
 
         return SdlcIncidentReviewResponse(
             correlation_id=corr_id,

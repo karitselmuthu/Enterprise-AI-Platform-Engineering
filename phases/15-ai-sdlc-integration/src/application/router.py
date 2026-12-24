@@ -110,7 +110,7 @@ def build_sdlc_router() -> APIRouter:
         summary="Submit synthetic candidate through build -> S3 artifact -> eval -> promote flow",
         description=(
             "Platform-side Gate F flow (mock/local validation): validates uniqueness, builds "
-            "candidate, stores immutable SHA-256 manifest in S3/mock, checks eval thresholds, "
+            "candidate, stores immutable SHA-256 manifest in S3/mock, runs the golden test set, "
             "and optionally promotes or rolls back."
         ),
     )

@@ -21,6 +21,7 @@ from application.contracts import (
     RollbackRequest,
 )
 from application.evaluation import EvaluationGate
+from application.golden import GoldenEvaluator
 from application.promotion import PromotionManager
 from application.rollback import RollbackManager
 from application.state import CandidateStateStore
@@ -36,6 +37,7 @@ class CandidatePipeline:
         state_store: CandidateStateStore,
         artifacts: ArtifactStore,
         evaluator: EvaluationGate,
+        golden: GoldenEvaluator,
         promoter: PromotionManager,
         rollback_mgr: RollbackManager,
     ) -> None:
@@ -43,6 +45,7 @@ class CandidatePipeline:
         self.state_store = state_store
         self.artifacts = artifacts
         self.evaluator = evaluator
+        self.golden = golden
         self.promoter = promoter
         self.rollback_mgr = rollback_mgr
         self._records: dict[str, CandidateRunRecord] = {}
@@ -109,7 +112,13 @@ class CandidatePipeline:
 
         # Step 5: Evaluate candidate against explicit thresholds
         self.state_store.transition(run_id, "evaluating", reason_code="EVAL_STARTED")
-        eval_report: EvaluationReport = self.evaluator.evaluate(req.evaluation_metrics)
+        # The platform measures the candidate itself; callers cannot supply scores.
+        eval_report: EvaluationReport = self.golden.evaluate(
+            gate=self.evaluator,
+            version_tag=f"{req.candidate_id}@{req.prompt_version}",
+            active_version=self.promoter.active_version,
+            prompt_template=req.artifact_payload.get("prompt_template"),
+        )
         if not eval_report.passed:
             self.state_store.transition(run_id, "rejected", reason_code=eval_report.reason_code)
             self.adapter.emit_log(

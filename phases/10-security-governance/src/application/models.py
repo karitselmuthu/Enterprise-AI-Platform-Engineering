@@ -46,6 +46,7 @@ class PolicyDecision(BaseModel):
     role: str
     action: str
     redacted_fields: list[str] = Field(default_factory=list)
+    allowed_tools: list[str] = Field(default_factory=list)
     correlation_id: str = ""
     latency_ms: float = 0.0
 

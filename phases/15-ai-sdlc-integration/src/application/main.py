@@ -26,6 +26,7 @@ from handlers.platform_bridge import PlatformBridge  # noqa: E402
 
 from application.artifacts import ArtifactStore  # noqa: E402
 from application.evaluation import EvaluationGate  # noqa: E402
+from application.golden import GoldenEvaluator, load_golden_cases  # noqa: E402
 from application.pipeline import CandidatePipeline  # noqa: E402
 from application.promotion import PromotionManager  # noqa: E402
 from application.rollback import RollbackManager  # noqa: E402
@@ -55,6 +56,11 @@ def create_sdlc_app(settings: AiSdlcSettings | None = None) -> FastAPI:
     state_store = CandidateStateStore()
     artifacts = ArtifactStore(adapter=adapter)
     evaluator = EvaluationGate(min_eval_score=resolved.min_eval_score)
+    # A separate platform instance keeps test traffic out of live state, budgets, and metrics.
+    golden_bridge = PlatformBridge(
+        default_workload=f"{resolved.default_workload}-golden", offline_evaluation=True
+    )
+    golden = GoldenEvaluator(execute=golden_bridge.execute, cases=load_golden_cases())
     rollback_mgr = RollbackManager()
     promoter = PromotionManager(state_store=state_store, rollback_manager=rollback_mgr)
     pipeline = CandidatePipeline(
@@ -62,6 +68,7 @@ def create_sdlc_app(settings: AiSdlcSettings | None = None) -> FastAPI:
         state_store=state_store,
         artifacts=artifacts,
         evaluator=evaluator,
+        golden=golden,
         promoter=promoter,
         rollback_mgr=rollback_mgr,
     )
@@ -74,6 +81,7 @@ def create_sdlc_app(settings: AiSdlcSettings | None = None) -> FastAPI:
             yield
         finally:
             orchestrator.stop()
+            golden_bridge.stop()
 
     app = FastAPI(
         title="Phase 15 — AI SDLC Application Integration (Gate F)",

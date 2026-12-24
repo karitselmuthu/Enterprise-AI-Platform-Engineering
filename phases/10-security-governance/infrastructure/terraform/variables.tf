@@ -32,3 +32,9 @@ variable "localstack_endpoint" {
   type    = string
   default = "http://localhost:4566"
 }
+
+variable "enable_bedrock_guardrail" {
+  type        = bool
+  default     = false
+  description = "Create the Bedrock guardrail. Needs a real AWS account."
+}

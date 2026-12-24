@@ -1,8 +1,10 @@
 """Composes Phases 01-13 in-process to run unified Gate E workflows without logic duplication."""
 
+import os
 import tempfile
 import time
 import uuid
+from collections.abc import Callable
 from contextlib import ExitStack
 from pathlib import Path
 from typing import Any
@@ -16,6 +18,48 @@ from application.models import (
     PlatformExecuteResponse,
     PlatformStatusResponse,
 )
+
+
+class StepTimer:
+    """Measures each platform step of one request so real latencies reach telemetry."""
+
+    def __init__(self) -> None:
+        self.start_ns = time.perf_counter_ns()
+        self.steps: list[dict[str, Any]] = []
+
+    def elapsed_ms(self) -> float:
+        """Return milliseconds since the request started."""
+        return round((time.perf_counter_ns() - self.start_ns) / 1_000_000.0, 3)
+
+    def call(self, layer: str, operation: str, request: Callable[[], Any]) -> Any:
+        """Run one step, record its duration and status, and return its response."""
+        began_ns = time.perf_counter_ns()
+        status = "ERROR"
+        try:
+            response = request()
+            if response.status_code < 400:
+                status = "OK"
+            elif response.status_code in {401, 403}:
+                status = "DENIED"
+            return response
+        finally:
+            self.steps.append(
+                {
+                    "layer": layer,
+                    "operation": operation,
+                    "status": status,
+                    "start_offset_ms": round((began_ns - self.start_ns) / 1_000_000.0, 3),
+                    "latency_ms": round((time.perf_counter_ns() - began_ns) / 1_000_000.0, 3),
+                    "model_id": None,
+                }
+            )
+
+    def mark_last(self, *, status: str | None = None, model_id: str | None = None) -> None:
+        """Correct the last step when its outcome is only known from the response body."""
+        if status is not None:
+            self.steps[-1]["status"] = status
+        if model_id is not None:
+            self.steps[-1]["model_id"] = model_id
 
 
 class PlatformRuntime:
@@ -133,6 +177,12 @@ class PlatformRuntime:
             }
         )
 
+        # Offline evaluation runs must not reach production dashboards or the audit file.
+        layer_env = dict(os.environ)
+        if self.settings.offline_evaluation:
+            layer_env["OBS_EXPORT_MODE"] = "off"
+            layer_env["SEC_AUDIT_LOG_PATH"] = ""
+
         apps: dict[str, Any] = {
             "01": p01["create_app"](settings=self._gw_settings),
             "02": p02["create_runtime_app"](
@@ -152,8 +202,12 @@ class PlatformRuntime:
             "07": p07["create_rag_app"](settings=p07["load_rag_settings"]()),
             "08": p08["create_inference_app"](settings=p08["load_inference_settings"]()),
             "09": p09["create_agent_app"](settings=p09["load_agent_settings"]()),
-            "10": p10["create_security_app"](settings=p10["load_security_settings"]()),
-            "11": p11["create_observability_app"](settings=p11["load_observability_settings"]()),
+            "10": p10["create_security_app"](
+                settings=p10["load_security_settings"](env_overrides=layer_env)
+            ),
+            "11": p11["create_observability_app"](
+                settings=p11["load_observability_settings"](env_overrides=layer_env)
+            ),
             "12": p12["create_reliability_app"](settings=p12["load_reliability_settings"]()),
             "13": p13["create_finops_app"](settings=p13["load_finops_settings"]()),
         }
@@ -262,7 +316,7 @@ class PlatformRuntime:
 
     def execute(self, req: PlatformExecuteRequest) -> PlatformExecuteResponse:
         """Execute a complete Gate E request across all 13 layers."""
-        start_ns = time.perf_counter_ns()
+        timer = StepTimer()
         corr_id = req.correlation_id or f"corr-gate-e-{uuid.uuid4().hex[:8]}"
         executed: list[str] = []
 
@@ -278,78 +332,66 @@ class PlatformRuntime:
                 scopes=["requests:submit", "requests:validate"],
             )
         )
-        gw = self.clients["01"].post(
-            "/api/v1/requests/validate",
-            headers={"Authorization": f"Bearer {token}", "X-Correlation-ID": corr_id},
-            json={
-                "tenant_id": req.tenant_id,
-                "actor_id": req.actor_id,
-                "category": "knowledge-query",
-                "payload": {"query": req.document_query},
-            },
+        gw = timer.call(
+            "01-api-gateway-ingress",
+            "validate",
+            lambda: self.clients["01"].post(
+                "/api/v1/requests/validate",
+                headers={"Authorization": f"Bearer {token}", "X-Correlation-ID": corr_id},
+                json={
+                    "tenant_id": req.tenant_id,
+                    "actor_id": req.actor_id,
+                    "category": "knowledge-query",
+                    "payload": {"query": req.document_query},
+                },
+            ),
         )
         executed.append("01")
         if gw.status_code != 200:
-            self._emit_trace(corr_id, "01-api-gateway-ingress", "validate", "DENIED", 1.0, token)
+            timer.mark_last(status="DENIED")
             return self._finish(
                 corr_id,
-                start_ns,
+                timer,
+                token,
                 status="DENIED",
                 reason_code="INGRESS_UNAUTHORIZED",
                 layers=executed,
             )
 
-        # 2. Phase 10 Security & Input Guardrail Check
-        sec = self.clients["10"].post(
-            "/policies/evaluate",
-            json={
-                "tenant_id": req.tenant_id,
-                "actor_id": req.actor_id,
-                "role": req.role,
-                "action": "invoke_tool",
-                "tool_name": req.tool_name,
-                "data_classification": req.data_classification,
-                "prompt_text": req.prompt_text,
-                "correlation_id": corr_id,
-            },
-        )
+        # 2. Phase 10 Security & Input Guardrail Check on every untrusted text field
+        blocked, allowed_tools = self._screen_request(req, corr_id, timer)
         executed.append("10")
-        if sec.status_code >= 500:
+        if blocked is not None:
+            status, reason_code = blocked
             return self._finish(
                 corr_id,
-                start_ns,
-                status="FAILED",
-                reason_code="POLICY_ENGINE_UNAVAILABLE",
-                layers=executed,
-            )
-        sec_body = sec.json()
-        if not sec_body["allowed"]:
-            self._emit_trace(
-                corr_id, "10-security-governance", "policies.evaluate", "DENIED", 1.0, token
-            )
-            return self._finish(
-                corr_id,
-                start_ns,
-                status="DENIED",
-                reason_code=sec_body["reason_code"],
+                timer,
+                token,
+                status=status,
+                reason_code=reason_code,
                 layers=executed,
             )
 
         # 3. Phase 03 Workflow + Phase 02 Compute Runtime
-        rt = self.clients["02"].post(
-            "/tasks/execute",
-            json={
-                "task_id": f"task-{corr_id}",
-                "tenant_id": req.tenant_id,
-                "actor_id": req.actor_id,
-                "category": "knowledge-query",
-                "payload": {"goal": req.goal},
-            },
+        rt = timer.call(
+            "02-compute-runtime",
+            "tasks.execute",
+            lambda: self.clients["02"].post(
+                "/tasks/execute",
+                json={
+                    "task_id": f"task-{corr_id}",
+                    "tenant_id": req.tenant_id,
+                    "actor_id": req.actor_id,
+                    "category": "knowledge-query",
+                    "payload": {"goal": req.goal},
+                },
+            ),
         )
         assert rt.status_code == 200, rt.text
-        wf = (
-            self.clients["03"]
-            .post(
+        wf = timer.call(
+            "03-workflow-orchestration",
+            "executions.start",
+            lambda: self.clients["03"].post(
                 "/executions",
                 json={
                     "tenant_id": req.tenant_id,
@@ -358,42 +400,62 @@ class PlatformRuntime:
                     "payload": {"goal": req.goal},
                     "idempotency_key": f"wf-{corr_id}",
                 },
-            )
-            .json()
-        )
+            ),
+        ).json()
         executed.extend(["03", "02"])
 
         # 4. Phase 04 State, Phase 05 Idempotent Event & Phase 06 Cache Read-Through
-        st = self.clients["04"].put(
-            f"/state/{req.tenant_id}/gate-e-last",
-            headers={"X-Tenant-ID": req.tenant_id},
-            json={
-                "data": {"correlation_id": corr_id, "goal": req.goal},
-                "expected_version": self._state_version,
-            },
+        st = timer.call(
+            "04-state-agent-memory",
+            "state.put",
+            lambda: self.clients["04"].put(
+                f"/state/{req.tenant_id}/gate-e-last",
+                headers={"X-Tenant-ID": req.tenant_id},
+                json={
+                    "data": {"correlation_id": corr_id, "goal": req.goal},
+                    "expected_version": self._state_version,
+                },
+            ),
         )
         assert st.status_code == 200
         self._state_version = st.json()["version"]
 
-        self.clients["05"].post(
-            "/messages/publish",
-            json={
-                "tenant_id": req.tenant_id,
-                "event_type": "gate-e.executed",
-                "idempotency_key": f"msg-{corr_id}",
-                "payload": {"corr_id": corr_id},
-            },
+        timer.call(
+            "05-messaging-events",
+            "messages.publish",
+            lambda: self.clients["05"].post(
+                "/messages/publish",
+                json={
+                    "tenant_id": req.tenant_id,
+                    "event_type": "gate-e.executed",
+                    "idempotency_key": f"msg-{corr_id}",
+                    "payload": {"corr_id": corr_id},
+                },
+            ),
         )
-        self.clients["05"].post("/messages/consume", json={"max_messages": 1})
+        timer.call(
+            "05-messaging-events",
+            "messages.consume",
+            lambda: self.clients["05"].post("/messages/consume", json={"max_messages": 1}),
+        )
         cache_key = {"tenant_id": req.tenant_id, "namespace": "gate-e", "resource_key": corr_id}
-        self.clients["06"].post("/workload/read", json=cache_key)
-        second_read = self.clients["06"].post("/workload/read", json=cache_key).json()
+        timer.call(
+            "06-caching-performance",
+            "cache.fill",
+            lambda: self.clients["06"].post("/workload/read", json=cache_key),
+        )
+        second_read = timer.call(
+            "06-caching-performance",
+            "cache.read",
+            lambda: self.clients["06"].post("/workload/read", json=cache_key),
+        ).json()
         executed.extend(["04", "05", "06"])
 
         # 5. Phase 07 RAG -> Phase 08 Inference -> Phase 09 Agent Runtime
-        rag = (
-            self.clients["07"]
-            .post(
+        rag = timer.call(
+            "07-data-ingestion-rag",
+            "rag.retrieve",
+            lambda: self.clients["07"].post(
                 "/rag/retrieve",
                 json={
                     "tenant_id": req.tenant_id,
@@ -401,28 +463,29 @@ class PlatformRuntime:
                     "top_k": 2,
                     "min_similarity": 0.1,
                 },
-            )
-            .json()
-        )
-        inf = self.clients["08"].post(
-            "/inference/complete",
-            json={
-                "tenant_id": req.tenant_id,
-                "task_class": "rag-qa",
-                "prompt": req.prompt_text,
-                "context_chunks": [rag["context_text"]] if rag["answered"] else [],
-                "citations": rag.get("citations", []),
-                "allow_fallback": True,
-            },
+            ),
+        ).json()
+        inf = timer.call(
+            "08-model-inference-routing",
+            "inference.complete",
+            lambda: self.clients["08"].post(
+                "/inference/complete",
+                json={
+                    "tenant_id": req.tenant_id,
+                    "task_class": "rag-qa",
+                    "prompt": req.prompt_text,
+                    "context_chunks": [rag["context_text"]] if rag["answered"] else [],
+                    "citations": rag.get("citations", []),
+                    "allow_fallback": True,
+                },
+            ),
         )
         executed.extend(["07", "08"])
         if inf.status_code >= 500:
-            self._emit_trace(
-                corr_id, "08-model-inference-routing", "inference.complete", "ERROR", 2.0, token
-            )
             return self._finish(
                 corr_id,
-                start_ns,
+                timer,
+                token,
                 status="FAILED",
                 reason_code=inf.json().get("error_code", "PROVIDER_UNAVAILABLE"),
                 workflow_status=wf["status"],
@@ -431,89 +494,129 @@ class PlatformRuntime:
                 layers=executed,
             )
         inf_body = inf.json()
+        timer.mark_last(model_id=inf_body["routed_model"])
 
-        ag = (
-            self.clients["09"]
-            .post(
+        ag = timer.call(
+            "09-agent-runtime-tools",
+            "agent.run",
+            lambda: self.clients["09"].post(
                 "/agent/runs",
-                json={"tenant_id": req.tenant_id, "goal": req.goal},
+                json={
+                    "tenant_id": req.tenant_id,
+                    "goal": req.goal,
+                    "allowed_tools": allowed_tools,
+                },
                 headers={"X-Correlation-Id": corr_id},
-            )
-            .json()
-        )
+            ),
+        ).json()
         executed.append("09")
+        if ag["error_code"] == "TOOL_NOT_PERMITTED":
+            timer.mark_last(status="DENIED")
+            return self._finish(
+                corr_id,
+                timer,
+                token,
+                status="DENIED",
+                reason_code="TOOL_NOT_PERMITTED",
+                workflow_status=wf["status"],
+                state_version=self._state_version,
+                cache_hit=second_read["cache_hit"],
+                routed_model=inf_body["routed_model"],
+                layers=executed,
+            )
 
-        # 6. Phase 10 Egress Output Sanitization
+        # 6. Phase 10 Egress Output Sanitization. The raw answer must never leave this method.
         raw_answer = f"{inf_body['output_text']} | {ag['final_answer']} | notify oncall@acme.com"
-        san = (
-            self.clients["10"]
-            .post("/guardrails/output", json={"text": raw_answer, "correlation_id": corr_id})
-            .json()
+        san = timer.call(
+            "10-security-governance",
+            "guardrails.output",
+            lambda: self.clients["10"].post(
+                "/guardrails/output", json={"text": raw_answer, "correlation_id": corr_id}
+            ),
         )
-        clean_answer = san["sanitized_text"]
+        if san.status_code != 200:
+            return self._finish(
+                corr_id,
+                timer,
+                token,
+                status="FAILED",
+                reason_code="OUTPUT_GUARDRAIL_UNAVAILABLE",
+                layers=executed,
+            )
+        if not san.json()["safe"]:
+            timer.mark_last(status="DENIED")
+            return self._finish(
+                corr_id,
+                timer,
+                token,
+                status="DENIED",
+                reason_code="OUTPUT_GUARDRAIL_BLOCKED",
+                layers=executed,
+            )
+        clean_answer = san.json()["sanitized_text"]
 
-        # 7. Phase 11 Correlated Telemetry & Quality Evaluation
-        self._emit_trace(
-            corr_id,
-            "14-platform-integration",
-            "platform.execute",
-            "OK",
-            12.0,
-            token,
-            model_id=inf_body["routed_model"],
-        )
-        ev = (
-            self.clients["11"]
-            .post(
+        # 7. Phase 11 Quality Evaluation using the measured request latency
+        ev = timer.call(
+            "11-observability-agentops",
+            "evaluations.run",
+            lambda: self.clients["11"].post(
                 "/evaluations/run",
                 json={
                     "correlation_id": corr_id,
                     "prompt_version": self.settings.prompt_version,
                     "answer_text": clean_answer,
+                    "question_text": req.prompt_text,
                     "grounded": bool(rag["answered"]),
-                    "latency_ms": 25.0,
+                    "latency_ms": timer.elapsed_ms(),
                     "status": "OK",
                 },
-            )
-            .json()
-        )
+            ),
+        ).json()
         executed.append("11")
 
         # 8. Phase 12 DR Snapshot & Route Check
-        self.clients["12"].post(
-            "/dr/snapshots",
-            json={
-                "workload_id": self.settings.default_workload,
-                "state": {"version": self._state_version, "corr_id": corr_id},
-            },
+        timer.call(
+            "12-reliability-disaster-recovery",
+            "dr.snapshot",
+            lambda: self.clients["12"].post(
+                "/dr/snapshots",
+                json={
+                    "workload_id": self.settings.default_workload,
+                    "state": {"version": self._state_version, "corr_id": corr_id},
+                },
+            ),
         )
         dr = self.clients["12"].get("/dr/status").json()
         executed.append("12")
 
         # 9. Phase 13 FinOps Attribution
         usage = inf_body["usage"]
-        fin = self.clients["13"].post(
-            "/finops/usage",
-            json={
-                "correlation_id": corr_id,
-                "tenant_id": req.tenant_id,
-                "workload": self.settings.default_workload,
-                "environment": self.settings.environment,
-                "model_id": inf_body["routed_model"],
-                "input_tokens": usage["prompt_tokens"],
-                "output_tokens": usage["completion_tokens"],
-                "compute_seconds": 0.5 * max(1, ag["tool_calls_executed"]),
-            },
+        fin = timer.call(
+            "13-finops",
+            "finops.usage",
+            lambda: self.clients["13"].post(
+                "/finops/usage",
+                json={
+                    "correlation_id": corr_id,
+                    "tenant_id": req.tenant_id,
+                    "workload": self.settings.default_workload,
+                    "environment": self.settings.environment,
+                    "model_id": inf_body["routed_model"],
+                    "input_tokens": usage["prompt_tokens"],
+                    "output_tokens": usage["completion_tokens"],
+                    "compute_seconds": 0.5 * max(1, ag["tool_calls_executed"]),
+                },
+            ),
         )
         executed.append("13")
         cost_usd = fin.json()["total_cost_usd"] if fin.status_code == 200 else 0.0
 
         return self._finish(
             corr_id,
-            start_ns,
+            timer,
+            token,
             status="COMPLETED",
             reason_code="GATE_E_COMPLETED",
-            final_answer=raw_answer,
             sanitized_output=clean_answer,
             workflow_status=wf["status"],
             state_version=self._state_version,
@@ -526,40 +629,84 @@ class PlatformRuntime:
             layers=executed,
         )
 
-    def _emit_trace(
+    def _screen_request(
+        self, req: PlatformExecuteRequest, corr_id: str, timer: StepTimer
+    ) -> tuple[tuple[str, str] | None, list[str]]:
+        """Return (status, reason) when blocked, plus the tools this role may use."""
+        sec = timer.call(
+            "10-security-governance",
+            "policies.evaluate",
+            lambda: self.clients["10"].post(
+                "/policies/evaluate",
+                json={
+                    "tenant_id": req.tenant_id,
+                    "actor_id": req.actor_id,
+                    "role": req.role,
+                    "action": "invoke_tool",
+                    "tool_name": req.tool_name,
+                    "data_classification": req.data_classification,
+                    "prompt_text": req.prompt_text,
+                    "correlation_id": corr_id,
+                },
+            ),
+        )
+        if sec.status_code != 200:
+            return ("FAILED", "POLICY_ENGINE_UNAVAILABLE"), []
+        if not sec.json()["allowed"]:
+            timer.mark_last(status="DENIED")
+            return ("DENIED", sec.json()["reason_code"]), []
+
+        # The policy call above covers prompt_text; the agent and RAG inputs are checked here.
+        for field, text in (("goal", req.goal), ("document_query", req.document_query)):
+            check = timer.call(
+                "10-security-governance",
+                f"guardrails.input.{field}",
+                lambda text=text: self.clients["10"].post(
+                    "/guardrails/input", json={"text": text, "correlation_id": corr_id}
+                ),
+            )
+            if check.status_code != 200:
+                return ("FAILED", "POLICY_ENGINE_UNAVAILABLE"), []
+            if not check.json()["safe"]:
+                timer.mark_last(status="DENIED")
+                return ("DENIED", check.json()["reason_code"]), []
+        return None, sec.json()["allowed_tools"]
+
+    def _emit_traces(self, corr_id: str, timer: StepTimer, token: str, *, status: str) -> None:
+        """Send one entry for the whole request and one for each measured step."""
+        overall = {"COMPLETED": "OK", "DENIED": "DENIED"}.get(status, "ERROR")
+        request_step = {
+            "layer": "14-platform-integration",
+            "operation": "platform.execute",
+            "status": overall,
+            "start_offset_ms": 0.0,
+            "latency_ms": timer.elapsed_ms(),
+            "model_id": next((s["model_id"] for s in timer.steps if s["model_id"]), None),
+        }
+        events = [
+            {
+                **step,
+                "correlation_id": corr_id,
+                "prompt_version": self.settings.prompt_version,
+                "attributes": {
+                    "authorization": f"Bearer {token}",
+                    "step_index": index,
+                    "parent_operation": "platform.execute" if index else None,
+                },
+            }
+            for index, step in enumerate([request_step, *timer.steps])
+        ]
+        self.clients["11"].post("/telemetry/traces/batch", json={"events": events})
+
+    def _finish(
         self,
         corr_id: str,
-        layer: str,
-        operation: str,
-        status: str,
-        latency_ms: float,
+        timer: StepTimer,
         token: str,
-        *,
-        model_id: str | None = None,
-    ) -> None:
-        self.clients["11"].post(
-            "/telemetry/traces",
-            json={
-                "correlation_id": corr_id,
-                "layer": layer,
-                "operation": operation,
-                "status": status,
-                "latency_ms": latency_ms,
-                "prompt_version": self.settings.prompt_version,
-                "model_id": model_id,
-                "attributes": {"authorization": f"Bearer {token}"},
-            },
-        )
-
-    @staticmethod
-    def _finish(
-        corr_id: str,
-        start_ns: int,
         *,
         status: Any,
         reason_code: str,
         layers: list[str],
-        final_answer: str = "",
         sanitized_output: str = "",
         workflow_status: str | None = None,
         state_version: int = 0,
@@ -570,12 +717,12 @@ class PlatformRuntime:
         dr_region: str = "us-east-1",
         total_cost_usd: float = 0.0,
     ) -> PlatformExecuteResponse:
-        elapsed = round((time.perf_counter_ns() - start_ns) / 1_000_000.0, 3)
+        elapsed = timer.elapsed_ms()
+        self._emit_traces(corr_id, timer, token, status=status)
         return PlatformExecuteResponse(
             correlation_id=corr_id,
             status=status,
             reason_code=reason_code,
-            final_answer=final_answer,
             sanitized_output=sanitized_output,
             workflow_status=workflow_status,
             state_version=state_version,
