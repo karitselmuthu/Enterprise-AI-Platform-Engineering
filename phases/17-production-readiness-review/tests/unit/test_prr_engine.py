@@ -20,7 +20,10 @@ def test_inventory_and_default_risks_cover_phases_01_to_16(prr_client: TestClien
 
     risks = prr_client.get("/prr/risks").json()
     ids = {r["risk_id"] for r in risks}
-    assert {"PRR-01", "PRR-02", "PRR-03"}.issubset(ids)
+    assert {"PRR-01", "PRR-02", "PRR-03", "PRR-04", "PRR-05"}.issubset(ids)
+    by_id = {r["risk_id"]: r for r in risks}
+    assert by_id["PRR-04"]["status"] == "MITIGATED"
+    assert by_id["PRR-05"]["status"] == "OPEN"
 
     sandbox_req = json.loads((FIXTURES / "valid" / "prr-sandbox.json").read_text("utf-8"))
     report = prr_client.post("/prr/evaluate", json=sandbox_req).json()

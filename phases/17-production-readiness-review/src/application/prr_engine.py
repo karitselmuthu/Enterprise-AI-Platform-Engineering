@@ -83,6 +83,34 @@ def _default_risks() -> list[RiskItem]:
             ),
             blocks_production=False,
         ),
+        RiskItem(
+            risk_id="PRR-04",
+            title="Indirect prompt injection from retrieved RAG documents",
+            severity="HIGH",
+            status="MITIGATED",
+            category="security",
+            owner="security-governance-lead",
+            mitigation=(
+                "Phase 14 screens retrieved Phase 07 passages via Phase 10 /guardrails/input "
+                "before Phase 08 inference, blocking injected instructions; standalone Phase 07 "
+                "retrieval still assumes upstream caller/Phase 10 screening."
+            ),
+            blocks_production=False,
+        ),
+        RiskItem(
+            risk_id="PRR-05",
+            title="Phase 15 golden set runs against mock inference and hash embeddings in CI",
+            severity="MEDIUM",
+            status="OPEN",
+            category="integration",
+            owner="ai-platform-lead",
+            mitigation=(
+                "evals/golden-set.json validates platform routing, safety, and PII masking end "
+                "to end in CI, but uses Phase 08 mock completions and Phase 07 hash embeddings "
+                "rather than live Bedrock models or a live AWS OpenSearch domain."
+            ),
+            blocks_production=True,
+        ),
     ]
 
 
@@ -156,21 +184,20 @@ class ProductionReadinessEngine:
             requested_budget_usd=req.monthly_budget_usd
         )
         cleanup_ok = req.confirm_sandbox_cleanup and not self.adapter.fault_unclean_sandbox
-
-        pillars = self._build_pillars(req, inv, budget_info, cleanup_ok)
-        overall_score = round(sum(p.score for p in pillars) / len(pillars), 2)
-
-        blocking_reasons = self._compute_blocking_reasons(req, pillars, cleanup_ok, overall_score)
         open_risks = list(self.risks.values())
         unwaived_blocking_risks = [
             r for r in open_risks if r.blocks_production and r.status in {"OPEN", "DEFERRED"}
         ]
-        prod_blocker = "Multi-region DNS/FIS & live Ollama deferrals unmitigated for production"
-        if req.target_environment == "production" and (
-            unwaived_blocking_risks or req.require_multi_region_dr
-        ):
-            if prod_blocker not in blocking_reasons:
-                blocking_reasons.append(prod_blocker)
+
+        pillars = self._build_pillars(req, inv, budget_info, cleanup_ok, open_risks)
+        overall_score = round(sum(p.score for p in pillars) / len(pillars), 2)
+
+        blocking_reasons = self._compute_blocking_reasons(req, pillars, cleanup_ok, overall_score)
+        if req.target_environment == "production" and unwaived_blocking_risks:
+            for risk in unwaived_blocking_risks:
+                reason = f"{risk.risk_id} ({risk.status}): {risk.title}"
+                if reason not in blocking_reasons:
+                    blocking_reasons.append(reason)
 
         if blocking_reasons:
             verdict: Verdict = "BLOCKED"
@@ -217,7 +244,11 @@ class ProductionReadinessEngine:
         inv: PlatformInventorySummary,
         budget_info: dict[str, object],
         cleanup_ok: bool,
+        open_risks: list[RiskItem],
     ) -> list[PillarCheck]:
+        unmitigated_blockers = [
+            r for r in open_risks if r.blocks_production and r.status in {"OPEN", "DEFERRED"}
+        ]
         arch_ok = inv.phases_checked >= 16 and inv.complete_assessments >= 16
         arch_gaps = [] if arch_ok else [f"Incomplete assessments: {inv.complete_assessments}/16"]
         arch = PillarCheck(
@@ -243,15 +274,15 @@ class ProductionReadinessEngine:
             gaps=sec_gaps,
         )
 
-        dr_ok = not req.require_multi_region_dr and inv.runbooks_present >= 16
-        dr_gaps = (
-            [
-                "PRR-01 open: submit Anthropic Bedrock use-case form & verify Bedrock Claude "
-                "triage (Ollama is local development only)"
-            ]
-            if req.require_multi_region_dr or req.target_environment == "production"
+        dr_blockers = (
+            [r for r in unmitigated_blockers if r.category == "reliability_dr"]
+            if (req.require_multi_region_dr or req.target_environment == "production")
             else []
         )
+        dr_ok = inv.runbooks_present >= 16 and not dr_blockers
+        dr_gaps = [f"{r.risk_id} ({r.status}): {r.title}" for r in dr_blockers]
+        if inv.runbooks_present < 16:
+            dr_gaps.append(f"Missing recovery runbooks: {inv.runbooks_present}/16")
         dr = PillarCheck(
             pillar="Reliability & Resilience",
             passed=dr_ok,

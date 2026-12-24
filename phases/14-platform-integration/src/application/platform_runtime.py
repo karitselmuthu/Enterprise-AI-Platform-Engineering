@@ -465,6 +465,21 @@ class PlatformRuntime:
                 },
             ),
         ).json()
+        rag_blocked = self._screen_retrieved_context(rag, corr_id, timer)
+        executed.append("07")
+        if rag_blocked is not None:
+            status, reason_code = rag_blocked
+            return self._finish(
+                corr_id,
+                timer,
+                token,
+                status=status,
+                reason_code=reason_code,
+                workflow_status=wf["status"],
+                state_version=self._state_version,
+                cache_hit=second_read["cache_hit"],
+                layers=executed,
+            )
         inf = timer.call(
             "08-model-inference-routing",
             "inference.complete",
@@ -480,7 +495,7 @@ class PlatformRuntime:
                 },
             ),
         )
-        executed.extend(["07", "08"])
+        executed.append("08")
         if inf.status_code >= 500:
             return self._finish(
                 corr_id,
@@ -671,6 +686,30 @@ class PlatformRuntime:
                 timer.mark_last(status="DENIED")
                 return ("DENIED", check.json()["reason_code"]), []
         return None, sec.json()["allowed_tools"]
+
+    def _screen_retrieved_context(
+        self, rag: dict[str, Any], corr_id: str, timer: StepTimer
+    ) -> tuple[str, str] | None:
+        """Screen retrieved RAG passages through Phase 10 before passing them to the model."""
+        if not rag.get("answered"):
+            return None
+        chunks = [str(h["excerpt"]) for h in rag.get("hits", []) if h.get("excerpt")]
+        if not chunks and rag.get("context_text"):
+            chunks = [str(rag["context_text"])]
+        for idx, chunk in enumerate(chunks):
+            check = timer.call(
+                "10-security-governance",
+                f"guardrails.input.document_{idx}",
+                lambda text=chunk: self.clients["10"].post(
+                    "/guardrails/input", json={"text": text, "correlation_id": corr_id}
+                ),
+            )
+            if check.status_code != 200:
+                return ("FAILED", "POLICY_ENGINE_UNAVAILABLE")
+            if not check.json()["safe"]:
+                timer.mark_last(status="DENIED")
+                return ("DENIED", check.json()["reason_code"])
+        return None
 
     def _emit_traces(self, corr_id: str, timer: StepTimer, token: str, *, status: str) -> None:
         """Send one entry for the whole request and one for each measured step."""

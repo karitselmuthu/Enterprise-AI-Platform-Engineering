@@ -28,9 +28,9 @@
 | Phase | Folder | Activity | Status |
 | :--- | :--- | :--- | :--- |
 | `14` | `14-platform-integration` | Cross-layer platform integration (`Gate E`) | Local Validated (`v0.14.0-phase-14`) |
-| `15` | `15-ai-sdlc-integration` | AI SDLC platform integration (`Gate F` — mock/local; live app/Ollama deferred) | Local Validated (`v0.15.0-phase-15`) |
-| `16` | `16-e2e-failure-resilience` | End-to-end failure and resilience validation | Validated (Local `16/16` + AWS `ap-south-1`/`ap-southeast-1`: Run 1 `93` destroyed -> Runs 2/3 & DNS drill `106` destroyed, Route 53 metric-driven failover/failback + FIS drops + `PRR-03` passed -> `v0.16.0-phase-16`; Ollama raw triage & P07 OpenSearch open) |
-| `17` | `17-production-readiness-review` | Enterprise architecture and production-readiness review | Validated (`CONDITIONAL_APPROVAL` sandbox -> `v0.17.0-phase-17`; `PRR-01..03` tracked) |
+| `15` | `15-ai-sdlc-integration` | AI SDLC platform integration (`Gate F` — platform-measured golden evals; live Bedrock/OpenSearch deferred) | Local Validated (`v0.15.0-phase-15`) |
+| `16` | `16-e2e-failure-resilience` | End-to-end failure and resilience validation | Validated (Local `17/17` + AWS `ap-south-1`/`ap-southeast-1`: Run 1 `93` destroyed -> Runs 2/3 & DNS drill `106` destroyed, Route 53 metric-driven failover/failback + FIS drops + `PRR-03` passed -> `v0.16.0-phase-16`; Bedrock Claude triage account form, P07 OpenSearch, & mock golden set `PRR-05` open) |
+| `17` | `17-production-readiness-review` | Enterprise architecture and production-readiness review | Validated (`CONDITIONAL_APPROVAL` sandbox -> `v0.17.0-phase-17`; `PRR-01..05` tracked) |
 
 ## Phase Execution Rules
 
